@@ -17,3 +17,4 @@ created: 2026-12-03T14:28
 - (claim) ref=[15] status=disputed class=law pub=2026-03 — Y5 16-18 night window: 22:00-06:00 (Wikisource, KZ Teen) vs ten-hour period/22:00-08:00 (Edu Ministry compendium s.24 inconsistent; leaflet 29.03.26)
 - (claim) ref=[16] status=unverified class=law pub=2026-03 — Y11 minors may not work on weekly rest day and holidays (Edu Ministry leaflet only)
 - (claim) ref=[14] status=verified class=law pub=2026-03 — Y4 under 16 may work only 08:00-20:00 (third source: Edu Ministry leaflet)
+- (decision) the project owner 2026-12-03: Y5 16-18 night window 22:00-08:00 (disputed, backlog Nevo/Knesset); Y12 per-employee compulsory-education flag default true for 16-18 -> 20:00-08:00 (unverified), tooltip in employee form

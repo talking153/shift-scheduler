@@ -17,7 +17,7 @@ updated: '2026-12-03'
 
 _Sections are appended per the approved research plan; the executive summary is written last and placed here, first._
 
-> **Status: APPROVED by the project owner on 2026-12-03, with the decisions below — except Y5 (minors 16–18 night window), which has a new conflict and is pending.**
+> **Status: APPROVED by the project owner on 2026-12-03, with the decisions below (Y5 approved as disputed; Y12 added).**
 > Every value is a configurable default, shown in the product as "default, not legal advice".
 
 ## Approved rule set (v1 defaults)
@@ -40,7 +40,8 @@ Every rule in the data model carries: `value`, `unit`, `sourceUrl`, `sourceType`
 | Y1–Y4, Y6–Y9 | Minors (see table below) | as proposed | yes | as listed | |
 | Y10 | Minors' rest between workdays | 8 h | yes | unverified | Same as adults; "verify in the Youth Employment Law" (14 h exists only as a night-permit condition, s.26) |
 | Y11 | Minors: no work on weekly rest day **and holidays** | — | yes | single-source (official) | New: Education Ministry leaflet [E1] |
-| Y5 | Night window, ages 16–18 | **pending — see conflict below** | yes | disputed | |
+| Y5 | Night window, ages 16–18 | **22:00–08:00** | yes | disputed | "Disputed: verify against official law text (Nevo/Knesset)" — backlog. Approved by the project owner 2026-12-03 |
+| Y12 | Per-employee flag "subject to compulsory education" (minors) | default **true** for ages 16–18; when true → night window **20:00–08:00** (same as under 16) | yes | unverified | "Unverified: confirm compulsory-education definition". Shown in the employee form with a tooltip. Approved by the project owner 2026-12-03 |
 
 **Backlog:** verify A6–A9 on gov.il (browser) before the case study is published.
 
