@@ -21,7 +21,7 @@ export const RULES = {
   minorNightStart16to18: 22 * H, // Y5 (disputed): 22:00-08:00
   minorNightEnd: 8 * H,
   // Y7/Y11: minors never work during the weekly rest. Kol Zchut (K4, citing case law ע"פ 7264/02) reads
-  // "Shabbat" as Friday sunset -> Saturday nightfall (tzeit). The window is per-week DATA (minorRestWindow on the
+  // "Shabbat" as Friday sunset -> Saturday nightfall (tzeit). The window is per-week DATA (shabbatWindow on the
   // instance), computed from the week's date and the business location; see SOLAR below.
   onePerDay: true, // business setting: no double shifts (at most one shift per start day)
   weekendFriFromMin: 14 * H, // OKR-3 default: weekend = Fri >= 14:00 or Sat (configurable)
@@ -32,18 +32,20 @@ export const ROLES = ['lead', 'barista', 'waiter', 'cook', 'dish'];
 // Shift templates (synthetic café). [start, end] in minutes from the day's 00:00; end may pass midnight.
 // 'afternoon' (Sun-Thu 15:00-20:00) and 'short' (Fri 08:00-13:00) are after-school / student shifts, so minors
 // have legal options (ends at 20:00 = minors' earliest night start; Friday ends well before sunset).
+// requiresLead is a per-template business setting (Brief: "mandatory shift lead per shift"). The after-school
+// shift has none of its own: it runs inside the weekday evening shift (15:00-22:30), which has a lead (the project owner, 2026-12-04).
 const TEMPLATES = {
-  weekday: { morning: [7 * H, 15 * H], afternoon: [15 * H, 20 * H], evening: [15 * H, 22 * H + 30], closing: [18 * H, 25 * H] },
-  fri: { short: [8 * H, 13 * H], morning: [7 * H, 14 * H], evening: [14 * H, 20 * H], closing: [18 * H, 23 * H] },
-  sat: { morning: [9 * H, 17 * H], evening: [17 * H, 23 * H], closing: [19 * H, 25 * H] },
+  weekday: { morning: [7 * H, 15 * H, true], afternoon: [15 * H, 20 * H, false], evening: [15 * H, 22 * H + 30, true], closing: [18 * H, 25 * H, true] },
+  fri: { short: [8 * H, 13 * H, true], morning: [7 * H, 14 * H, true], evening: [14 * H, 20 * H, true], closing: [18 * H, 23 * H, true] },
+  sat: { morning: [9 * H, 17 * H, true], evening: [17 * H, 23 * H, true], closing: [19 * H, 25 * H, true] },
 };
-// Every shift has a shift lead (Brief: "mandatory shift lead per shift"), including the student shifts.
+// Staff per shift kind, excluding the lead (added when the template's requiresLead is true).
 const DEMAND = {
-  morning: { lead: 1, barista: 2, waiter: 2, cook: 1, dish: 1 },
-  afternoon: { lead: 1, waiter: 1 },
-  short: { lead: 1, waiter: 1 },
-  evening: { lead: 1, barista: 1, waiter: 2, cook: 1, dish: 1 },
-  closing: { lead: 1, barista: 1, waiter: 1 },
+  morning: { barista: 2, waiter: 2, cook: 1, dish: 1 },
+  afternoon: { waiter: 1 },
+  short: { waiter: 1 },
+  evening: { barista: 1, waiter: 2, cook: 1, dish: 1 },
+  closing: { barista: 1, waiter: 1 },
 };
 
 const NAMES = ['Avi', 'Bar', 'Gal', 'Dor', 'Hila', 'Yoni', 'Ziv', 'Chen', 'Tal', 'Yael', 'Lior', 'Maya',
@@ -55,8 +57,8 @@ export function buildShifts() {
   for (let d = 0; d < 7; d++) {
     const t = d === 5 ? TEMPLATES.fri : d === 6 ? TEMPLATES.sat : TEMPLATES.weekday;
     for (const kind of Object.keys(t)) {
-      const [a, b] = t[kind];
-      shifts.push({ id: shifts.length, day: d, kind, start: d * DAY + a, end: d * DAY + b });
+      const [a, b, requiresLead] = t[kind];
+      shifts.push({ id: shifts.length, day: d, kind, start: d * DAY + a, end: d * DAY + b, requiresLead });
     }
   }
   return shifts;
@@ -69,6 +71,17 @@ export function buildShifts() {
 // (https://www.hebcal.com/home/94/how-accurate-are-candle-lighting-times). Configurable business setting.
 export const DEFAULT_SOLAR = { sunsetZenithDeg: 90.833, nightfallDepressionDeg: 8.5,
   source: 'NOAA solar equations; tzeit 8.5 deg per Hebcal help article 94' };
+// Business setting: does the business operate on the weekly rest day (Shabbat)? Adults may only be employed during
+// their weekly rest with a ministerial permit (Hours of Work and Rest Law s.9, s.12; pay >= 150%; via Kol Zchut
+// https://www.kolzchut.org.il/he/מנוחה_שבועית). WHICH permit a café holds and what it covers is UNVERIFIED (ADR open item).
+// Minors never work in the window regardless (Youth Employment Law s.21: no permit possible).
+// Default ON for the demo café (the project owner, 2026-12-04); Shabbat-observant employees are handled through availability.
+export const REST_DAY_PERMIT_WARNING = {
+  code: 'OPERATES_ON_WEEKLY_REST_DAY',
+  message: 'This business schedules adults during the weekly rest day (Friday sunset to Saturday nightfall). That requires a ministerial permit under the Hours of Work and Rest Law (s.9, s.12) and pay of at least 150%. Make sure your business holds the right permit. Minors are never scheduled in this window.',
+  sources: ['https://www.kolzchut.org.il/he/מנוחה_שבועית', 'Hours of Work and Rest Law 5711-1951, s.7, s.9, s.12'],
+  verified: false,
+};
 // Demo business location (business setting, passed in; not used unless the caller omits a location).
 export const DEMO_LOCATION = { name: 'Tel Aviv (demo cafe)', lat: 32.08088, lon: 34.78057, tz: 'Asia/Jerusalem' };
 
@@ -94,22 +107,27 @@ export const nightfallLocalMinutes = (d, loc = DEMO_LOCATION, solar = DEFAULT_SO
  * variant: 'standard' | 'tight' (tight = heavy Saturday-evening unavailability, forces unfilled slots)
  * location / solar: business settings (Shabbat window is computed per week date).
  */
-export function generateInstance({ seed, nEmployees = 30, variant = 'standard', history = null, weekStartDate = null, location = DEMO_LOCATION, solar = DEFAULT_SOLAR }) {
+export function generateInstance({ seed, nEmployees = 30, variant = 'standard', history = null, weekStartDate = null, location = DEMO_LOCATION, solar = DEFAULT_SOLAR, operatesOnWeeklyRestDay = true, leads = 7 }) {
   const rand = mulberry32(seed * 7919 + 17);
   // Each instance is a dated week (Sunday), spread over 2027 so sunset varies with the season.
   const weekStart = weekStartDate ? new Date(weekStartDate) : new Date(Date.UTC(2027, 0, 3) + 7 * ((seed * 5) % 52) * 864e5);
   const fri = new Date(weekStart.getTime() + 5 * 864e5);
   const sat = new Date(weekStart.getTime() + 6 * 864e5);
-  const rules = { ...RULES, minorRestWindow: { start: 5 * DAY + sunsetLocalMinutes(fri, location, solar), end: 6 * DAY + nightfallLocalMinutes(sat, location, solar),
+  const rules = { ...RULES, shabbatWindow: { start: 5 * DAY + sunsetLocalMinutes(fri, location, solar), end: 6 * DAY + nightfallLocalMinutes(sat, location, solar),
     note: `Fri sunset -> Sat nightfall (sun ${solar.nightfallDepressionDeg} deg below horizon) at ${location.name}` } };
-  const shifts = buildShifts();
+  // A business closed on the weekly rest day has no shifts in that window.
+  const W = rules.shabbatWindow;
+  const shifts = buildShifts().filter((s) => operatesOnWeeklyRestDay || !overlaps(s.start, s.end, W.start, W.end)).map((s, i) => ({ ...s, id: i }));
   const demands = [];
   for (const s of shifts) {
-    for (const [role, count] of Object.entries(DEMAND[s.kind])) demands.push({ id: demands.length, shift: s.id, role, count });
+    const need = s.requiresLead ? { lead: 1, ...DEMAND[s.kind] } : DEMAND[s.kind];
+    for (const [role, count] of Object.entries(need)) demands.push({ id: demands.length, shift: s.id, role, count });
   }
 
-  // Role mix scaled from 30: 8 leads, 7 baristas, 7 waiters, 4 cooks, 4 dishwashers (synthetic).
-  const mix = [['lead', 8], ['barista', 7], ['waiter', 7], ['cook', 4], ['dish', 4]];
+  // Role mix scaled from 30: 7 leads, 7 baristas, 8 waiters (incl. the fill-up), 4 cooks, 4 dishwashers (synthetic).
+  // 7 leads again (2026-12-04): with no lead on the after-school shift, 8 leads no longer remove lead gaps
+  // (HiGHS, 23 weeks: 1 unfilled lead position with 8, 2 with 7) and 7 leaves fewer unfilled positions overall (46 vs 84).
+  const mix = [['lead', leads], ['barista', 7], ['waiter', 7], ['cook', 4], ['dish', 4]];
   const primaries = [];
   for (const [r, n] of mix) for (let i = 0; i < Math.round((n * nEmployees) / 30); i++) primaries.push(r);
   while (primaries.length < nEmployees) primaries.push('waiter');
@@ -155,7 +173,7 @@ export function generateInstance({ seed, nEmployees = 30, variant = 'standard', 
 
   const hist = employees.map((e) => (history && history[e.id]) || { weekend: 0, closing: 0 });
   return {
-    id: `${variant}-s${seed}`, seed, variant, weekStart: weekStart.toISOString().slice(0, 10), business: { location, solar }, horizon: HORIZON, rules, roles: ROLES,
+    id: `${variant}-s${seed}`, seed, variant, weekStart: weekStart.toISOString().slice(0, 10), business: { location, solar, operatesOnWeeklyRestDay }, warnings: operatesOnWeeklyRestDay ? [REST_DAY_PERMIT_WARNING] : [], horizon: HORIZON, rules, roles: ROLES,
     shifts, demands, employees, history: hist,
   };
 }
@@ -175,9 +193,12 @@ export function staticBlock(inst, e, s) {
     if (dur > R.minorMaxDayMin) return 'MINOR_DAY_MAX';
     const nightStart = e.age < 16 ? R.minorNightStartUnder16 : e.compulsoryEducation ? R.minorNightStartCompulsory : R.minorNightStart16to18;
     for (let d = -1; d <= 8; d++) if (overlaps(s.start, s.end, d * DAY + nightStart, (d + 1) * DAY + R.minorNightEnd)) return 'MINOR_NIGHT';
-    if (overlaps(s.start, s.end, R.minorRestWindow.start, R.minorRestWindow.end)) return 'MINOR_WEEKLY_REST';
-    if (s.day === Math.floor(R.minorRestWindow.start / DAY) && dur > R.minorDayBeforeRestMaxMin) return 'MINOR_DAY_BEFORE_REST';
-  } else if (dur > R.adultMaxDayMin) return 'DAY_MAX';
+    if (overlaps(s.start, s.end, R.shabbatWindow.start, R.shabbatWindow.end)) return 'MINOR_WEEKLY_REST';
+    if (s.day === Math.floor(R.shabbatWindow.start / DAY) && dur > R.minorDayBeforeRestMaxMin) return 'MINOR_DAY_BEFORE_REST';
+  } else {
+    if (dur > R.adultMaxDayMin) return 'DAY_MAX';
+    if (inst.business && inst.business.operatesOnWeeklyRestDay === false && overlaps(s.start, s.end, R.shabbatWindow.start, R.shabbatWindow.end)) return 'REST_DAY_NO_PERMIT';
+  }
   return null;
 }
 

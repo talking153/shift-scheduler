@@ -13,7 +13,7 @@ const DAY = 1440;
 const ov = (a0, a1, b0, b1) => a0 < b1 && b0 < a1;
 function forbiddenForMinor(inst, e, s) {
   const R = inst.rules;
-  if (ov(s.start, s.end, R.minorRestWindow.start, R.minorRestWindow.end)) return 'rest';
+  if (ov(s.start, s.end, R.shabbatWindow.start, R.shabbatWindow.end)) return 'rest';
   const ns = e.age < 16 ? R.minorNightStartUnder16 : e.compulsoryEducation ? R.minorNightStartCompulsory : R.minorNightStart16to18;
   for (let d = -1; d <= 8; d++) if (ov(s.start, s.end, d * DAY + ns, (d + 1) * DAY + R.minorNightEnd)) return 'night';
   return null;
@@ -34,10 +34,10 @@ test('solar times match Hebcal API references for Tel Aviv within 1 minute', () 
 
 test('weekly-rest window = Friday sunset -> Saturday nightfall, plausible for the season', () => {
   for (const inst of instances) {
-    const fri = inst.rules.minorRestWindow.start - 5 * DAY;
-    const sat = inst.rules.minorRestWindow.end - 6 * DAY;
+    const fri = inst.rules.shabbatWindow.start - 5 * DAY;
+    const sat = inst.rules.shabbatWindow.end - 6 * DAY;
     assert.ok(fri >= 16 * 60 + 30 && fri <= 20 * 60, `${inst.id} ${inst.weekStart}: Friday sunset ${fri} min`);
-    assert.ok(sat >= 17 * 60 && sat <= 21 * 60 && inst.rules.minorRestWindow.end - inst.rules.minorRestWindow.start > 24 * 60 && inst.rules.minorRestWindow.end - inst.rules.minorRestWindow.start < 26 * 60, `${inst.id} ${inst.weekStart}: Saturday nightfall ${sat} min`);
+    assert.ok(sat >= 17 * 60 && sat <= 21 * 60 && inst.rules.shabbatWindow.end - inst.rules.shabbatWindow.start > 24 * 60 && inst.rules.shabbatWindow.end - inst.rules.shabbatWindow.start < 26 * 60, `${inst.id} ${inst.weekStart}: Saturday nightfall ${sat} min`);
   }
 });
 
@@ -105,4 +105,44 @@ test('HiGHS with a node budget returns a non-empty, valid, repeatable schedule',
   assert.ok(a.assignments.length > 0 && b.assignments.length > 0, 'empty schedule');
   assert.deepEqual(validate(inst, a.assignments), []);
   assert.equal(canon(a), canon(b));
+});
+
+test('rest-day permit ON (demo default): warning with sources, Saturday shifts exist', () => {
+  const inst = generateInstance({ seed: 1 });
+  assert.equal(inst.business.operatesOnWeeklyRestDay, true);
+  const w = inst.warnings.find((x) => x.code === 'OPERATES_ON_WEEKLY_REST_DAY');
+  assert.ok(w && w.sources.length >= 1 && w.verified === false);
+  assert.ok(inst.shifts.some((s) => s.day === 6));
+});
+
+test('rest-day permit OFF: no shift overlaps the Shabbat window, no warning, schedules stay valid', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const inst = generateInstance({ seed, operatesOnWeeklyRestDay: false });
+    const W = inst.rules.shabbatWindow;
+    assert.equal(inst.warnings.length, 0);
+    assert.ok(inst.shifts.every((s, i) => s.id === i && !ov(s.start, s.end, W.start, W.end)), `${inst.id}`);
+    assert.ok(inst.demands.every((d) => d.shift < inst.shifts.length));
+    const r = solveHeuristic(buildModel(inst), { seed: 1, iterations: 100000 });
+    assert.ok(r.assignments.length > 0);
+    assert.deepEqual(validate(inst, r.assignments), []);
+  }
+});
+
+test('rest-day permit OFF: validator flags any adult placed in the Shabbat window', () => {
+  const on = generateInstance({ seed: 3 });
+  const r = solveHeuristic(buildModel(on), { seed: 1, iterations: 100000 });
+  const W = on.rules.shabbatWindow;
+  const inWindow = r.assignments.filter((a) => ov(on.shifts[a.s].start, on.shifts[a.s].end, W.start, W.end));
+  assert.ok(inWindow.length > 0, 'the ON schedule staffs Shabbat');
+  const off = { ...on, business: { ...on.business, operatesOnWeeklyRestDay: false } };
+  const flagged = validate(off, r.assignments).filter((x) => x.code === 'REST_DAY_NO_PERMIT');
+  assert.equal(flagged.length, inWindow.length);
+});
+
+test('requiresLead is per template: after-school shift has no lead demand, every other shift has one', () => {
+  const inst = generateInstance({ seed: 1 });
+  for (const s of inst.shifts) {
+    const hasLead = inst.demands.some((d) => d.shift === s.id && d.role === 'lead');
+    assert.equal(hasLead, s.kind !== 'afternoon', `${s.kind} day ${s.day}`);
+  }
 });

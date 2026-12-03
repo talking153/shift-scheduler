@@ -46,7 +46,7 @@ export function validate(inst, assignments) {
     const dayMax = minor ? R.minorMaxDayMin : R.adultMaxDayMin;
     for (const [d, m] of perDay) {
       if (m > dayMax) v.push({ code: 'DAY_MAX', e: eid, day: d, m });
-      if (minor && d === Math.floor(R.minorRestWindow.start / DAY) && m > R.minorDayBeforeRestMaxMin) v.push({ code: 'MINOR_DAY_BEFORE_REST', e: eid, m });
+      if (minor && d === Math.floor(R.shabbatWindow.start / DAY) && m > R.minorDayBeforeRestMaxMin) v.push({ code: 'MINOR_DAY_BEFORE_REST', e: eid, m });
     }
     // weekly minutes
     const total = list.reduce((t, s) => t + (s.end - s.start), 0);
@@ -57,12 +57,16 @@ export function validate(inst, assignments) {
     for (const s of list) { best = Math.max(best, s.start - prev); prev = Math.max(prev, s.end); }
     best = Math.max(best, inst.horizon - prev);
     if (best < R.weeklyRestMin) v.push({ code: 'WEEKLY_REST', e: eid, longestGap: best });
+    // business closed on the weekly rest day (no permit): nobody may work in the window
+    if (inst.business && inst.business.operatesOnWeeklyRestDay === false) {
+      for (const s of list) if (ov(s.start, s.end, R.shabbatWindow.start, R.shabbatWindow.end)) v.push({ code: 'REST_DAY_NO_PERMIT', e: eid, s: s.id });
+    }
     // minors: night window, rest day
     if (minor) {
       const ns = e.age < 16 ? R.minorNightStartUnder16 : e.compulsoryEducation ? R.minorNightStartCompulsory : R.minorNightStart16to18;
       for (const s of list) {
         for (let d = -1; d <= 8; d++) if (ov(s.start, s.end, d * DAY + ns, (d + 1) * DAY + R.minorNightEnd)) { v.push({ code: 'MINOR_NIGHT', e: eid, s: s.id }); break; }
-        if (ov(s.start, s.end, R.minorRestWindow.start, R.minorRestWindow.end)) v.push({ code: 'MINOR_WEEKLY_REST', e: eid, s: s.id });
+        if (ov(s.start, s.end, R.shabbatWindow.start, R.shabbatWindow.end)) v.push({ code: 'MINOR_WEEKLY_REST', e: eid, s: s.id });
       }
     }
   }
