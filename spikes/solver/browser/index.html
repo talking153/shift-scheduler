@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>HiGHS in-browser spike</title></head>
+<body>
+<pre id="out">running…</pre>
+<script type="module">
+  // All times are ms since navigation start (performance.timeOrigin of this page).
+  const q = new URLSearchParams(location.search);
+  const t = { start: performance.now() };
+  const thread = q.get('thread') || 'worker';
+  const finish = async (data) => {
+    t.result = performance.now();
+    let uaMemory = null;
+    try { if (crossOriginIsolated && performance.measureUserAgentSpecificMemory) uaMemory = (await performance.measureUserAgentSpecificMemory()).bytes; } catch (e) { uaMemory = 'error: ' + e.message; }
+    window.__result = { ...data, timing: t, uaMemoryBytes: uaMemory, crossOriginIsolated, thread };
+    document.getElementById('out').textContent = JSON.stringify({ timing: t, objective: data.objective }, null, 1);
+  };
+  const job = { instUrl: q.get('inst'), nodes: Number(q.get('nodes') || 200) };
+  if (thread === 'main') {
+    const core = await import('/browser/core.js');
+    const ready = await core.init();
+    t.workerReady = performance.now(); t.workerLoadMs = ready.loadMs;
+    await finish(await core.solve(job));
+  } else {
+    const w = new Worker('/browser/worker.js', { type: 'module' });
+    w.onerror = (e) => { window.__result = { error: String(e.message || e) }; };
+    w.onmessage = async ({ data }) => {
+      if (data.type === 'ready') { t.workerReady = performance.now(); t.workerLoadMs = data.loadMs; w.postMessage(job); }
+      else if (data.type === 'result') await finish(data);
+    };
+  }
+</script>
+</body>
+</html>

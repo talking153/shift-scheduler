@@ -1,0 +1,14 @@
+{
+  "name": "solver-spike",
+  "private": true,
+  "type": "module",
+  "description": "E01 spike: compare CP-SAT (Python), JS heuristic and HiGHS MILP (WASM) on 30x3x7 cafe instances",
+  "scripts": {
+    "bench": "node src/bench.js",
+    "bench:browser": "node src/browser-bench.js",
+    "test": "node --test test/legality.test.js"
+  },
+  "dependencies": {
+    "highs": "1.16.0"
+  }
+}

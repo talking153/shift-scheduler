@@ -1,0 +1,3 @@
+# Spike-only dependency (approved by the project owner for the E01 spike only, 2026-12-03). Apache-2.0.
+# Pulls in transitively: numpy, pandas, protobuf, absl-py, immutabledict, python-dateutil, typing_extensions, tzdata.
+ortools==9.15.6755
