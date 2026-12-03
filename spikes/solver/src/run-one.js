@@ -4,7 +4,7 @@ import fs from 'node:fs';
 
 const [solver, modelPath, outPath] = process.argv.slice(2);
 const argv = process.argv;
-const opt = (k, d) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : d);
+const opt = (k, d) => (argv.includes(k) ? argv[argv.lastIndexOf(k) + 1] : d); // last occurrence wins (callers append overrides)
 const seed = Number(opt('--seed', 1));
 const timeLimitSec = Number(opt('--time', 5));
 const iterations = Number(opt('--iters', 1000000));

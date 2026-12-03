@@ -82,11 +82,12 @@ function score(solver, inst, model, r) {
   };
 }
 
-const results = { meta: { date: new Date().toISOString(), node: process.version, platform: `${os.platform()} ${os.release()}`, cpu: os.cpus()[0].model, cores: os.cpus().length, ramGb: Math.round(os.totalmem() / 2 ** 30), budgets: { cpsatDeterministicTime: CPSAT_DTIME, highsNodes: HIGHS_NODES, heuristicIterations: HEUR_ITERS, safetyWallSec: SAFETY, referenceWallSec: TIME } }, cold: {}, runs: [], determinism: {}, sims: [] };
+const SWEEP_ONLY = !!process.env.SWEEP_ONLY; // re-run only section 5 on top of an existing results.json
+const results = SWEEP_ONLY ? JSON.parse(fs.readFileSync(path.join(OUT, 'results.json'), 'utf8')) : { meta: { date: new Date().toISOString(), node: process.version, platform: `${os.platform()} ${os.release()}`, cpu: os.cpus()[0].model, cores: os.cpus().length, ramGb: Math.round(os.totalmem() / 2 ** 30), budgets: { cpsatDeterministicTime: CPSAT_DTIME, highsNodes: HIGHS_NODES, heuristicIterations: HEUR_ITERS, safetyWallSec: SAFETY, referenceWallSec: TIME } }, cold: {}, runs: [], determinism: {}, sims: [] };
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 // 1) Cold start: library load only (no model), 5 runs each.
-for (const s of Object.keys(SOLVERS)) {
+if (!SWEEP_ONLY) for (const s of Object.keys(SOLVERS)) {
   const rs = [];
   for (let i = 0; i < (QUICK ? 2 : 6); i++) rs.push(run(s, 'none', ['--ready-only']));
   // run 1 = first launch after other work (OS file cache may be cold); later runs = warm file cache
@@ -98,7 +99,7 @@ for (const s of Object.keys(SOLVERS)) {
 const insts = [];
 for (let seed = 1; seed <= (QUICK ? 2 : 20); seed++) insts.push(generateInstance({ seed, variant: 'standard' }));
 for (let seed = 1; seed <= (QUICK ? 1 : 3); seed++) insts.push(generateInstance({ seed, variant: 'tight' }));
-for (const inst of insts) {
+if (!SWEEP_ONLY) for (const inst of insts) {
   const { model, p } = writeInstance(inst);
   for (const s of Object.keys(SOLVERS)) {
     const row = score(s, inst, model, run(s, p));
@@ -117,7 +118,7 @@ for (const inst of insts) {
 // 3) Determinism (INV-8): same instance + seed, 5 solves each -> sha256 of the canonical output
 //    (sorted assignments + objective + bound + status). Wall-clock configs run under varying CPU load
 //    (busy-loop processes on runs 3-5) to show the dependency on machine load.
-{
+if (!SWEEP_ONLY) {
   const { createHash } = await import('node:crypto');
   const { spawn } = await import('node:child_process');
   const canon = (r) => createHash('sha256').update(JSON.stringify({
@@ -140,7 +141,7 @@ for (const inst of insts) {
 }
 
 // 4) Multi-week fairness: 3 simulations x 4 weeks; history carries forward per solver.
-for (let sim = 1; sim <= (QUICK ? 1 : 3); sim++) {
+if (!SWEEP_ONLY) for (let sim = 1; sim <= (QUICK ? 1 : 3); sim++) {
   for (const s of Object.keys(SOLVERS)) {
     let history = null;
     const weeks = [];
