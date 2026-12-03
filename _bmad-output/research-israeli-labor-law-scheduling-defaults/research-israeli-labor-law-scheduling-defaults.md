@@ -4,7 +4,7 @@ type: 'domain'
 topic: 'Israeli labor-law defaults for shift scheduling (adults + minors)'
 decision: 'Default values for configurable scheduling constraints, each cited from official sources'
 source: 'run'
-status: draft
+status: final
 preset: 'quick'
 validation: 'high'
 created: '2026-12-03'
@@ -17,8 +17,51 @@ updated: '2026-12-03'
 
 _Sections are appended per the approved research plan; the executive summary is written last and placed here, first._
 
-> **Status: PROPOSED — awaiting the project owner's review. Not to be used in the Brief, PRD or code until approved.**
+> **Status: APPROVED by the project owner on 2026-12-03, with the decisions below — except Y5 (minors 16–18 night window), which has a new conflict and is pending.**
 > Every value is a configurable default, shown in the product as "default, not legal advice".
+
+## Approved rule set (v1 defaults)
+
+Every rule in the data model carries: `value`, `unit`, `sourceUrl`, `sourceType` (official | community), `confidence` (verified | single-source | unverified), `enabled`.
+
+| ID | Rule | Default | Enabled | Confidence | Note |
+|---|---|---|---|---|---|
+| A1 | Min rest between workdays (adults) | 8 h | yes | verified | s.21 |
+| A2 | Weekly rest (adults) | 36 consecutive h | yes | verified | s.7 |
+| A4 | Day before weekly rest/holiday | 7 h normal | yes | verified | s.2 |
+| A5 | Night shift normal length | 7 h | yes | verified | s.2 |
+| A6 | Max per day incl. overtime | 12 h | yes | single-source | KZ; verify on gov.il (backlog) |
+| A7 | Max overtime per week | 16 h | yes | single-source | KZ; verify on gov.il (backlog) |
+| A8 | Café/restaurant overtime per day | 4 h | yes | single-source | KZ; verify on gov.il (backlog) |
+| A9 | Normal weekly hours | 42 h | yes | single-source | "verify against the official extension order"; statute text says 45 |
+| A10 | Break in shift ≥ 6 h | 45 min incl. 30 continuous | display-only | verified | Configurable break field on shift templates; solver does not schedule breaks |
+| A11 | Night-worker weekly cap | 58 h | yes | verified | |
+| A12 | ≤1 week of nights in 2 | — | **no (optional)** | verified (text) | Law says "factory"; café applicability unclear |
+| Y1–Y4, Y6–Y9 | Minors (see table below) | as proposed | yes | as listed | |
+| Y10 | Minors' rest between workdays | 8 h | yes | unverified | Same as adults; "verify in the Youth Employment Law" (14 h exists only as a night-permit condition, s.26) |
+| Y11 | Minors: no work on weekly rest day **and holidays** | — | yes | single-source (official) | New: Education Ministry leaflet [E1] |
+| Y5 | Night window, ages 16–18 | **pending — see conflict below** | yes | disputed | |
+
+**Backlog:** verify A6–A9 on gov.il (browser) before the case study is published.
+
+### Known gap (documented, not implemented in v1)
+
+- **Women on night shifts:** at least 12 h rest between shifts, with workplace exceptions [K6] (Kol Zchut, under the Women's Employment Law; single source, section not cited). Not implemented in v1 because it would require storing gender. Listed as a known gap.
+
+### New conflict: night window for ages 16–18 (Y5)
+
+| Source | What it says |
+|---|---|
+| Law text via Education Ministry compendium [E2] (s.24(b)) | "Night" for a child, and for a צעיר who **is** subject to the Compulsory Education Law: 12 h between 20:00 and 08:00. For a צעיר who is **not** subject to it: "a period of **ten hours** between 22:00 and 06:00", which is internally inconsistent: 22:00–06:00 is 8 h, while 22:00–08:00 is 10 h. |
+| Wikisource law text [L2] | 22:00–06:00, flagged by Wikisource itself as containing a transcription error. |
+| Education Ministry leaflet, 29.03.2026 [E1] | Under 16: may work only 08:00–20:00. Ages 16–18: until 22:00 during the school year; in official vacations until 01:00 with safe transport home; if the day ends after 23:00, the employer takes them home. Its general line reads as "no work between 22:00–08:00" (text extraction reverses the order). |
+| Kol Zchut Teen [T1] | 22:00–06:00. |
+
+Unresolved points:
+- Is the window 22:00–06:00 or 22:00–08:00?
+- Which 16–18-year-olds count as "subject to compulsory education" (and so get 20:00–08:00)?
+
+**Recommendation:** default to the stricter 22:00–08:00 for 16–18, flagged "disputed: verify against the official law text", until confirmed on Nevo/Knesset.
 
 ## Executive summary
 
@@ -55,7 +98,7 @@ Sources used: Kol Zchut (kolzchut.org.il) and the law text (Hebrew Wikisource tr
 | Y8 | Break | same as adults (≥6 h → 45 min incl. 30 continuous) | s.22 | [L2][K9] | high |
 | Y9 | Min age | 15 (14 in official vacations, light work) | s.2, 2A | [L2][T1] | medium-high |
 
-## Decisions needed from the project owner
+## Decisions needed from the project owner (resolved 2026-12-03 — see "Approved rule set" above)
 
 1. **A9 weekly hours:** default 42 h (private-sector practice per Kol Zchut) or 45 h (statute text)? Recommendation: 42, citing the extension order, marked "verify against the official order".
 2. **A10 breaks:** model breaks at all in v1 (they are inside a shift, not between shifts), or display-only?
@@ -85,5 +128,8 @@ Sources used: Kol Zchut (kolzchut.org.il) and the law text (Hebrew Wikisource tr
 | K8 | https://www.kolzchut.org.il/he/מנוחה_שבועית_לנוער_עובד | 2026-06-22 |
 | K9 | https://www.kolzchut.org.il/he/הפסקות_בעבודה_לנוער | 2026-06-23 |
 | T1 | https://teen.kolzchut.org.il/he/זכות:שעות_עבודה_לבני_נוער | 2024-10-28 |
+
+| E1 | https://meyda.education.gov.il/files/Pop/0files/student-rights/Youth-rights-at-work-Hebrew.pdf (Ministry of Education, "הזכות לדעת" no. 2, based on the Ministry of Labor guide) — extracted text: [imports/edu-youth-rights-at-work-2026-03-29.txt](imports/edu-youth-rights-at-work-2026-03-29.txt) | 2026-03-29 |
+| E2 | https://meyda.education.gov.il/files/YeledNoarBesikun/noarlaw.pdf (Ministry of Education compendium of youth laws, undated) — s.24–26 excerpt: [imports/edu-noarlaw-s24-s26-excerpt.txt](imports/edu-noarlaw-s24-s26-excerpt.txt) | undated |
 
 All accessed 2026-12-03. Full claim list: [digests/labor-law-r1-1.md](digests/labor-law-r1-1.md).
