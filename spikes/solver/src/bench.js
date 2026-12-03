@@ -20,9 +20,10 @@ const QUICK = process.argv.includes('--quick');
 // limit (SAFETY s) is only a safety net and every row records whether it was hit.
 const SAFETY = 60;
 const CPSAT_DTIME = Number(process.env.CPSAT_DTIME || 2);
-const HIGHS_NODES = Number(process.env.HIGHS_NODES || 200);
+const HIGHS_NODES = Number(process.env.HIGHS_NODES || 50);
 const HEUR_ITERS = Number(process.env.HEUR_ITERS || 1000000);
-const TIME = 5; // wall-clock budget used only by the non-deterministic reference configs
+const TIME = 5; // wall-clock budget of the non-deterministic configs (determinism demo)
+const REF_TIME = 20; // 8-worker CP-SAT reference: best bound per instance (not a candidate config)
 
 const SOLVERS = {
   cpsat: (m, o, extra = []) => [PY, ['-I', path.join(ROOT, 'python', 'cpsat.py'), m, o, '--time', String(SAFETY), '--workers', '1', '--lin', '2', '--dtime', String(CPSAT_DTIME), ...extra]],
@@ -106,7 +107,7 @@ for (const inst of insts) {
   }
   // Reference: CP-SAT with 8 workers on every instance (multi-core dev box, not a free tier): gives proven optima.
   {
-    const r = run('cpsat', p, ['--workers', '8', '--lin', '1', '--time', String(TIME), '--dtime', '1e9']);
+    const r = run('cpsat', p, ['--workers', '8', '--lin', '1', '--time', String(REF_TIME), '--dtime', '1e9']);
     const row = score('cpsat-8w', inst, model, r);
     results.runs.push(row);
     log(inst.id, 'cpsat-8w', `obj=${row.objective} bound=${row.selfBound}`);
@@ -126,12 +127,14 @@ for (const inst of insts) {
   const p = path.join(INST, `${inst.id}.json`);
   const burn = () => Array.from({ length: Math.max(1, os.cpus().length - 1) }, () => spawn(process.execPath, ['-e', 'for(;;){}']));
   for (const s of [...Object.keys(SOLVERS), ...Object.keys(RAW)]) {
-    const hashes = [];
+    const hashes = [], assigned = [];
     for (let i = 0; i < 5; i++) {
       const load = i >= 2 ? burn() : [];
-      try { hashes.push(canon(run(s, p))); } finally { for (const b of load) b.kill(); }
+      try { const r = run(s, p); hashes.push(canon(r)); assigned.push(r.assignments.length); } finally { for (const b of load) b.kill(); }
     }
-    results.determinism[s] = { identical5: new Set(hashes).size === 1, distinctOutputs: new Set(hashes).size, hashes, loadOnRuns: [3, 4, 5] };
+    // Identical outputs only count if every output is a non-empty schedule (two empty outputs must never "match").
+    const nonEmpty = assigned.every((n) => n > 0);
+    results.determinism[s] = { identical5: nonEmpty && new Set(hashes).size === 1, nonEmpty, assigned, distinctOutputs: new Set(hashes).size, hashes, loadOnRuns: [3, 4, 5] };
     log('determinism', s, JSON.stringify(results.determinism[s]));
   }
 }

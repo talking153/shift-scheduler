@@ -21,9 +21,8 @@ export const RULES = {
   minorNightStart16to18: 22 * H, // Y5 (disputed): 22:00-08:00
   minorNightEnd: 8 * H,
   // Y7/Y11: minors never work during the weekly rest. Kol Zchut (K4, citing case law ע"פ 7264/02) reads
-  // "Shabbat" as Friday sunset -> Saturday nightfall. The window is per-week DATA (minorRestWindow on the
-  // instance, computed from the week's date). Nightfall definition is OPEN (the project owner): the spike uses Saturday 24:00,
-  // which is stricter than any nightfall time.
+  // "Shabbat" as Friday sunset -> Saturday nightfall (tzeit). The window is per-week DATA (minorRestWindow on the
+  // instance), computed from the week's date and the business location; see SOLAR below.
   onePerDay: true, // business setting: no double shifts (at most one shift per start day)
   weekendFriFromMin: 14 * H, // OKR-3 default: weekend = Fri >= 14:00 or Sat (configurable)
 };
@@ -31,13 +30,18 @@ export const RULES = {
 export const ROLES = ['lead', 'barista', 'waiter', 'cook', 'dish'];
 
 // Shift templates (synthetic café). [start, end] in minutes from the day's 00:00; end may pass midnight.
+// 'afternoon' (Sun-Thu 15:00-20:00) and 'short' (Fri 08:00-13:00) are after-school / student shifts, so minors
+// have legal options (ends at 20:00 = minors' earliest night start; Friday ends well before sunset).
 const TEMPLATES = {
-  weekday: { morning: [7 * H, 15 * H], evening: [15 * H, 22 * H + 30], closing: [18 * H, 25 * H] },
-  fri: { morning: [7 * H, 14 * H], evening: [14 * H, 20 * H], closing: [18 * H, 23 * H] },
+  weekday: { morning: [7 * H, 15 * H], afternoon: [15 * H, 20 * H], evening: [15 * H, 22 * H + 30], closing: [18 * H, 25 * H] },
+  fri: { short: [8 * H, 13 * H], morning: [7 * H, 14 * H], evening: [14 * H, 20 * H], closing: [18 * H, 23 * H] },
   sat: { morning: [9 * H, 17 * H], evening: [17 * H, 23 * H], closing: [19 * H, 25 * H] },
 };
+// Every shift has a shift lead (Brief: "mandatory shift lead per shift"), including the student shifts.
 const DEMAND = {
   morning: { lead: 1, barista: 2, waiter: 2, cook: 1, dish: 1 },
+  afternoon: { lead: 1, waiter: 1 },
+  short: { lead: 1, waiter: 1 },
   evening: { lead: 1, barista: 1, waiter: 2, cook: 1, dish: 1 },
   closing: { lead: 1, barista: 1, waiter: 1 },
 };
@@ -50,7 +54,7 @@ export function buildShifts() {
   const shifts = [];
   for (let d = 0; d < 7; d++) {
     const t = d === 5 ? TEMPLATES.fri : d === 6 ? TEMPLATES.sat : TEMPLATES.weekday;
-    for (const kind of ['morning', 'evening', 'closing']) {
+    for (const kind of Object.keys(t)) {
       const [a, b] = t[kind];
       shifts.push({ id: shifts.length, day: d, kind, start: d * DAY + a, end: d * DAY + b });
     }
@@ -58,41 +62,54 @@ export function buildShifts() {
   return shifts;
 }
 
-/**
- * variant: 'standard' | 'tight' (tight = heavy Saturday-evening unavailability, forces unfilled slots)
- */
-// Location of the synthetic café (business setting) for sunset times.
-export const LOCATION = { name: 'Tel Aviv', lat: 32.08, lon: 34.78, tz: 'Asia/Jerusalem' };
+// ---------- Solar times (Shabbat window) ----------
+// Method: NOAA general solar position equations (https://gml.noaa.gov/grad/solcalc/solareqns.PDF):
+// sunset at zenith 90.833 deg; nightfall (tzeit) at zenith 90 deg + depression angle.
+// Default depression 8.5 deg = "3 small stars observable" per Hebcal
+// (https://www.hebcal.com/home/94/how-accurate-are-candle-lighting-times). Configurable business setting.
+export const DEFAULT_SOLAR = { sunsetZenithDeg: 90.833, nightfallDepressionDeg: 8.5,
+  source: 'NOAA solar equations; tzeit 8.5 deg per Hebcal help article 94' };
+// Demo business location (business setting, passed in; not used unless the caller omits a location).
+export const DEMO_LOCATION = { name: 'Tel Aviv (demo cafe)', lat: 32.08088, lon: 34.78057, tz: 'Asia/Jerusalem' };
 
-/** NOAA general solar position approximation -> local sunset, minutes after local midnight. */
-export function sunsetLocalMinutes(dateUtcMidnight, loc = LOCATION) {
+/** Local time (minutes after local midnight of that date) when the sun sets past `zenithDeg`. */
+export function sunDownLocalMinutes(dateUtcMidnight, loc, zenithDeg) {
   const rad = Math.PI / 180;
   const start = Date.UTC(dateUtcMidnight.getUTCFullYear(), 0, 1);
   const n = Math.round((dateUtcMidnight.getTime() - start) / 864e5) + 1;
   const g = (2 * Math.PI / 365) * (n - 1);
   const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
   const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
-  const ha = Math.acos(Math.cos(90.833 * rad) / (Math.cos(loc.lat * rad) * Math.cos(decl)) - Math.tan(loc.lat * rad) * Math.tan(decl)) / rad;
-  const utcMin = 720 - 4 * (loc.lon - ha) - eq;
+  const ha = Math.acos(Math.cos(zenithDeg * rad) / (Math.cos(loc.lat * rad) * Math.cos(decl)) - Math.tan(loc.lat * rad) * Math.tan(decl)) / rad;
+  const utcMin = 720 - 4 * (loc.lon - ha) - eq; // setting side: hour angle taken as +ha after solar noon
   const off = Intl.DateTimeFormat('en', { timeZone: loc.tz, timeZoneName: 'shortOffset' }).formatToParts(dateUtcMidnight).find((p) => p.type === 'timeZoneName').value; // "GMT+2"
-  const offMin = Number(off.replace('GMT', '') || 0) * 60;
+  const [hh, mm] = off.replace('GMT', '').split(':');
+  const offMin = (Number(hh || 0) * 60) + Math.sign(Number(hh || 0)) * Number(mm || 0);
   return Math.round(utcMin + offMin);
 }
+export const sunsetLocalMinutes = (d, loc = DEMO_LOCATION, solar = DEFAULT_SOLAR) => sunDownLocalMinutes(d, loc, solar.sunsetZenithDeg);
+export const nightfallLocalMinutes = (d, loc = DEMO_LOCATION, solar = DEFAULT_SOLAR) => sunDownLocalMinutes(d, loc, 90 + solar.nightfallDepressionDeg);
 
-export function generateInstance({ seed, nEmployees = 30, variant = 'standard', history = null, weekStartDate = null }) {
+/**
+ * variant: 'standard' | 'tight' (tight = heavy Saturday-evening unavailability, forces unfilled slots)
+ * location / solar: business settings (Shabbat window is computed per week date).
+ */
+export function generateInstance({ seed, nEmployees = 30, variant = 'standard', history = null, weekStartDate = null, location = DEMO_LOCATION, solar = DEFAULT_SOLAR }) {
   const rand = mulberry32(seed * 7919 + 17);
   // Each instance is a dated week (Sunday), spread over 2027 so sunset varies with the season.
   const weekStart = weekStartDate ? new Date(weekStartDate) : new Date(Date.UTC(2027, 0, 3) + 7 * ((seed * 5) % 52) * 864e5);
   const fri = new Date(weekStart.getTime() + 5 * 864e5);
-  const rules = { ...RULES, minorRestWindow: { start: 5 * DAY + sunsetLocalMinutes(fri), end: 7 * DAY, note: 'Fri sunset -> Sat 24:00 (nightfall definition open)' } };
+  const sat = new Date(weekStart.getTime() + 6 * 864e5);
+  const rules = { ...RULES, minorRestWindow: { start: 5 * DAY + sunsetLocalMinutes(fri, location, solar), end: 6 * DAY + nightfallLocalMinutes(sat, location, solar),
+    note: `Fri sunset -> Sat nightfall (sun ${solar.nightfallDepressionDeg} deg below horizon) at ${location.name}` } };
   const shifts = buildShifts();
   const demands = [];
   for (const s of shifts) {
     for (const [role, count] of Object.entries(DEMAND[s.kind])) demands.push({ id: demands.length, shift: s.id, role, count });
   }
 
-  // Role mix scaled from 30: 7 leads, 7 baristas, 8 waiters, 4 cooks, 4 dishwashers.
-  const mix = [['lead', 7], ['barista', 7], ['waiter', 8], ['cook', 4], ['dish', 4]];
+  // Role mix scaled from 30: 8 leads, 7 baristas, 7 waiters, 4 cooks, 4 dishwashers (synthetic).
+  const mix = [['lead', 8], ['barista', 7], ['waiter', 7], ['cook', 4], ['dish', 4]];
   const primaries = [];
   for (const [r, n] of mix) for (let i = 0; i < Math.round((n * nEmployees) / 30); i++) primaries.push(r);
   while (primaries.length < nEmployees) primaries.push('waiter');
@@ -138,7 +155,7 @@ export function generateInstance({ seed, nEmployees = 30, variant = 'standard', 
 
   const hist = employees.map((e) => (history && history[e.id]) || { weekend: 0, closing: 0 });
   return {
-    id: `${variant}-s${seed}`, seed, variant, weekStart: weekStart.toISOString().slice(0, 10), horizon: HORIZON, rules, roles: ROLES,
+    id: `${variant}-s${seed}`, seed, variant, weekStart: weekStart.toISOString().slice(0, 10), business: { location, solar }, horizon: HORIZON, rules, roles: ROLES,
     shifts, demands, employees, history: hist,
   };
 }

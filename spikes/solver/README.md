@@ -1,6 +1,6 @@
 # E01 solver spike
 
-This is throwaway spike code that feeds the E01 solver ADR. It compares three candidates on synthetic 30-employee × 3-shift × 7-day café weeks:
+This is throwaway spike code that feeds the E01 solver ADR. It compares three candidates on synthetic 30-employee café weeks (27 shifts: 3–4 per day incl. after-school and short Friday shifts; 124 positions):
 
 | Candidate | Where it runs | Dependency (spike only) |
 |---|---|---|

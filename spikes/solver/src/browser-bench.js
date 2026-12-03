@@ -15,7 +15,7 @@ import { validate } from './validate.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const QUICK = process.argv.includes('--quick');
-const NODES = Number(process.env.HIGHS_NODES || 200);
+const NODES = Number(process.env.HIGHS_NODES || 50);
 const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
 const kbps = (k) => (k * 1024) / 8; // Lighthouse uses 1024-based Kbps
 const PROFILES = [
@@ -113,7 +113,8 @@ for (const inst of insts) {
   const of = path.join(os.tmpdir(), `bref-${inst.id}.json`);
   spawnSync(process.execPath, [path.join(ROOT, 'src/run-one.js'), 'highs', mf, of, '--time', '60', '--nodes', String(NODES)]);
   const ref = JSON.parse(fs.readFileSync(of, 'utf8'));
-  out.nodeRef[inst.id] = { hash: canon(ref), objective: ref.objective, solveMs: ref.stats.solveMs };
+  if (!ref.assignments?.length) throw new Error(`Node reference for ${inst.id} returned an empty schedule`);
+  out.nodeRef[inst.id] = { hash: canon(ref), assigned: ref.assignments.length, objective: ref.objective, solveMs: ref.stats.solveMs };
   const profiles = QUICK ? PROFILES.slice(0, 3) : PROFILES;
   for (const profile of profiles) {
     if (inst.variant === 'tight' && profile.name.startsWith('stress')) continue;
@@ -129,7 +130,9 @@ for (const inst of insts) {
         resultMs: r.timing.result, driverMs: r.driverMs,
         objective: r.objective, bound: r.bound, status: r.status, unfilled: r.unfilled, honesty: r.honesty,
         violations: validate(inst, r.assignments).length, objectiveMatchesEval: Math.abs(r.objective - r.evalObjective) < 1e-6,
-        hash: canon(r), sameAsNode: canon(r) === out.nodeRef[inst.id].hash,
+        assigned: r.assignments.length,
+        // equality only counts for non-empty schedules on both sides
+        hash: canon(r), sameAsNode: r.assignments.length > 0 && out.nodeRef[inst.id].assigned > 0 && canon(r) === out.nodeRef[inst.id].hash,
         wasmLinearMemoryMb: r.wasmBytes / 2 ** 20, uaMemoryMb: typeof r.uaMemoryBytes === 'number' ? r.uaMemoryBytes / 2 ** 20 : r.uaMemoryBytes,
         workerThrottle: r.workerThrottle,
       };
