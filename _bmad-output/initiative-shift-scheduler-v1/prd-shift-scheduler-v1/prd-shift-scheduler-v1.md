@@ -2,7 +2,7 @@
 title: "Shift Scheduler v1 — Initiative PRD"
 template: prd
 version: 1.4.0
-status: draft
+status: final
 created: "2026-12-03"
 updated: "2026-12-03"
 sources:
@@ -47,7 +47,7 @@ The manager of a small Israeli café (5–40 employees, single branch) turns Wha
 |---|---|---|---|---|---|---|---|
 | **OKR-1 — Solve time** | Wall time to build 30 employees × 3 shifts × 7 days, incl. explanations | — | ≤ 10 s | ≤ 5 s | ≤ 1 s | Gate for E01: benchmark script in CI, every PR. Once the project owner approves deploy, a timed call on the deployed free-tier backend is read too, and the bands apply to it from then on | E01 |
 | **OKR-2 — Correctness evidence** (the proof method for INV-1) | Random instances checked by an independent validator with zero hard-constraint violations | — | 1,000 per CI run | 10,000 nightly | 100,000 one-off benchmark (+ named edge-case suite) | Property-based tests: CI per PR, nightly job, one-off benchmark | E01 |
-| **OKR-3 — Fairness spread** | Over 4 simulated weeks, among eligible employees: max − min count of weekend shifts, and separately of closing shifts, each normalized by contract size (FTE %) | — | ≤ 2 | ≤ 1 | ≤ 1 with preferences honored ≥ 80% | Multi-week simulation test; every PR | E01 |
+| **OKR-3 — Fairness spread** | Over 4 simulated weeks: max − min of normalized weekend-shift counts, and separately of closing-shift counts. *Weekend shift* = starts Friday ≥ 14:00 or on Saturday (business setting; this is the default). *Eligible* is per metric: only employees available for at least one weekend (resp. closing) shift in the period count, so Shabbat-observant employees don't skew it. *Normalized count* = shifts ÷ FTE share. *Preferences* = share of "prefer" marks honored and share of "prefer not" marks respected, each reported | — | ≤ 2 | ≤ 1 | ≤ 1, with both preference shares ≥ 80% | Multi-week simulation test; every PR | E01 |
 | **OKR-7 — Solution quality** | Optimality gap on the 30×3×7 benchmark: (objective − best bound) / objective | — | ≤ 10% | ≤ 5% | Proven optimal | Benchmark script reports the gap; every PR. If the chosen approach cannot report a bound, the E01 ADR defines how quality is measured instead | E01 |
 
 **Objective 2 — A cold visitor gets it in two minutes** (judge: portfolio reader)
@@ -90,15 +90,18 @@ The manager of a small Israeli café (5–40 employees, single branch) turns Wha
 ## Invariants
 *Agreed with the project owner, 2026-12-03.*
 
-- **INV-1 — Hard rules never broken:** the solver never outputs a hard-constraint violation. When no legal assignment exists, the requirement is reported unfilled with a reason; the engine never breaks a rule to fill it. Checked by OKR-2.
+- **INV-1 — Hard rules never broken by the engine:** the solver never creates a hard-constraint violation; manager overrides are explicit, flagged and recorded (see INV-9). When no legal assignment exists, the requirement is reported unfilled with a reason. Checked by OKR-2.
 - **INV-2 — Every decision explained:** every assignment has an explanation and every unfilled requirement has a reason.
 - **INV-3 — Business-scoped data:** every document carries `businessId`; no read or write crosses businesses.
 - **INV-4 — Demo isolation:** each demo visitor works on their own sandbox copy; one visitor's actions are never visible to another; sandboxes are deleted 24 h after creation.
-- **INV-5 — Constraint links are capabilities:** each employee link is an unguessable per-employee token, expires, and can be revoked; a link only reads/writes that employee's own constraints for its week.
+- **INV-5 — Employee links are scoped capabilities:** one unguessable, revocable link per employee per week. Until the constraint deadline it writes only that employee's own constraints for that week. After publish it reads only that employee's own published shifts, read-only, until the end of that week. Then it expires.
 - **INV-6 — Rules are cited data:** every labor rule carries `value`, `unit`, `sourceUrl`, `sourceType`, `confidence` and `enabled`, and is shown as "default, not legal advice".
 - **INV-7 — Bilingual and bidirectional:** every user-facing string goes through i18n (Hebrew and English); every screen works in RTL and LTR.
 - **INV-8 — Deterministic:** the same input and the same seed always produce an identical schedule.
-- **INV-9 — Locks are respected:** a rebuild never changes a manager-locked assignment (AssignmentLock).
+- **INV-9 — Locks are respected, overrides are tiered:** a rebuild never changes a manager-locked assignment (AssignmentLock). When a locked or manual assignment breaks a hard rule:
+  - **Availability conflict** (e.g. availability changed after the lock): the lock is kept as a manager override, flagged, and the conflict is shown.
+  - **Adult labor-law rule:** the lock is allowed, but publishing requires an explicit manager acknowledgment, recorded on the PublishedVersion.
+  - **Minors' rule:** never overridable. The lock is refused, and the rule and its citation are shown.
 - **INV-10 — No silent changes after publish:** a published schedule never changes silently. Employees keep seeing the current PublishedVersion while the manager edits. Any change requires an explicit republish, which creates a new PublishedVersion. The affected employees are listed on that version and marked for the manager to resend their `wa.me` link.
 
 ## Shared nouns and seams
@@ -114,14 +117,14 @@ The manager of a small Israeli café (5–40 employees, single branch) turns Wha
 | **ShiftInstance** | A template placed on a concrete date in a week | derived: fully / partly covered | App DB |
 | **StaffingRequirement** | Count per role per shift instance (incl. mandatory shift lead) | open → met / unmet (with UnfilledReason) | App DB |
 | **LaborRule** | A cited, configurable rule (adult or minor set) | enabled / disabled | App DB |
-| **ConstraintLink** | Per-employee token for one week | active → expired / revoked | App DB |
+| **ConstraintLink** | One per-employee token per week (INV-5) | accepting constraints (until deadline) → read-only own shifts (after publish, until week end) → expired; revoked at any time | App DB |
 | **AvailabilitySubmission** | An employee's availability and preferences for a week | draft → submitted | App DB |
 | **ScheduleWeek** | One week's draft schedule for a business | collecting → built ⇄ edited → published ⇄ editing-after-publish | App DB |
 | **Assignment** | Employee ↔ shift instance ↔ role; origin: engine or manager | — | App DB |
 | **AssignmentLock** | A manager's lock on an assignment that rebuilds must keep (INV-9) | locked / unlocked | App DB |
 | **Explanation** | Why an assignment was made (rules satisfied, preferences, fairness effect). Stored as a reason code plus typed parameters and rendered through i18n (INV-7), never stored as prose | — | App DB (produced by engine) |
 | **UnfilledReason** | Why a requirement is unmet, and what would fix it. Stored as a reason code plus typed parameters and rendered through i18n (INV-7), never stored as prose | — | App DB (produced by engine) |
-| **PublishedVersion** | An immutable, numbered snapshot of a published week, listing the employees affected since the previous version (INV-10) | current / superseded | App DB |
+| **PublishedVersion** | An immutable, numbered snapshot of a published week, listing the employees affected since the previous version (INV-10) and any manager acknowledgments of adult labor-law overrides (INV-9) | current / superseded | App DB |
 
 ```mermaid
 stateDiagram-v2
@@ -195,6 +198,8 @@ Saved for this epic:
 - Includes the minimal domain model + seed/fixture data (roles, employees, shift templates, requirements, rules); E02 builds the setup UI on top of it.
 - Kill/pivot: if the approach cannot reach 30×3×7 in under 10 s, change approach before any UI.
 - Edge cases to test: unsatisfiable weeks, holidays/Shabbat, fairness over several weeks.
+- ADR driver ranking (the project owner): 1) explanation fidelity, 2) free hosting without cold-start delay (a portfolio reader won't wait 50 s for a sleeping Python service), 3) optimality gap, 4) engineering write-up, 5) speed, 6) operational simplicity.
+- Spike measures cold-start time and memory footprint for each candidate. `ortools` and `highs` are approved for the spike only.
 
 ### E02 — Business setup
 Delivers the manager UI for roles, employees, shift templates, staffing requirements and the labor rule set. Done when a manager can configure the demo café end to end without seed scripts. Moves no OKR directly. Needs E01's domain model.
@@ -209,7 +214,7 @@ Delivers the mobile employee flow behind a per-employee token link. Done when an
 Delivers the Gantt-style week board with drag and drop, live violation warnings, coverage meter and explanation/unfilled-reason surfaces. Done when a manager can build, inspect and adjust a week entirely on the board. Moves OKR-4, OKR-5. Needs E01.
 
 ### E05 — Publish and personal view
-Delivers publishing and republishing (PublishedVersion, affected employees flagged — INV-10), each employee's own shifts view, and WhatsApp share links. Done when an employee opens a link and sees exactly their current published shifts. Moves no OKR; carries INV-10. Needs E03's tokens and E04's schedule.
+Delivers publishing and republishing (PublishedVersion, affected employees listed for re-sharing — INV-10; override acknowledgments — INV-9), each employee's own shifts view, and WhatsApp share links. Done when an employee opens a link and sees exactly their current published shifts. Moves no OKR; carries INV-10. Needs E03's tokens and E04's schedule.
 
 ### E06 — Public demo and language
 Delivers the per-visitor sandbox (deleted 24 h after creation), the "Build schedule" landing, and the Hebrew/English toggle. Done when a cold visitor builds a schedule with no signup in either language. Moves OKR-4. Needs E01 and E04.
@@ -221,9 +226,6 @@ Delivers the per-visitor sandbox (deleted 24 h after creation), the "Build sched
 | **OQ-1 — Solver approach** | CP-SAT (Python service) vs. JS heuristic vs. in-JS solver; must satisfy INV-8 (deterministic with seed) and report a bound for OKR-7 (or define the substitute measure) | E01 ADR + spike benchmark | Before E01 implementation |
 | **OQ-2 — Minors' night window** | 22:00–08:00 vs 22:00–06:00; definition of "subject to compulsory education" | Project owner, verifying against official law text | Before the case study |
 | **OQ-3 — Single-source labor values** | Verify the 12 h, 16 h, 4 h and 42 h values on gov.il | Project owner | Before the case study |
-| **OQ-5 — Link scope (blocking)** | Does the constraint link also show the employee's published shifts (extending INV-5, valid until the end of the week), or is there a separate personal-view link? | Project owner | Before PRD final |
-| **OQ-6 — Lock vs hard rule (blocking)** | When a locked/manual assignment breaks a hard rule: keep it as a flagged manager override (outside INV-1), or refuse the lock? | Project owner | Before PRD final |
-| **OQ-7 — Fairness definitions (blocking for OKR-3)** | What counts as a weekend shift, eligible employee, FTE normalization, and "preferences honored" | Project owner | Before PRD final |
 | **OQ-4 — Field validation** | Interview a real shift manager | Project owner | Before the case study |
 
 **Risks to the whole**
