@@ -1,0 +1,172 @@
+{
+  "date": "2026-12-04T21:36:46.269Z",
+  "set": "tuning",
+  "passable": 2,
+  "rows": [
+    {
+      "seed": 801,
+      "weekendSpread": 3.333,
+      "closingSpread": 1,
+      "preferHonored": 0.685,
+      "avoidRespected": 0.994,
+      "eligibleWeekend": 25,
+      "eligibleClosing": 21,
+      "violations": 0,
+      "unfilled": 5,
+      "perWeek": [
+        {
+          "week": "2027-05-30",
+          "winner": "highs",
+          "objective": 208800
+        },
+        {
+          "week": "2027-06-06",
+          "winner": "highs",
+          "objective": 9700
+        },
+        {
+          "week": "2027-06-13",
+          "winner": "deep",
+          "objective": 211800
+        },
+        {
+          "week": "2027-06-20",
+          "winner": "highs",
+          "objective": 162590
+        }
+      ]
+    },
+    {
+      "seed": 802,
+      "weekendSpread": 3.667,
+      "closingSpread": 2,
+      "preferHonored": 0.659,
+      "avoidRespected": 0.976,
+      "eligibleWeekend": 25,
+      "eligibleClosing": 21,
+      "violations": 0,
+      "unfilled": 14,
+      "perWeek": [
+        {
+          "week": "2027-07-04",
+          "winner": "highs",
+          "objective": 508200
+        },
+        {
+          "week": "2027-07-11",
+          "winner": "highs",
+          "objective": 614700
+        },
+        {
+          "week": "2027-07-18",
+          "winner": "highs",
+          "objective": 229500
+        },
+        {
+          "week": "2027-07-25",
+          "winner": "highs",
+          "objective": 120780
+        }
+      ]
+    },
+    {
+      "seed": 803,
+      "weekendSpread": 3,
+      "closingSpread": 2.333,
+      "preferHonored": 0.738,
+      "avoidRespected": 0.994,
+      "eligibleWeekend": 25,
+      "eligibleClosing": 21,
+      "violations": 0,
+      "unfilled": 5,
+      "perWeek": [
+        {
+          "week": "2027-08-08",
+          "winner": "highs",
+          "objective": 110600
+        },
+        {
+          "week": "2027-08-15",
+          "winner": "highs",
+          "objective": 110200
+        },
+        {
+          "week": "2027-08-22",
+          "winner": "highs",
+          "objective": 262800
+        },
+        {
+          "week": "2027-08-29",
+          "winner": "heuristic",
+          "objective": 115490
+        }
+      ]
+    },
+    {
+      "seed": 804,
+      "weekendSpread": 4,
+      "closingSpread": 2,
+      "preferHonored": 0.629,
+      "avoidRespected": 0.962,
+      "eligibleWeekend": 25,
+      "eligibleClosing": 21,
+      "violations": 0,
+      "unfilled": 9,
+      "perWeek": [
+        {
+          "week": "2027-09-12",
+          "winner": "highs",
+          "objective": 110700
+        },
+        {
+          "week": "2027-09-19",
+          "winner": "highs",
+          "objective": 414200
+        },
+        {
+          "week": "2027-09-26",
+          "winner": "highs",
+          "objective": 219200
+        },
+        {
+          "week": "2027-10-03",
+          "winner": "heuristic",
+          "objective": 222230
+        }
+      ]
+    },
+    {
+      "seed": 805,
+      "weekendSpread": 1.333,
+      "closingSpread": 1.333,
+      "preferHonored": 0.68,
+      "avoidRespected": 0.971,
+      "eligibleWeekend": 25,
+      "eligibleClosing": 21,
+      "violations": 0,
+      "unfilled": 4,
+      "perWeek": [
+        {
+          "week": "2027-10-17",
+          "winner": "highs",
+          "objective": 210500
+        },
+        {
+          "week": "2027-10-24",
+          "winner": "highs",
+          "objective": 15670
+        },
+        {
+          "week": "2027-10-31",
+          "winner": "highs",
+          "objective": 212500
+        },
+        {
+          "week": "2027-11-07",
+          "winner": "highs",
+          "objective": 12520
+        }
+      ]
+    }
+  ]
+}

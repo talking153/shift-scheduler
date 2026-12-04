@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-05",
+  "note": "HiGHS model status 7 = optimal, 13 = time limit (600 s; objective within 0.5% of bound). Same weights as the engine.",
+  "oracle": {
+    "801": {
+      "status": 7,
+      "objective": 531230,
+      "bound": 531230,
+      "weekendSpread": 2,
+      "closingSpread": 1.01
+    },
+    "802": {
+      "status": 7,
+      "objective": 1390800,
+      "bound": 1390670,
+      "weekendSpread": 3,
+      "closingSpread": 2
+    },
+    "803": {
+      "status": 7,
+      "objective": 534690,
+      "bound": 534640,
+      "weekendSpread": 2.32,
+      "closingSpread": 1.01
+    },
+    "804": {
+      "status": 13,
+      "objective": 893860,
+      "bound": 891850,
+      "weekendSpread": 2.32,
+      "closingSpread": 2
+    },
+    "805": {
+      "status": 13,
+      "objective": 382550,
+      "bound": 382110,
+      "weekendSpread": 1.32,
+      "closingSpread": 1.33
+    }
+  },
+  "noLedgerBaseline": [
+    {
+      "seed": 801,
+      "weekendSpread": 3,
+      "closingSpread": 3
+    },
+    {
+      "seed": 802,
+      "weekendSpread": 6,
+      "closingSpread": 5
+    },
+    {
+      "seed": 803,
+      "weekendSpread": 6,
+      "closingSpread": 5
+    },
+    {
+      "seed": 804,
+      "weekendSpread": 6,
+      "closingSpread": 5
+    },
+    {
+      "seed": 805,
+      "weekendSpread": 5,
+      "closingSpread": 4
+    }
+  ]
+}

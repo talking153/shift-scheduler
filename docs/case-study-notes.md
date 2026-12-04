@@ -89,3 +89,21 @@ links to the evidence. Numbers come from generated result files, never typed fro
   tie-break (INV-8). Then one held-out run: 9/10, first result ≤ 0.74 s, final ≤ 6.3 s.
 - **Lesson.** Decide on the tuning set, confirm once on held-out; and a latency budget can be met by moving work to
   the background leg instead of cutting it.
+
+### OKR-3: the ledger halves the spread, and a perfect-foresight oracle shows the target's real ceiling
+
+- **What we measured.** Real 4-week sequences (same staff, weekly availability varies; frozen before tuning, 52bd0f0).
+  Week-by-week race with the fairness ledger vs without it, on the 5 tuning sequences: weekend spread 1.3–4.0 with
+  the ledger vs 3–6 without; closing 1.0–2.3 vs 3–5. OKR-3 Passable is ≤ 2 on both.
+- **Is it the solver?** No. Solving every week with 20,000 HiGHS nodes left week 4's objective unchanged and the spread
+  at 3.0 on sequence 801.
+- **Is ≤ 2 reachable at all?** A joint MILP over all 4 weeks with perfect knowledge of future availability (no real
+  scheduler has that), same weights: weekend spread 2.0, 3.0, 2.32, 2.32, 1.32 on the 5 tuning sequences (closing 1.0–2.0).
+  Even the oracle misses weekend ≤ 2 on 3 of 5. The binding cases are part-timers: one weekend shift moves a 0.5-FTE
+  person by 2.0 normalized units, and some people are available for few weekend shifts in the window.
+- **A mistake on the way.** A diagnostic imported the runner from the gate file, so vitest also collected the gate and
+  ran the held-out sequences once, before any tuning (untuned baseline: weekend 2.7–6.0, closing 1.0–2.3). Nothing was
+  tuned on it. Fix: the runner lives in its own module (`bench/fairness-run.ts`); the gate is the only file that runs
+  held-out.
+- **Lesson.** Before tuning against a target, compute what a perfect-information solver can reach; it separates
+  "the method is weak" from "the target can't be met as defined".
