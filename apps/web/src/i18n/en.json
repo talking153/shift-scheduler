@@ -1,0 +1,1 @@
+{ "landing": { "title": "Automatic shift scheduling for a café", "toBoard": "Go to the week board" }, "board": { "title": "Week board", "solverReady": "Scheduling engine ready", "solverLoading": "Loading the scheduling engine…" }, "employee": { "title": "My availability" } }
