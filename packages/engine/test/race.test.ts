@@ -1,0 +1,104 @@
+// Story 1.5: the race (ADR-001 option 3) with pickFinal and the 300 s guard; Node fallback (R6).
+import { createHash } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+// @ts-ignore spike code is plain JS without types
+import { buildModel as spikeModel, generateInstance } from '../../../spikes/solver/src/generate.js';
+// @ts-ignore
+import { solveHighs as spikeHighs } from '../../../spikes/solver/src/solvers/highs.js';
+import { solveExact } from '../src/highs-entry';
+import { buildModel, diffAssignments, evaluate, pickFinal, runRace, toInstance, validate, type RaceEvent } from '../src/index';
+import { fromSpike, smallCafe } from './fixtures';
+
+const canon = (a: { e: number; s: number; role: string }[]) => createHash('sha256').update(JSON.stringify(a.map((x) => `${x.e}|${x.s}|${x.role}`).sort())).digest('hex');
+
+describe('exact solver (HiGHS) port', () => {
+  it('returns the spike HiGHS schedule for the same model and node budget', async () => {
+    const inst = generateInstance({ seed: 2 });
+    const ours = await solveExact(buildModel(fromSpike(inst)), { nodeLimit: 20, timeLimitSec: 120 });
+    const theirs = await spikeHighs(spikeModel(inst), { nodeLimit: 20, timeLimitSec: 120 });
+    expect(canon(ours.assignments)).toBe(canon(theirs.assignments));
+    expect(ours.objective).toBeCloseTo(theirs.objective, 6);
+    expect(validate(fromSpike(inst), ours.assignments)).toEqual([]);
+  }, 180_000);
+
+  it('respects per-day caps when two same-day shifts are allowed (onePerDay off)', async () => {
+    const inst = toInstance(smallCafe({ onePerDay: false }));
+    const r = await solveExact(buildModel(inst), { nodeLimit: 50, timeLimitSec: 120 });
+    expect(r.assignments.length).toBeGreaterThan(0);
+    expect(validate(inst, r.assignments)).toEqual([]);
+  }, 180_000);
+});
+
+describe('pickFinal (fixed rule, never finish order)', () => {
+  const h = (objective: number, timedOut = false, n = 1) => ({ objective, timedOut, assignments: Array(n).fill(0) });
+  it('HiGHS wins only when strictly better, complete and not timed out', () => {
+    expect(pickFinal({ objective: 100 }, h(90))).toEqual({ winner: 'highs', reason: 'BETTER_OBJECTIVE' });
+    expect(pickFinal({ objective: 100 }, h(100))).toEqual({ winner: 'heuristic', reason: 'TIE' });
+    expect(pickFinal({ objective: 100 }, h(100 - 1e-9))).toEqual({ winner: 'heuristic', reason: 'TIE' });
+    expect(pickFinal({ objective: 100 }, h(110))).toEqual({ winner: 'heuristic', reason: 'HEURISTIC_BETTER' });
+    expect(pickFinal({ objective: 100 }, h(1, true))).toEqual({ winner: 'heuristic', reason: 'TIMEOUT' });
+    expect(pickFinal({ objective: 100 }, h(1, false, 0))).toEqual({ winner: 'heuristic', reason: 'NO_HIGHS_SOLUTION' });
+  });
+});
+
+describe('runRace events', () => {
+  const model = buildModel(fromSpike(generateInstance({ seed: 1 })));
+
+  it('emits draft before the exact solver is called, then exactly one final event', async () => {
+    const log: string[] = [];
+    let draftBeforeExact = false;
+    const exact = async () => { draftBeforeExact = log[0] === 'draft'; log.push('exact'); return { assignments: [], objective: 0, bound: 0, status: 'X', nodes: 0, timedOut: false }; };
+    await runRace(model, exact, (e) => log.push(e.type), { iterations: 2000 });
+    expect(draftBeforeExact).toBe(true);
+    expect(log).toEqual(['draft', 'exact', 'kept']);
+  });
+
+  it('improved carries deltaPoints and the changes; applying the changes to the draft gives the final', async () => {
+    const events: RaceEvent[] = [];
+    const final = await runRace(model, solveExact, (e) => events.push(e), { iterations: 2000, nodeLimit: 50, timeLimitSec: 120 });
+    const draft = events[0]!;
+    const last = events[1]!;
+    expect(draft.type).toBe('draft');
+    expect(last.type).toBe('improved'); // a short heuristic budget leaves room for HiGHS
+    if (last.type !== 'improved') return;
+    expect(last.deltaPoints).toBeCloseTo(draft.objective - last.objective, 6);
+    expect(last.deltaPoints).toBeGreaterThan(0);
+    expect(last.changes.length).toBeGreaterThan(0);
+    const key = (a: { e: number; s: number; role: string }) => `${a.e}|${a.s}|${a.role}`;
+    const applied = new Set(draft.assignments.map(key));
+    for (const c of last.changes) { if (c.from !== null) applied.delete(`${c.from}|${c.shift}|${c.role}`); if (c.to !== null) applied.add(`${c.to}|${c.shift}|${c.role}`); }
+    expect([...applied].sort()).toEqual(final.assignments.map(key).sort());
+    expect(final.objective).toBeCloseTo(evaluate(model, final.assignments).objective, 6);
+  }, 180_000);
+
+  it('a forced timeout keeps the heuristic schedule with reason TIMEOUT', async () => {
+    const events: RaceEvent[] = [];
+    const final = await runRace(model, solveExact, (e) => events.push(e), { iterations: 2000, nodeLimit: 1_000_000, timeLimitSec: 0.05 });
+    expect(events.map((e) => e.type)).toEqual(['draft', 'kept']);
+    expect(events[1]).toMatchObject({ type: 'kept', reason: 'TIMEOUT' });
+    expect(final.assignments).toEqual(events[0]!.assignments);
+    expect(final.bound).toBeNull();
+  }, 60_000);
+
+  it('a failing exact solver keeps the heuristic schedule (HIGHS_ERROR)', async () => {
+    const events: RaceEvent[] = [];
+    await runRace(model, async () => { throw new Error('wasm failed'); }, (e) => events.push(e), { iterations: 2000 });
+    expect(events[1]).toMatchObject({ type: 'kept', reason: 'HIGHS_ERROR' });
+  });
+
+  it('is deterministic: the same week gives the same final schedule x3 (Node fallback, R6)', async () => {
+    const m = buildModel(toInstance(smallCafe()));
+    const runs: string[] = [];
+    for (let i = 0; i < 3; i++) runs.push(canon((await runRace(m, solveExact, () => {}, { iterations: 20000, nodeLimit: 50, timeLimitSec: 120 })).assignments));
+    expect(new Set(runs).size).toBe(1);
+  }, 180_000);
+});
+
+describe('diffAssignments', () => {
+  it('pairs removals and additions per slot in a stable order', () => {
+    const a = [{ e: 1, s: 0, role: 'waiter' }, { e: 2, s: 1, role: 'lead' }];
+    const b = [{ e: 3, s: 0, role: 'waiter' }, { e: 2, s: 1, role: 'lead' }, { e: 4, s: 2, role: 'cook' }];
+    expect(diffAssignments(a, b)).toEqual([{ shift: 0, role: 'waiter', from: 1, to: 3 }, { shift: 2, role: 'cook', from: null, to: 4 }]);
+    expect(diffAssignments(b, b)).toEqual([]);
+  });
+});
