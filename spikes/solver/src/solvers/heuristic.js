@@ -85,6 +85,15 @@ export function solveHeuristic(model, { seed = 1, iterations = 150000 } = {}) {
   const tGreedy = performance.now() - t0;
   const greedyCost = cost();
 
+  // Ejection chain used by the directed moves: put employee x on demand d, displacing `out` (an employee on d, or -1).
+  // If x is blocked (conflicting shift, or weekly-hours cap), x first drops one of their own assignments d2, avoiding
+  // shifts flagged by `keep` (so a fairness move does not just shuffle the same metric). d2 then goes to `out`, or else
+  // to any legal employee; otherwise it stays open and the cost function judges the trade. Returns false (caller undoes)
+  // when x still cannot be placed.
+  const demandsOfShift = Array.from({ length: S }, () => []);
+  for (let d = 0; d < D; d++) demandsOfShift[model.demands[d].shift].push(d);
+  let place = null;
+
   // ---- Simulated annealing ----
   const snapshot = () => fill.map((f) => f.slice());
   let cur = greedyCost, best = cur, bestSnap = snapshot();
@@ -98,6 +107,27 @@ export function solveHeuristic(model, { seed = 1, iterations = 150000 } = {}) {
     const doRemove = (e, d) => { remove(e, d); undo.push(['a', e, d]); };
     const doAdd = (e, d) => { add(e, d); undo.push(['r', e, d]); };
     let moved = false;
+    place = (x, d, out, keep) => {
+      const s = model.demands[d].shift;
+      if (empShift[x][s] !== -1) return false;
+      if (out >= 0) doRemove(out, d);
+      else if (fill[d].length >= model.demands[d].count) return false;
+      let d2 = -1;
+      if (!canAdd(x, d)) {
+        const blockers = empList[x].filter((o) => conflict[s][o]);
+        const pool = blockers.length ? blockers : empList[x].filter((o) => !keep || !keep[o]);
+        if (!pool.length || blockers.length > 1) return false;
+        d2 = empShift[x][pool[randInt(rand, pool.length)]];
+        doRemove(x, d2);
+        if (!canAdd(x, d)) return false;
+      }
+      doAdd(x, d);
+      if (d2 >= 0) {
+        if (out >= 0 && canAdd(out, d2)) doAdd(out, d2);
+        else { const c2 = legalByDemand[d2]; for (let k = 0, st = randInt(rand, c2.length); k < c2.length; k++) { const e3 = c2[(st + k) % c2.length]; if (e3 !== x && canAdd(e3, d2)) { doAdd(e3, d2); break; } } }
+      }
+      return true;
+    };
     if (r < 0.3) {
       // fill an unfilled unit, possibly via ejection (move a blocker off its conflicting shift and refill that)
       const open = [];
@@ -128,6 +158,43 @@ export function solveHeuristic(model, { seed = 1, iterations = 150000 } = {}) {
         const cands = legalByDemand[d];
         const e2 = cands[randInt(rand, cands.length)];
         if (e2 !== e) { doRemove(e, d); if (canAdd(e2, d)) { doAdd(e2, d); moved = true; } }
+      }
+    } else if (r < 0.80) {
+      // Directed moves, one per soft objective component. Random reassign/swap almost never hits the specific pair
+      // that would lower a component: fairness is a max-min plateau, and employees who should take a shift are often
+      // at their weekly-hours cap. Each move targets one violation and repairs it with a short ejection chain (place()).
+      const k = rand();
+      if (k < 0.45) {
+        // fairness: move a weekend (or closing) assignment from an employee at that metric's maximum to one below it
+        const useW = rand() < 0.5;
+        const elig = useW ? model.eligibleWeekend : model.eligibleClosing, cnt = useW ? wk : cl, hist = useW ? model.histWeekend : model.histClosing, flag = useW ? isW : isC;
+        const val = (x) => model.coef[x] * (hist[x] + cnt[x]);
+        let mx = -Infinity; for (const x of elig) if (val(x) > mx) mx = val(x);
+        const top = elig.filter((x) => val(x) === mx && cnt[x] > 0);
+        if (top.length) {
+          const e1 = top[randInt(rand, top.length)];
+          const mine = empList[e1].filter((s) => flag[s]);
+          const d1 = empShift[e1][mine[randInt(rand, mine.length)]];
+          const cands = legalByDemand[d1].filter((x) => x !== e1 && val(x) + model.coef[x] <= mx);
+          if (cands.length) moved = place(cands[randInt(rand, cands.length)], d1, e1, flag);
+        }
+      } else if (k < 0.75) {
+        // missed preference: put the employee on a shift they prefer
+        const miss = model.preferPairs.filter(([e, s]) => empShift[e][s] === -1);
+        if (miss.length) {
+          const [e, s] = miss[randInt(rand, miss.length)];
+          const ds = demandsOfShift[s].filter((d) => legalSet.has(e * 1000 + d));
+          if (ds.length) { const d = ds[randInt(rand, ds.length)]; moved = place(e, d, fill[d].length ? fill[d][randInt(rand, fill[d].length)] : -1, null); }
+        }
+      } else {
+        // avoid hit: take the employee off a shift they asked to avoid
+        const hit = model.avoidPairs.filter(([e, s]) => empShift[e][s] !== -1);
+        if (hit.length) {
+          const [e, s] = hit[randInt(rand, hit.length)];
+          const d = empShift[e][s];
+          const cands = legalByDemand[d].filter((x) => x !== e && !avoid.has(x * 1000 + s));
+          if (cands.length) moved = place(cands[randInt(rand, cands.length)], d, e, null);
+        }
       }
     } else if (r < 0.97) {
       // swap two assignments between two employees

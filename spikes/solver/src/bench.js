@@ -9,6 +9,7 @@ import { generateInstance, buildModel } from './generate.js';
 import { validate } from './validate.js';
 import { evaluate } from './evaluate.js';
 import { explain } from './explain.js';
+import { HELDOUT } from './heldout.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const OUT = path.join(ROOT, 'results');
@@ -66,7 +67,7 @@ function score(solver, inst, model, r) {
   const ex = explain(inst, model, r.assignments);
   const explainMs = performance.now() - t;
   return {
-    solver, instance: inst.id, week: inst.week || 1, status: r.status,
+    solver, instance: inst.id, set: inst.set || 'tuning', week: inst.week || 1, status: r.status,
     wallMs: r.wallMs, solveMs: r.stats.solveMs, loadMs: r.stats.loadMs, explainMs,
     totalMs: r.wallMs + explainMs, peakRssKb: r.peakRssKb,
     selfObjective: r.objective, objective: ev.objective, selfBound: r.bound,
@@ -99,7 +100,9 @@ if (!SWEEP_ONLY) for (const s of Object.keys(SOLVERS)) {
 const insts = [];
 for (let seed = 1; seed <= (QUICK ? 2 : 20); seed++) insts.push(generateInstance({ seed, variant: 'standard' }));
 for (let seed = 1; seed <= (QUICK ? 1 : 3); seed++) insts.push(generateInstance({ seed, variant: 'tight' }));
-if (!SWEEP_ONLY) for (const inst of insts) {
+// 2b) Held-out weeks (src/heldout.js): same treatment, tagged set='heldout'. Used ONLY here, never in sections 3-5.
+const heldout = QUICK ? [] : HELDOUT.map((w) => ({ ...generateInstance(w), set: 'heldout' }));
+if (!SWEEP_ONLY) for (const inst of [...insts, ...heldout]) {
   const { model, p } = writeInstance(inst);
   for (const s of Object.keys(SOLVERS)) {
     const row = score(s, inst, model, run(s, p));
@@ -197,7 +200,7 @@ fs.writeFileSync(path.join(OUT, QUICK ? 'results-quick.json' : 'results.json'), 
 // Summary
 const summary = {};
 for (const s of [...Object.keys(SOLVERS), 'cpsat-8w']) {
-  const rs = results.runs.filter((r) => r.solver === s);
+  const rs = results.runs.filter((r) => r.solver === s && r.set !== 'heldout');
   const std = rs.filter((r) => r.instance.startsWith('standard'));
   if (!rs.length) continue;
   summary[s] = {

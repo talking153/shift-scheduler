@@ -26,7 +26,7 @@ t(['Item', 'Value'], [
 L.push('## 1. Cold start: process start until the solver library is ready (no model)', '');
 t(['Candidate', 'First launch', 'Median of next 5', 'Library load (in-process)', 'Peak memory'], Object.entries(R.cold).map(([s, c]) => [SOLV[s] || s, ms(c.firstRunWallMs), ms(c.wallMsMedian), ms(c.loadMsMedian), mb(c.peakRssKbMedian)]));
 
-const single = (s) => R.runs.filter((r) => r.solver === s);
+const single = (s) => R.runs.filter((r) => r.solver === s && r.set !== 'heldout'); // sections 2-7 = tuning set only
 L.push('## 2. Speed and correctness: 20 standard + 3 tight weeks (each solve in a fresh process)', '');
 L.push('`wall` = spawn to exit (includes cold start, model load, solve). `total` = wall + explanation. Target (OKR-1): < 5 s; kill criterion > 10 s.', '');
 L.push('"self > evaluator" = runs whose self-reported objective exceeds the evaluator objective (fairness max/min helper variables are not tight in a non-optimal solution; the evaluator is authoritative). "self < evaluator" would indicate a model bug.', '');
@@ -40,7 +40,7 @@ const noSol = (r) => r.assigned === 0;
 t(['Candidate', 'gap median', 'gap max', 'gap vs best found (median)', 'runs ≤5%', 'runs ≤10%', 'proven optimal', 'no schedule returned', 'unfilled positions (runs with a schedule)'],
   Object.keys(SOLV).filter((s) => single(s).length).map((s) => { const rs = single(s); return [SOLV[s], pc(med(rs.map((r) => r.gap))), pc(max(rs.map((r) => r.gap ?? 0))), pc(med(rs.map((r) => r.gapVsBestFound))), `${rs.filter((r) => r.gap <= 0.05).length}/${rs.length}`, `${rs.filter((r) => r.gap <= 0.1).length}/${rs.length}`, `${rs.filter((r) => /OPTIMAL/i.test(r.status)).length}/${rs.length}`, `${rs.filter(noSol).length}/${rs.length}`, rs.filter((r) => !noSol(r)).reduce((a, r) => a + r.unfilled, 0)]; }));
 L.push('Per instance (objective; lower is better; bound in brackets):', '');
-const insts = [...new Set(R.runs.map((r) => r.instance))];
+const insts = [...new Set(R.runs.filter((r) => r.set !== 'heldout').map((r) => r.instance))];
 t(['Instance', ...Object.keys(SOLV).map((s) => SOLV[s].split(',')[0])], insts.map((i) => [i, ...Object.keys(SOLV).map((s) => { const r = R.runs.find((x) => x.instance === i && x.solver === s); if (!r) return '–'; if (r.assigned === 0) return `**no schedule** [${Math.round(r.selfBound)}]`; return `${r.objective}${r.selfBound != null ? ` [${Math.round(r.selfBound)}]` : ''}${r.unfilled ? ` (${r.unfilled} unfilled)` : ''}`; })]));
 
 L.push('## 4. Fairness and preferences (OKR-3) and explanation honesty, standard weeks', '');
@@ -84,15 +84,20 @@ if (okrRows.length) {
   const pass = (r, rel) => r.gap != null && (r.gap <= rel || r.absGap <= ABS_FLOOR);
   L.push('## 9. OKR-7 quality: relative and absolute gap, with the objective broken down', '');
   L.push(`Gap is against the best bound any exact run reported for that week (including the 8-worker CP-SAT reference). Relative gap = (objective − bound) / objective; absolute gap = objective − bound, in objective points. **Pass rule: relative gap ≤ threshold OR absolute gap ≤ ${ABS_FLOOR.toLocaleString('en')} points.** Thresholds: Target 5%, Passable 10%. Objective weights (points): unfilled position 100,000, unfilled lead 150,000, avoid hit 500, missed preference 200, fairness 30 per 0.01 FTE-normalized shift of spread (one extra weekend or closing shift for a full-timer = 3,000).`, '');
-  t(['Candidate', 'weeks', 'rel ≤ 5%', 'rel ≤ 10%', `pass @5% (rel or abs ≤ ${ABS_FLOOR})`, `pass @10% (rel or abs ≤ ${ABS_FLOOR})`, 'abs gap median', 'abs gap max', 'no schedule'],
-    ['cpsat', 'heuristic', 'highs'].map((s) => { const rs = okrRows.filter((r) => r.solver === s); const ok = rs.filter((r) => r.assigned > 0 && r.gap != null);
-      return [SOLV[s], rs.length, `${ok.filter((r) => r.gap <= REL_TARGET).length}/${rs.length}`, `${ok.filter((r) => r.gap <= REL_PASSABLE).length}/${rs.length}`, `${ok.filter((r) => pass(r, REL_TARGET)).length}/${rs.length}`, `${ok.filter((r) => pass(r, REL_PASSABLE)).length}/${rs.length}`, pts(med(ok.map((r) => r.absGap))), pts(max(ok.map((r) => r.absGap))), rs.length - ok.length]; }));
+  for (const set of ['heldout', 'tuning']) {
+    const inSet = okrRows.filter((r) => (r.set || 'tuning') === set);
+    if (!inSet.length) continue;
+    L.push(set === 'heldout' ? `**Held-out set** (${[...new Set(inSet.map((r) => r.instance))].length} weeks, src/heldout.js, frozen before the heuristic fix and never used to tune it). The ADR quotes these numbers.` : `**Tuning set** (${[...new Set(inSet.map((r) => r.instance))].length} weeks; the heuristic fix was developed against these, so they flatter it).`, '');
+    t(['Candidate', 'weeks', 'rel ≤ 5%', 'rel ≤ 10%', `pass @5% (rel or abs ≤ ${ABS_FLOOR})`, `pass @10% (rel or abs ≤ ${ABS_FLOOR})`, 'abs gap median', 'abs gap max', 'no schedule'],
+      ['cpsat', 'heuristic', 'highs'].map((s) => { const rs = inSet.filter((r) => r.solver === s); const ok = rs.filter((r) => r.assigned > 0 && r.gap != null);
+        return [SOLV[s], rs.length, `${ok.filter((r) => r.gap <= REL_TARGET).length}/${rs.length}`, `${ok.filter((r) => r.gap <= REL_PASSABLE).length}/${rs.length}`, `${ok.filter((r) => pass(r, REL_TARGET)).length}/${rs.length}`, `${ok.filter((r) => pass(r, REL_PASSABLE)).length}/${rs.length}`, pts(med(ok.map((r) => r.absGap))), pts(max(ok.map((r) => r.absGap))), rs.length - ok.length]; }));
+  }
   L.push('### Per week (B = heuristic, C = HiGHS); components in points', '');
   const byInst = [...new Set(okrRows.map((r) => r.instance))];
   const rowsOut = [];
   for (const id of byInst) for (const s of ['heuristic', 'highs']) {
     const r = okrRows.find((x) => x.instance === id && x.solver === s); if (!r) continue;
-    rowsOut.push([id, s === 'heuristic' ? 'B' : 'C', pts(r.objective), pts(r.bestBound), pc(r.gap), pts(r.absGap), ...C.map((c) => pts(r.components[c])), pass(r, REL_TARGET) ? 'pass' : (r.gap <= REL_PASSABLE || r.absGap <= ABS_FLOOR) ? 'passable' : '**fail**']);
+    rowsOut.push([id + (r.set === 'heldout' ? ' (held-out)' : ''), s === 'heuristic' ? 'B' : 'C', pts(r.objective), pts(r.bestBound), pc(r.gap), pts(r.absGap), ...C.map((c) => pts(r.components[c])), pass(r, REL_TARGET) ? 'pass' : (r.gap <= REL_PASSABLE || r.absGap <= ABS_FLOOR) ? 'passable' : '**fail**']);
   }
   t(['Week', 'Solver', 'objective', 'best bound', 'rel gap', 'abs gap', ...C.map((c) => CN[c]), 'OKR-7'], rowsOut);
 }
