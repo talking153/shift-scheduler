@@ -40,10 +40,15 @@ export function solveHeuristic(model: Model, { seed = 1, iterations = 150000 }: 
   const dayMin = new Int32Array(n * 7); // minutes per (employee, start day): per-day caps when onePerDay is off
   const fill = Array.from({ length: D }, () => []); // employees on demand
   let unfilledCost = model.demands.reduce((t, d) => t + d.count * d.weight, 0);
-  let avoidHits = 0, preferHits = 0;
+  let avoidHits = 0, preferHits = 0, filled = 0;
 
+  const restBuf = [];
   const restOk = (e, add) => {
-    const list = [...empList[e], add].map((s) => model.shifts[s]).sort((a, b) => a.start - b.start);
+    // Same result as sorting [...empList[e], add] by start, without allocating (hot path).
+    const list = restBuf; list.length = 0;
+    for (const sid of empList[e]) list.push(model.shifts[sid]);
+    list.push(model.shifts[add]);
+    for (let i = 1; i < list.length; i++) { const t = list[i]; let j = i - 1; while (j >= 0 && list[j].start > t.start) { list[j + 1] = list[j]; j--; } list[j + 1] = t; }
     let prev = 0, best = 0;
     for (const t of list) { if (t.start - prev > best) best = t.start - prev; if (t.end > prev) prev = t.end; }
     if (model.horizon - prev > best) best = model.horizon - prev;
@@ -60,7 +65,7 @@ export function solveHeuristic(model: Model, { seed = 1, iterations = 150000 }: 
   };
   const add = (e, d) => {
     const dm = model.demands[d], s = dm.shift;
-    empShift[e][s] = d; empList[e].push(s); minutes[e] += model.shifts[s].dur;
+    empShift[e][s] = d; empList[e].push(s); filled++; minutes[e] += model.shifts[s].dur;
     dayMin[e * 7 + model.shifts[s].day] += model.shifts[s].dur;
     wk[e] += isW[s]; cl[e] += isC[s]; fill[d].push(e); unfilledCost -= dm.weight;
     if (avoid.has(e * K + s)) avoidHits++;
@@ -68,7 +73,7 @@ export function solveHeuristic(model: Model, { seed = 1, iterations = 150000 }: 
   };
   const remove = (e, d) => {
     const dm = model.demands[d], s = dm.shift;
-    empShift[e][s] = -1; empList[e].splice(empList[e].indexOf(s), 1); minutes[e] -= model.shifts[s].dur;
+    empShift[e][s] = -1; empList[e].splice(empList[e].indexOf(s), 1); filled--; minutes[e] -= model.shifts[s].dur;
     dayMin[e * 7 + model.shifts[s].day] -= model.shifts[s].dur;
     wk[e] -= isW[s]; cl[e] -= isC[s]; fill[d].splice(fill[d].indexOf(e), 1); unfilledCost += dm.weight;
     if (avoid.has(e * K + s)) avoidHits--;
@@ -122,7 +127,8 @@ export function solveHeuristic(model: Model, { seed = 1, iterations = 150000 }: 
   const snapshot = () => fill.map((f) => f.slice());
   let cur = greedyCost, best = cur, bestSnap = snapshot();
   const T0 = 3000, T1 = 5;
-  const allDemandsWithFill = () => { const r = []; for (let d = 0; d < D; d++) for (const e of fill[d]) r.push([e, d]); return r; };
+  // The i-th (e, d) pair in demand order, then fill order: what allDemandsWithFill()[i] was, without building the list.
+  const nthFilled = (i) => { for (let d = 0; d < D; d++) { if (i < fill[d].length) return [fill[d][i], d]; i -= fill[d].length; } return null; };
   let accepted = 0;
   for (let it = 0; it < iterations; it++) {
     const T = T0 * Math.pow(T1 / T0, it / iterations);
@@ -177,9 +183,8 @@ export function solveHeuristic(model: Model, { seed = 1, iterations = 150000 }: 
       }
     } else if (r < 0.65) {
       // reassign: replace e on (d) with another legal employee
-      const all = allDemandsWithFill();
-      if (all.length) {
-        const [e, d] = all[randInt(rand, all.length)];
+      if (filled) {
+        const [e, d] = nthFilled(randInt(rand, filled));
         const cands = legalByDemand[d];
         const e2 = cands[randInt(rand, cands.length)];
         if (e2 !== e) { doRemove(e, d); if (canAdd(e2, d)) { doAdd(e2, d); moved = true; } }
@@ -223,17 +228,15 @@ export function solveHeuristic(model: Model, { seed = 1, iterations = 150000 }: 
       }
     } else if (r < 0.97) {
       // swap two assignments between two employees
-      const all = allDemandsWithFill();
-      if (all.length > 1) {
-        const [e1, d1] = all[randInt(rand, all.length)], [e2, d2] = all[randInt(rand, all.length)];
+      if (filled > 1) {
+        const [e1, d1] = nthFilled(randInt(rand, filled)), [e2, d2] = nthFilled(randInt(rand, filled));
         if (e1 !== e2 && d1 !== d2 && legalSet.has(e1 * K + d2) && legalSet.has(e2 * K + d1)) {
           doRemove(e1, d1); doRemove(e2, d2);
           if (canAdd(e1, d2)) { doAdd(e1, d2); if (canAdd(e2, d1)) { doAdd(e2, d1); moved = true; } }
         }
       }
     } else {
-      const all = allDemandsWithFill();
-      if (all.length) { const [e, d] = all[randInt(rand, all.length)]; doRemove(e, d); moved = true; }
+      if (filled) { const [e, d] = nthFilled(randInt(rand, filled)); doRemove(e, d); moved = true; }
     }
     } catch (err) { if (err !== LOCKED) throw err; moved = false; }
     if (!moved) { for (let k = undo.length - 1; k >= 0; k--) { const [t, e, d] = undo[k]; t === 'a' ? add(e, d) : remove(e, d); } continue; }
