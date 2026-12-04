@@ -20,7 +20,10 @@ export function loadHighs(locateFile?: (file: string) => string): Promise<Highs>
 
 export function buildLp(model: Model) {
   const W = model.weights;
-  const xs = model.legal.map(([e, d]) => ({ e, d, s: model.demands[d]!.shift, name: `x_${e}_${d}` }));
+  const pairs = new Set(model.legal.map(([e, d]) => `${e}|${d}`));
+  // A lock outside the legal set (an acknowledged adult override) still gets a variable, fixed to 1 below.
+  const extra = model.locks.filter((l) => !pairs.has(`${l.e}|${l.d}`)).map((l) => [l.e, l.d] as [number, number]);
+  const xs = [...model.legal, ...extra].map(([e, d]) => ({ e, d, s: model.demands[d]!.shift, name: `x_${e}_${d}` }));
   const byEmpShift = new Map<string, string[]>();
   for (const x of xs) { const k = `${x.e}|${x.s}`; if (!byEmpShift.has(k)) byEmpShift.set(k, []); byEmpShift.get(k)!.push(x.name); }
   const y = (e: number, s: number) => byEmpShift.get(`${e}|${s}`) ?? [];
@@ -33,6 +36,7 @@ export function buildLp(model: Model) {
     generals.push(`u_${d.id}`);
     obj.push(`${d.weight} u_${d.id}`);
   }
+  model.locks.forEach((l, i) => rows.push(`lock_${i}: x_${l.e}_${l.d} = 1`));
   const conflict = new Set(model.conflicts.map(([a, b]) => `${a}|${b}`));
   const binaries = xs.map((x) => x.name);
   for (let e = 0; e < model.nEmp; e++) {

@@ -42,20 +42,21 @@ describe('pickFinal (fixed rule, never finish order)', () => {
 });
 
 describe('runRace events', () => {
-  const model = buildModel(fromSpike(generateInstance({ seed: 1 })));
+  const inst = fromSpike(generateInstance({ seed: 1 }));
+  const model = buildModel(inst);
 
   it('emits draft before the exact solver is called, then exactly one final event', async () => {
     const log: string[] = [];
     let draftBeforeExact = false;
     const exact = async () => { draftBeforeExact = log[0] === 'draft'; log.push('exact'); return { assignments: [], objective: 0, bound: 0, status: 'X', nodes: 0, timedOut: false }; };
-    await runRace(model, exact, (e) => log.push(e.type), { iterations: 2000 });
+    await runRace(inst, model, exact, (e) => log.push(e.type), { iterations: 2000 });
     expect(draftBeforeExact).toBe(true);
     expect(log).toEqual(['draft', 'exact', 'kept']);
   });
 
   it('improved carries deltaPoints and the changes; applying the changes to the draft gives the final', async () => {
     const events: RaceEvent[] = [];
-    const final = await runRace(model, solveExact, (e) => events.push(e), { iterations: 2000, nodeLimit: 50, timeLimitSec: 120 });
+    const final = await runRace(inst, model, solveExact, (e) => events.push(e), { iterations: 2000, nodeLimit: 50, timeLimitSec: 120 });
     const draft = events[0]!;
     const last = events[1]!;
     expect(draft.type).toBe('draft');
@@ -73,7 +74,7 @@ describe('runRace events', () => {
 
   it('a forced timeout keeps the heuristic schedule with reason TIMEOUT', async () => {
     const events: RaceEvent[] = [];
-    const final = await runRace(model, solveExact, (e) => events.push(e), { iterations: 2000, nodeLimit: 1_000_000, timeLimitSec: 0.05 });
+    const final = await runRace(inst, model, solveExact, (e) => events.push(e), { iterations: 2000, nodeLimit: 1_000_000, timeLimitSec: 0.05 });
     expect(events.map((e) => e.type)).toEqual(['draft', 'kept']);
     expect(events[1]).toMatchObject({ type: 'kept', reason: 'TIMEOUT' });
     expect(final.assignments).toEqual(events[0]!.assignments);
@@ -82,14 +83,15 @@ describe('runRace events', () => {
 
   it('a failing exact solver keeps the heuristic schedule (HIGHS_ERROR)', async () => {
     const events: RaceEvent[] = [];
-    await runRace(model, async () => { throw new Error('wasm failed'); }, (e) => events.push(e), { iterations: 2000 });
+    await runRace(inst, model, async () => { throw new Error('wasm failed'); }, (e) => events.push(e), { iterations: 2000 });
     expect(events[1]).toMatchObject({ type: 'kept', reason: 'HIGHS_ERROR' });
   });
 
   it('is deterministic: the same week gives the same final schedule x3 (Node fallback, R6)', async () => {
-    const m = buildModel(toInstance(smallCafe()));
+    const ci = toInstance(smallCafe());
+    const m = buildModel(ci);
     const runs: string[] = [];
-    for (let i = 0; i < 3; i++) runs.push(canon((await runRace(m, solveExact, () => {}, { iterations: 20000, nodeLimit: 50, timeLimitSec: 120 })).assignments));
+    for (let i = 0; i < 3; i++) runs.push(canon((await runRace(ci, m, solveExact, () => {}, { iterations: 20000, nodeLimit: 50, timeLimitSec: 120 })).assignments));
     expect(new Set(runs).size).toBe(1);
   }, 180_000);
 });

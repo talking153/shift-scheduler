@@ -83,6 +83,12 @@ export function solveHeuristic(model: Model, { seed = 1, iterations = 150000 }: 
     + W.fairClosing * spread(model.eligibleClosing, cl, model.histClosing)
     + W.avoid * avoidHits + W.preferMissed * (model.preferPairs.length - preferHits);
 
+  // ---- Locks (INV-9, story 1.9): placed first, never removed. A lock may break an adult rule (the manager overrode
+  // it and acknowledges at publish); it is placed anyway, and the validator reports it. ----
+  const fixed = new Set();
+  const LOCKED = {};
+  for (const l of model.locks) { if (empShift[l.e][model.demands[l.d].shift] === -1) { add(l.e, l.d); fixed.add(l.e * K + l.d); } }
+
   // ---- Greedy: scarcest demands first (leads first), cheapest feasible employee ----
   const order = [...Array(D).keys()].sort((a, b) => {
     const ra = legalByDemand[a].length / model.demands[a].count, rb = legalByDemand[b].length / model.demands[b].count;
@@ -90,7 +96,7 @@ export function solveHeuristic(model: Model, { seed = 1, iterations = 150000 }: 
   });
   for (const d of order) {
     const s = model.demands[d].shift;
-    for (let k = 0; k < model.demands[d].count; k++) {
+    for (let k = fill[d].length; k < model.demands[d].count; k++) {
       let best = -1, bestScore = Infinity;
       for (const e of legalByDemand[d]) {
         if (!canAdd(e, d)) continue;
@@ -122,7 +128,7 @@ export function solveHeuristic(model: Model, { seed = 1, iterations = 150000 }: 
     const T = T0 * Math.pow(T1 / T0, it / iterations);
     const r = rand();
     const undo = [];
-    const doRemove = (e, d) => { remove(e, d); undo.push(['a', e, d]); };
+    const doRemove = (e, d) => { if (fixed.has(e * K + d)) throw LOCKED; remove(e, d); undo.push(['a', e, d]); };
     const doAdd = (e, d) => { add(e, d); undo.push(['r', e, d]); };
     let moved = false;
     place = (x, d, out, keep) => {
@@ -146,6 +152,7 @@ export function solveHeuristic(model: Model, { seed = 1, iterations = 150000 }: 
       }
       return true;
     };
+    try {
     if (r < 0.3) {
       // fill an unfilled unit, possibly via ejection (move a blocker off its conflicting shift and refill that)
       const open = [];
@@ -228,6 +235,7 @@ export function solveHeuristic(model: Model, { seed = 1, iterations = 150000 }: 
       const all = allDemandsWithFill();
       if (all.length) { const [e, d] = all[randInt(rand, all.length)]; doRemove(e, d); moved = true; }
     }
+    } catch (err) { if (err !== LOCKED) throw err; moved = false; }
     if (!moved) { for (let k = undo.length - 1; k >= 0; k--) { const [t, e, d] = undo[k]; t === 'a' ? add(e, d) : remove(e, d); } continue; }
     const c = cost();
     if (c <= cur || rand() < Math.exp((cur - c) / T)) {

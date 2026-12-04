@@ -1,7 +1,9 @@
 // The race (ADR-001 option 3, accepted; AD-3). The heuristic schedule is shown at once ("draft"); HiGHS then solves
 // from scratch, and pickFinal chooses by objective with a fixed tie-break, never by finish order (INV-8).
 // This module never imports highs: the exact solver is injected by the worker or the Node fallback (AD-15).
+import { polish } from './polish';
 import { solveHeuristic } from './solvers/heuristic';
+import type { Instance } from './instance';
 import type { Model } from './model';
 import type { Assignment } from './validate';
 
@@ -54,14 +56,16 @@ export function diffAssignments(before: readonly Assignment[], after: readonly A
 /**
  * Run the race. Emits `draft` as soon as the heuristic finishes (before the exact solver is even loaded), then exactly
  * one of `improved` or `kept`. Returns the final schedule. Deterministic for the same model and options.
+ * Both legs are polished (AD-5) before they are compared, so every shown schedule has honest explanations.
  */
-export async function runRace(model: Model, exact: ExactSolver, emit: (e: RaceEvent) => void, options: RaceOptions = {}) {
+export async function runRace(inst: Instance, model: Model, exact: ExactSolver, emit: (e: RaceEvent) => void, options: RaceOptions = {}) {
   const o = { ...RACE_DEFAULTS, ...options };
-  const first = solveHeuristic(model, { seed: o.seed, iterations: o.iterations });
+  const first = polish(inst, model, solveHeuristic(model, { seed: o.seed, iterations: o.iterations }).assignments);
   emit({ type: 'draft', assignments: first.assignments, objective: first.objective });
   let h: ExactResult;
   try {
     h = await exact(model, { seed: o.seed, nodeLimit: o.nodeLimit, timeLimitSec: o.timeLimitSec });
+    if (!h.timedOut && h.assignments.length) { const p = polish(inst, model, h.assignments); h = { ...h, assignments: p.assignments, objective: p.objective }; }
   } catch {
     const final = { assignments: first.assignments, objective: first.objective, winner: 'heuristic' as const, reason: 'HIGHS_ERROR' as const, bound: null };
     emit({ type: 'kept', reason: 'HIGHS_ERROR', assignments: first.assignments, objective: first.objective });

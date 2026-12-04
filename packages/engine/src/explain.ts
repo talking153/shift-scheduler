@@ -89,7 +89,7 @@ export function explain(inst: Instance, model: Model, assignments: readonly Assi
       if (b) { alternatives.push({ e: e2.id, blockedBy: b }); continue; }
       const delta = evaluate(model, [...without, { e: e2.id, s: a.s, role: a.role }]).objective - base;
       alternatives.push({ e: e2.id, swapDelta: delta });
-      if (delta < 0) improving = true;
+      if (delta < -1e-6) improving = true;
     }
     if (!improving) honest++;
     out.push({ e: a.e, s: a.s, role: a.role, reasons, alternatives });
@@ -120,6 +120,7 @@ export function explain(inst: Instance, model: Model, assignments: readonly Assi
       if (e.roles.includes(u.role)) continue;
       if (!blockOf(inst, current, e.id, u.shift)) fixes.push({ code: 'ADD_ROLE', e: e.id, role: u.role });
     }
+    if (!fixes.length) fixes.push({ code: 'ADD_STAFF', role: u.role }); // nobody on the team can take it: hire or train
     const holders = inst.employees.filter((e) => e.roles.includes(u.role)).length;
     return { shift: u.shift, role: u.role, missing: u.missing, summary: { code: 'ONLY_K_OF_N_AVAILABLE', k: available, n: holders }, candidates, fixes };
   });

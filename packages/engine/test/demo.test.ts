@@ -27,7 +27,7 @@ describe('demo café seed (R11)', () => {
     for (const w of WEEKS) {
       const inst = toInstance(demoCafe(w));
       const model = buildModel(inst);
-      const final = await runRace(model, solveExact, () => {}, { iterations: 200_000, nodeLimit: 50, timeLimitSec: 120 });
+      const final = await runRace(inst, model, solveExact, () => {}, { iterations: 200_000, nodeLimit: 50, timeLimitSec: 120 });
       expect(validate(inst, final.assignments), w).toEqual([]);
       const dana = inst.employees.find((e) => e.key === DEMO_DANA)!;
       const W = inst.rules.shabbatWindow;
@@ -43,7 +43,8 @@ describe('demo café seed (R11)', () => {
       const noa = inst.employees.find((e) => e.key === DEMO_NOA)!;
       for (const m of [dana, noa]) expect(model.legal.some(([e]) => e === m.id), `${w} ${m.key} has no legal shift`).toBe(true);
       const x = explain(inst, model, final.assignments);
-      expect(x.honesty).toBeGreaterThan(0.9); // story 1.7 polishes this to 100%
+      expect(x.honesty, w).toBe(1); // polished (story 1.7)
+      for (const u of x.unfilled) expect(u.fixes.length, `${w} unfilled ${u.shift}/${u.role}`).toBeGreaterThan(0);
     }
   }, 300_000);
 });

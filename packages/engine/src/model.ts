@@ -2,6 +2,7 @@
 import type { BlockCode } from '@shift-scheduler/shared';
 import { nightRuleFor, type Employee, type Instance, type Rules, type Shift } from './instance';
 import { DAY, overlaps } from './time';
+import { checkLocks, type LockReport } from './locks';
 
 // Objective weights (integers; minimize). Fairness spread is in 1/100 of an FTE-normalized shift.
 export const WEIGHTS = { unfilled: 100000, unfilledLead: 150000, fairWeekend: 30, fairClosing: 30, avoid: 500, preferMissed: 200 } as const;
@@ -63,12 +64,14 @@ export interface Model {
   eligibleWeekend: number[]; eligibleClosing: number[];
   histWeekend: number[]; histClosing: number[];
   preferPairs: [number, number][]; avoidPairs: [number, number][];
-  locks: { e: number; s: number; role: string }[];
+  locks: { e: number; d: number }[]; // accepted locks, fixed in every solver (INV-9)
+  lockReport: LockReport;
   weights: Weights;
 }
 
 export function buildModel(inst: Instance): Model {
   const { shifts, demands, employees, rules } = inst;
+  const lockReport = checkLocks(inst);
   const legal: [number, number][] = [];
   const legalByEmp = employees.map(() => new Set<number>());
   for (const e of employees) {
@@ -107,6 +110,6 @@ export function buildModel(inst: Instance): Model {
     restDay: restDay(rules),
     legal, conflicts, windows, weekend, closing, coef, eligibleWeekend, eligibleClosing,
     histWeekend: inst.history.map((h) => h.weekend), histClosing: inst.history.map((h) => h.closing),
-    preferPairs, avoidPairs, locks: inst.locks, weights: WEIGHTS,
+    preferPairs, avoidPairs, locks: lockReport.accepted.map((l) => ({ e: l.e, d: l.d })), lockReport, weights: WEIGHTS,
   };
 }

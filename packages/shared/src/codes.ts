@@ -10,7 +10,7 @@ export const BLOCK_CODES = [
 /** Why this person is on this shift. */
 export const ASSIGNMENT_REASON_CODES = ['HAS_ROLE', 'AVAILABLE', 'RULES_OK', 'PREFERRED', 'ASSIGNED_DESPITE_AVOID', 'LOCKED'] as const;
 /** What would fill an unfilled slot. */
-export const FIX_CODES = ['ASK_TO_FREE_SHIFT', 'RAISE_HOURS_CAP', 'MOVE_AND_COVER', 'ADD_ROLE'] as const;
+export const FIX_CODES = ['ASK_TO_FREE_SHIFT', 'RAISE_HOURS_CAP', 'MOVE_AND_COVER', 'ADD_ROLE', 'ADD_STAFF'] as const;
 export const UNFILLED_SUMMARY_CODES = ['ONLY_K_OF_N_AVAILABLE'] as const;
 /** Independent validator findings. */
 export const VIOLATION_CODES = [

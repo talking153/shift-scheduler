@@ -18,8 +18,9 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
   if (msg.type === 'warmup') { await loadExact(); post({ type: 'highs-ready' }); return; }
   if (msg.type !== 'solve') return;
   try {
-    const model = buildModel(toInstance(msg.input));
-    const final = await runRace(model, exact, (event) => post({ type: 'event', id: msg.id, event }), msg.options);
+    const inst = toInstance(msg.input);
+    const model = buildModel(inst);
+    const final = await runRace(inst, model, exact, (event) => post({ type: 'event', id: msg.id, event }), msg.options);
     post({ type: 'final', id: msg.id, winner: final.winner, reason: final.reason, objective: final.objective, hash: scheduleHash(final.assignments) });
   } catch (err) {
     post({ type: 'error', id: msg.id, message: err instanceof Error ? err.message : String(err) });
