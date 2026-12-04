@@ -15,5 +15,5 @@ export { DAY, HORIZON, sunsetLocalMinutes, nightfallLocalMinutes } from './time'
 export { solveHeuristic } from './solvers/heuristic';
 export type { HeuristicResult } from './solvers/heuristic';
 export { mulberry32 } from './rng';
-export { runRace, pickFinal, diffAssignments, RACE_DEFAULTS } from './race';
+export { runRace, pickFinal, diffAssignments, scheduleHash, RACE_DEFAULTS } from './race';
 export type { RaceEvent, RaceOptions, ExactResult, ExactSolver, Change, KeptReason } from './race';

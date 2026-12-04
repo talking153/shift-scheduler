@@ -1,10 +1,27 @@
 /// <reference lib="webworker" />
-// Solver worker (ADR-001 race). HiGHS is loaded lazily inside the worker only (AD-15).
+// Solver worker (ADR-001 race, AD-3). The heuristic draft is computed and posted before the HiGHS WASM is awaited;
+// HiGHS is loaded lazily, inside this worker only (AD-15).
+import { buildModel, runRace, scheduleHash, toInstance, type ExactSolver } from '@shift-scheduler/engine';
 import wasmUrl from 'highs/runtime?url';
+import type { FromWorker, ToWorker } from './protocol';
 
-self.onmessage = async (e: MessageEvent<{ type: string }>) => {
-  if (e.data.type !== 'warmup') return;
-  const { loadHighs } = await import('@shift-scheduler/engine/highs');
-  await loadHighs(() => wasmUrl);
-  self.postMessage({ type: 'highs-ready' });
+const post = (m: FromWorker) => self.postMessage(m);
+let highs: Promise<typeof import('@shift-scheduler/engine/highs')> | null = null;
+const loadExact = () => {
+  if (!highs) highs = import('@shift-scheduler/engine/highs').then(async (m) => { await m.loadHighs(() => wasmUrl); return m; });
+  return highs;
+};
+const exact: ExactSolver = async (model, opts) => (await loadExact()).solveExact(model, opts);
+
+self.onmessage = async (e: MessageEvent<ToWorker>) => {
+  const msg = e.data;
+  if (msg.type === 'warmup') { await loadExact(); post({ type: 'highs-ready' }); return; }
+  if (msg.type !== 'solve') return;
+  try {
+    const model = buildModel(toInstance(msg.input));
+    const final = await runRace(model, exact, (event) => post({ type: 'event', id: msg.id, event }), msg.options);
+    post({ type: 'final', id: msg.id, winner: final.winner, reason: final.reason, objective: final.objective, hash: scheduleHash(final.assignments) });
+  } catch (err) {
+    post({ type: 'error', id: msg.id, message: err instanceof Error ? err.message : String(err) });
+  }
 };

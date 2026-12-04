@@ -1,1 +1,27 @@
-{ "landing": { "title": "Automatic shift scheduling for a café", "toBoard": "Go to the week board" }, "board": { "title": "Week board", "solverReady": "Scheduling engine ready", "solverLoading": "Loading the scheduling engine…" }, "employee": { "title": "My availability" } }
+{
+  "landing": {
+    "title": "Automatic shift scheduling for a café",
+    "toBoard": "Go to the week board"
+  },
+  "board": {
+    "title": "Week board",
+    "solverReady": "Scheduling engine ready",
+    "solverLoading": "Loading the scheduling engine…",
+    "build": "Build schedule",
+    "draft": "Draft ready: {{n}} assignments ({{points}} points)",
+    "improving": "Improving…",
+    "improved": "Improved by {{points}} points ({{changes}} changes)",
+    "kept": {
+      "TIE": "The draft was already the best found",
+      "HEURISTIC_BETTER": "The draft was already the best found",
+      "NO_HIGHS_SOLUTION": "No improvement found; the draft stays",
+      "TIMEOUT": "Improving took too long; the draft stays",
+      "HIGHS_ERROR": "The improver failed; the draft stays"
+    },
+    "error": "Building the schedule failed",
+    "timings": "Draft in {{draft}} s, final in {{final}} s"
+  },
+  "employee": {
+    "title": "My availability"
+  }
+}

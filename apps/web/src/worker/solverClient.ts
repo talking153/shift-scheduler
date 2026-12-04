@@ -1,0 +1,52 @@
+// Main-thread side of the race. Owns the hang guard: HiGHS runs synchronously inside the worker, so only the main
+// thread can stop it. If no final event arrives within the guard (300 s, ADR-001), the worker is terminated and the
+// heuristic draft is kept with reason TIMEOUT (AD-3).
+import type { WeekInput } from '@shift-scheduler/shared';
+import type { RaceEvent, RaceOptions } from '@shift-scheduler/engine';
+import type { FromWorker, ToWorker } from './protocol';
+
+export const HANG_GUARD_MS = 300_000;
+export interface SolveResult { winner: 'heuristic' | 'highs'; reason: string; objective: number; hash: string | null; timings: { draftMs: number; finalMs: number } }
+
+export function createSolverClient(onReady?: () => void) {
+  let worker = spawn();
+  let seq = 0;
+  function spawn() {
+    const w = new Worker(new URL('./solver.worker.ts', import.meta.url), { type: 'module' });
+    w.addEventListener('message', (e: MessageEvent<FromWorker>) => { if (e.data.type === 'highs-ready') onReady?.(); });
+    w.postMessage({ type: 'warmup' } satisfies ToWorker);
+    return w;
+  }
+  function solve(input: WeekInput, onEvent: (e: RaceEvent) => void, options?: RaceOptions, guardMs = HANG_GUARD_MS): Promise<SolveResult> {
+    const id = ++seq;
+    const t0 = performance.now();
+    let draftMs = 0;
+    let draft: Extract<RaceEvent, { type: 'draft' }> | null = null;
+    return new Promise((resolve, reject) => {
+      let guard: ReturnType<typeof setTimeout> | undefined;
+      const done = (r: SolveResult) => { clearTimeout(guard); worker.removeEventListener('message', listen); resolve(r); };
+      const listen = (e: MessageEvent<FromWorker>) => {
+        const m = e.data;
+        if (!('id' in m) || m.id !== id) return;
+        if (m.type === 'event') {
+          if (m.event.type === 'draft') {
+            draft = m.event; draftMs = performance.now() - t0;
+            guard = setTimeout(() => {
+              worker.terminate(); worker = spawn();
+              onEvent({ type: 'kept', reason: 'TIMEOUT', assignments: draft!.assignments, objective: draft!.objective });
+              done({ winner: 'heuristic', reason: 'TIMEOUT', objective: draft!.objective, hash: null, timings: { draftMs, finalMs: performance.now() - t0 } });
+            }, guardMs);
+          }
+          onEvent(m.event);
+        } else if (m.type === 'final') {
+          done({ winner: m.winner, reason: m.reason, objective: m.objective, hash: m.hash, timings: { draftMs, finalMs: performance.now() - t0 } });
+        } else if (m.type === 'error') {
+          clearTimeout(guard); worker.removeEventListener('message', listen); reject(new Error(m.message));
+        }
+      };
+      worker.addEventListener('message', listen);
+      worker.postMessage({ type: 'solve', id, input, options } satisfies ToWorker);
+    });
+  }
+  return { solve, terminate: () => worker.terminate() };
+}

@@ -75,3 +75,11 @@ export async function runRace(model: Model, exact: ExactSolver, emit: (e: RaceEv
   emit({ type: 'kept', reason: pick.reason as KeptReason, assignments: first.assignments, objective: first.objective });
   return { assignments: first.assignments, objective: first.objective, winner: pick.winner, reason: pick.reason, bound: h.timedOut ? null : h.bound };
 }
+
+/** A short, stable fingerprint of a schedule (FNV-1a over the sorted assignments). Same value in Node and the browser. */
+export function scheduleHash(assignments: readonly Assignment[]): string {
+  const text = assignments.map((a) => `${a.e}|${a.s}|${a.role}`).sort().join(',');
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
