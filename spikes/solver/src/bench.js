@@ -72,7 +72,7 @@ function score(solver, inst, model, r) {
     selfObjective: r.objective, objective: ev.objective, selfBound: r.bound,
     objectiveMatches: r.objective == null ? false : Math.abs(r.objective - ev.objective) < 1e-6 * Math.max(1, ev.objective) + 1e-6,
     violations: viol.length, violationCodes: [...new Set(viol.map((v) => v.code))],
-    unfilled: ev.unfilled, unfilledLead: ev.unfilledLead,
+    unfilled: ev.unfilled, unfilledLead: ev.unfilledLead, components: ev.components,
     weekendSpread: ev.weekendSpread, closingSpread: ev.closingSpread,
     preferHonored: ev.preferHonored, avoidRespected: ev.avoidRespected,
     honesty: ex.honesty, explained: ex.coverage, assigned: ev.assigned,
@@ -188,7 +188,9 @@ for (const r of results.runs) {
   const b = bestBound[r.instance];
   r.bestBound = b ?? null;
   r.gap = b != null ? (r.objective - b) / Math.max(1, r.objective) : null;
+  r.absGap = b != null ? r.objective - b : null; // OKR-7 absolute gap, objective points
   r.gapVsBestFound = (r.objective - bestObj[r.instance]) / Math.max(1, r.objective);
+  r.absGapVsBestFound = r.objective - bestObj[r.instance];
 }
 fs.writeFileSync(path.join(OUT, QUICK ? 'results-quick.json' : 'results.json'), JSON.stringify(results, null, 1));
 

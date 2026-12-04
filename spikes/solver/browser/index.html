@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>HiGHS in-browser spike</title></head>
+<head><meta charset="utf-8"><title>Solver in-browser spike</title></head>
 <body>
 <pre id="out">running…</pre>
 <script type="module">
@@ -15,14 +15,15 @@
     window.__result = { ...data, timing: t, uaMemoryBytes: uaMemory, crossOriginIsolated, thread };
     document.getElementById('out').textContent = JSON.stringify({ timing: t, objective: data.objective }, null, 1);
   };
-  const job = { instUrl: q.get('inst'), nodes: Number(q.get('nodes') || 200) };
+  const solver = q.get('solver') || 'highs';
+  const job = { instUrl: q.get('inst'), solver, nodes: Number(q.get('nodes') || 200), iters: Number(q.get('iters') || 1000000) };
   if (thread === 'main') {
     const core = await import('/browser/core.js');
-    const ready = await core.init();
+    const ready = await core.init(solver);
     t.workerReady = performance.now(); t.workerLoadMs = ready.loadMs;
     await finish(await core.solve(job));
   } else {
-    const w = new Worker('/browser/worker.js', { type: 'module' });
+    const w = new Worker(`/browser/worker.js?solver=${solver}`, { type: 'module' });
     w.onerror = (e) => { window.__result = { error: String(e.message || e) }; };
     w.onmessage = async ({ data }) => {
       if (data.type === 'ready') { t.workerReady = performance.now(); t.workerLoadMs = data.loadMs; w.postMessage(job); }

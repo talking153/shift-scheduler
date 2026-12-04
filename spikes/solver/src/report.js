@@ -70,16 +70,48 @@ if (R.sweep?.length) {
   t(['Solver', 'Budget', 'gap vs best found median', 'gap vs best found max', 'solve median', 'solve max'], rows);
 }
 
+// ---- OKR-7: relative AND absolute gap, objective breakdown, pass rule ----
+// Pass rule (metric-design decision, see ADR): relative gap <= threshold OR absolute gap <= ABS_FLOOR points.
+// Relative gap alone is unstable when the objective is small (an easy week with no unfilled position has an
+// objective of a few thousand points, so one missed preference is already several %).
+const REL_TARGET = 0.05, REL_PASSABLE = 0.10;
+const ABS_FLOOR = Number(process.env.OKR7_ABS_FLOOR || R.meta.okr7AbsFloor || 1000);
+const pts = (x) => (x == null ? '–' : Math.round(x).toLocaleString('en'));
+const C = ['unfilledLead', 'unfilledOther', 'fairWeekend', 'fairClosing', 'avoid', 'preferMissed'];
+const CN = { unfilledLead: 'unfilled lead', unfilledOther: 'unfilled other', fairWeekend: 'weekend fairness', fairClosing: 'closing fairness', avoid: 'avoid hit', preferMissed: 'prefer missed' };
+const okrRows = R.runs.filter((r) => (r.week || 1) === 1 && ['cpsat', 'heuristic', 'highs'].includes(r.solver) && r.components);
+if (okrRows.length) {
+  const pass = (r, rel) => r.gap != null && (r.gap <= rel || r.absGap <= ABS_FLOOR);
+  L.push('## 9. OKR-7 quality: relative and absolute gap, with the objective broken down', '');
+  L.push(`Gap is against the best bound any exact run reported for that week (including the 8-worker CP-SAT reference). Relative gap = (objective − bound) / objective; absolute gap = objective − bound, in objective points. **Pass rule: relative gap ≤ threshold OR absolute gap ≤ ${ABS_FLOOR.toLocaleString('en')} points.** Thresholds: Target 5%, Passable 10%. Objective weights (points): unfilled position 100,000, unfilled lead 150,000, avoid hit 500, missed preference 200, fairness 30 per 0.01 FTE-normalized shift of spread (one extra weekend or closing shift for a full-timer = 3,000).`, '');
+  t(['Candidate', 'weeks', 'rel ≤ 5%', 'rel ≤ 10%', `pass @5% (rel or abs ≤ ${ABS_FLOOR})`, `pass @10% (rel or abs ≤ ${ABS_FLOOR})`, 'abs gap median', 'abs gap max', 'no schedule'],
+    ['cpsat', 'heuristic', 'highs'].map((s) => { const rs = okrRows.filter((r) => r.solver === s); const ok = rs.filter((r) => r.assigned > 0 && r.gap != null);
+      return [SOLV[s], rs.length, `${ok.filter((r) => r.gap <= REL_TARGET).length}/${rs.length}`, `${ok.filter((r) => r.gap <= REL_PASSABLE).length}/${rs.length}`, `${ok.filter((r) => pass(r, REL_TARGET)).length}/${rs.length}`, `${ok.filter((r) => pass(r, REL_PASSABLE)).length}/${rs.length}`, pts(med(ok.map((r) => r.absGap))), pts(max(ok.map((r) => r.absGap))), rs.length - ok.length]; }));
+  L.push('### Per week (B = heuristic, C = HiGHS); components in points', '');
+  const byInst = [...new Set(okrRows.map((r) => r.instance))];
+  const rowsOut = [];
+  for (const id of byInst) for (const s of ['heuristic', 'highs']) {
+    const r = okrRows.find((x) => x.instance === id && x.solver === s); if (!r) continue;
+    rowsOut.push([id, s === 'heuristic' ? 'B' : 'C', pts(r.objective), pts(r.bestBound), pc(r.gap), pts(r.absGap), ...C.map((c) => pts(r.components[c])), pass(r, REL_TARGET) ? 'pass' : (r.gap <= REL_PASSABLE || r.absGap <= ABS_FLOOR) ? 'passable' : '**fail**']);
+  }
+  t(['Week', 'Solver', 'objective', 'best bound', 'rel gap', 'abs gap', ...C.map((c) => CN[c]), 'OKR-7'], rowsOut);
+}
+
 if (B) {
-  L.push('## 8. In-browser HiGHS (Web Worker), headless Chromium', '');
-  L.push(`WASM ${(B.meta.wasmRawBytes / 2 ** 20).toFixed(1)} MB raw, ${(B.meta.wasmGzipBytes / 2 ** 20).toFixed(2)} MB gzip, ${(B.meta.wasmBrotliBytes / 2 ** 20).toFixed(2)} MB brotli (the test server sends gzip). Budget: ${B.meta.nodes} nodes. Times are from navigation start. "cold" = empty cache; "warm" = second visit (HTTP + compiled-WASM cache).`, '');
-  L.push('CPU throttling (CDP `Emulation.setCPUThrottlingRate`) is refused for worker targets ("only supported for pages"), so throttled CPU numbers come from the `main`-thread rows (same code, run on the page thread). Worker rows at 4x/6x run at host speed and are listed only for the network/load part.', '');
-  const groups = new Map();
-  for (const r of B.runs.filter((x) => !x.error)) { const k = `${r.profile}|${r.mode}|${r.thread}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
-  t(['Profile', 'Visit', 'Thread', 'n', 'ready (load+compile) median', 'solve median', 'solve max', 'explain median', 'result median', 'result max', 'WASM memory max', 'same output as Node', 'violations'],
-    [...groups.entries()].map(([k, rs]) => { const [p, m, th] = k.split('|'); return [p, m, th, rs.length, ms(med(rs.map((r) => r.readyMs))), ms(med(rs.map((r) => r.solveMs))), ms(max(rs.map((r) => r.solveMs))), ms(med(rs.map((r) => r.explainMs))), ms(med(rs.map((r) => r.resultMs))), ms(max(rs.map((r) => r.resultMs))), `${Math.round(max(rs.map((r) => r.wasmLinearMemoryMb)))} MB`, `${rs.filter((r) => r.sameAsNode).length}/${rs.length}`, rs.reduce((a, r) => a + r.violations, 0)]; }));
+  L.push('## 8. In-browser solvers (Web Worker and main thread), headless Chromium', '');
+  L.push(`HiGHS: WASM ${(B.meta.wasmRawBytes / 2 ** 20).toFixed(1)} MB raw, ${(B.meta.wasmGzipBytes / 2 ** 20).toFixed(2)} MB gzip, ${(B.meta.wasmBrotliBytes / 2 ** 20).toFixed(2)} MB brotli (the test server sends gzip); budget ${B.meta.nodes} nodes.` +
+    (B.meta.heuristicJsGzipBytes ? ` Heuristic: no WASM; its JS (solver + shared model, evaluate and explain modules, unminified, 7 module files) is ${(B.meta.heuristicJsRawBytes / 1024).toFixed(0)} KB raw, ${(B.meta.heuristicJsGzipBytes / 1024).toFixed(0)} KB gzip; budget ${B.meta.iters.toLocaleString('en')} iterations.` : '') +
+    ' Times are from navigation start. "cold" = empty cache; "warm" = second visit (HTTP cache, plus the compiled-WASM cache for HiGHS).', '');
+  L.push('CPU throttling (CDP `Emulation.setCPUThrottlingRate`) is refused for worker targets ("only supported for pages"), so throttled CPU numbers come from the `main`-thread rows (same code, run on the page thread). Worker rows at 4x/6x run at host speed and are listed only for the network/load part. Network emulation set on the page does slow the worker module loads (cold mobile load is seconds, not milliseconds).', '');
+  for (const solver of [...new Set(B.runs.map((r) => r.solver || 'highs'))]) {
+    L.push(`### ${solver === 'highs' ? 'HiGHS (WASM)' : 'Heuristic (pure JS)'}`, '');
+    const groups = new Map();
+    for (const r of B.runs.filter((x) => !x.error && (x.solver || 'highs') === solver)) { const k = `${r.profile}|${r.mode}|${r.thread}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+    t(['Profile', 'Visit', 'Thread', 'n', 'ready (load+compile) median', 'solve median', 'solve max', 'explain median', 'result median', 'result max', 'WASM memory max', 'same output as Node', 'violations'],
+      [...groups.entries()].map(([k, rs]) => { const [p, m, th] = k.split('|'); const wm = rs.map((r) => r.wasmLinearMemoryMb).filter((x) => x != null); return [p, m, th, rs.length, ms(med(rs.map((r) => r.readyMs))), ms(med(rs.map((r) => r.solveMs))), ms(max(rs.map((r) => r.solveMs))), ms(med(rs.map((r) => r.explainMs))), ms(med(rs.map((r) => r.resultMs))), ms(max(rs.map((r) => r.resultMs))), wm.length ? `${Math.round(max(wm))} MB` : 'none', `${rs.filter((r) => r.sameAsNode).length}/${rs.length}`, rs.reduce((a, r) => a + r.violations, 0)]; }));
+  }
   const errs = B.runs.filter((x) => x.error);
-  if (errs.length) L.push(`Errors: ${errs.map((e) => `${e.instance}/${e.profile}/${e.mode}/${e.thread}: ${e.error}`).join('; ')}`, '');
+  if (errs.length) L.push(`Errors: ${errs.map((e) => `${e.solver || 'highs'}/${e.instance}/${e.profile}/${e.mode}/${e.thread}: ${e.error}`).join('; ')}`, '');
 }
 
 const notes = path.join(ROOT, 'results/RESULTS.notes.md');

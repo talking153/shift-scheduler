@@ -16,12 +16,13 @@ export function evaluate(model, assignments) {
     minutes[a.e] += model.shifts[a.s].dur;
     shiftsPer[a.e]++;
   }
-  let unfilled = 0, unfilledLead = 0, cost = 0;
+  let unfilled = 0, unfilledLead = 0, cost = 0, costUnfilled = 0, costUnfilledLead = 0;
   const unfilledList = [];
   for (const d of model.demands) {
     const miss = Math.max(0, d.count - (filled.get(`${d.shift}|${d.role}`) || 0));
     if (miss) { unfilledList.push({ demand: d.id, shift: d.shift, role: d.role, missing: miss }); unfilled += miss; if (d.role === 'lead') unfilledLead += miss; }
     cost += miss * d.weight;
+    if (d.role === 'lead') costUnfilledLead += miss * d.weight; else costUnfilled += miss * d.weight;
   }
   const spread = (elig, counts, hist) => {
     if (!elig.length) return { spread: 0, raw: 0 };
@@ -34,8 +35,14 @@ export function evaluate(model, assignments) {
   const avoidHit = model.avoidPairs.filter(([e, s]) => works.has(`${e}|${s}`)).length;
   const preferHit = model.preferPairs.filter(([e, s]) => works.has(`${e}|${s}`)).length;
   cost += W.avoid * avoidHit + W.preferMissed * (model.preferPairs.length - preferHit);
+  // Objective breakdown (points). The components sum exactly to the objective.
+  const components = {
+    unfilledLead: costUnfilledLead, unfilledOther: costUnfilled,
+    fairWeekend: W.fairWeekend * fw.spread, fairClosing: W.fairClosing * fc.spread,
+    avoid: W.avoid * avoidHit, preferMissed: W.preferMissed * (model.preferPairs.length - preferHit),
+  };
   return {
-    objective: cost,
+    objective: cost, components, avoidHit, preferMissedCount: model.preferPairs.length - preferHit,
     unfilled, unfilledLead, unfilledList,
     // OKR-3: spreads expressed in FTE-normalized shifts (coef is x100)
     weekendSpread: fw.spread / 100, closingSpread: fc.spread / 100,

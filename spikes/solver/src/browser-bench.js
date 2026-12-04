@@ -1,4 +1,4 @@
-// Candidate C', in-browser: HiGHS WASM in a module Web Worker, measured in headless Chromium (Microsoft Edge,
+// Candidates B' and C', in-browser: the JS heuristic and HiGHS WASM in a module Web Worker (and on the main thread), measured in headless Chromium (Microsoft Edge,
 // already installed) over the Chrome DevTools Protocol. No new dependency: Node's built-in WebSocket is the CDP client.
 // Profiles follow Lighthouse's published presets (docs/throttling.md):
 //   desktop = 1x CPU, 40 ms RTT, 10,240 Kbps;  mobile = 4x CPU, DevTools "Slow 4G" 562.5 ms RTT, 1,474.56 Kbps down, 675 Kbps up.
@@ -16,6 +16,8 @@ import { validate } from './validate.js';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const QUICK = process.argv.includes('--quick');
 const NODES = Number(process.env.HIGHS_NODES || 50);
+const ITERS = Number(process.env.HEUR_ITERS || 1000000);
+const SOLVERS = (process.env.BROWSER_SOLVERS || 'highs,heuristic').split(',');
 const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
 const kbps = (k) => (k * 1024) / 8; // Lighthouse uses 1024-based Kbps
 const PROFILES = [
@@ -34,15 +36,30 @@ class CDP {
     if (msg.id && this.pending.has(msg.id)) { const { res, rej } = this.pending.get(msg.id); this.pending.delete(msg.id); msg.error ? rej(new Error(msg.error.message)) : res(msg.result); }
     else for (const l of this.listeners) l(msg);
   }
-  send(method, params = {}, sessionId) { const id = ++this.id; this.ws.send(JSON.stringify({ id, method, params, sessionId })); return new Promise((res, rej) => this.pending.set(id, { res, rej })); }
+  // Every call has a timeout, so a dead browser fails the run instead of hanging it forever.
+  send(method, params = {}, sessionId, timeoutMs = 60000) {
+    const id = ++this.id; this.ws.send(JSON.stringify({ id, method, params, sessionId }));
+    return new Promise((res, rej) => {
+      const timer = setTimeout(() => { this.pending.delete(id); rej(new Error(`CDP ${method} timed out after ${timeoutMs} ms`)); }, timeoutMs);
+      this.pending.set(id, { res: (v) => { clearTimeout(timer); res(v); }, rej: (e) => { clearTimeout(timer); rej(e); } });
+    });
+  }
 }
 
+let shuttingDown = false;
 async function launch() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'edge-spike-'));
   const proc = spawn(EDGE, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--enable-blink-features=ForceEagerMeasureMemory', 'about:blank'], { stdio: 'ignore' });
   const portFile = path.join(dir, 'DevToolsActivePort');
   for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await sleep(100);
   const [port, wsPath] = fs.readFileSync(portFile, 'utf8').trim().split('\n');
+  // proc.kill() leaves Edge's child processes alive on Windows: kill the whole tree on every exit path.
+  const killTree = () => { try { if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(proc.pid), '/T', '/F']); else proc.kill('SIGKILL'); } catch { /* already gone */ } };
+  process.on('exit', killTree);
+  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(130));
+  process.on('uncaughtException', (e) => { console.error(e); process.exit(1); });
+  process.on('unhandledRejection', (e) => { console.error(e); process.exit(1); });
+  proc.on('exit', (code) => { if (!shuttingDown) { console.error(`Edge exited unexpectedly (code ${code})`); process.exit(1); } });
   const ws = new WebSocket(`ws://127.0.0.1:${port}${wsPath}`);
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
   const cdp = new CDP(ws);
@@ -97,52 +114,59 @@ log('browser', version, 'server port', port);
 const instDir = path.join(ROOT, 'results', 'instances', 'browser');
 fs.mkdirSync(instDir, { recursive: true });
 const insts = [...[1, 2, 3, 4, 5].slice(0, QUICK ? 1 : 5).map((seed) => generateInstance({ seed })), generateInstance({ seed: 1, variant: 'tight' })];
-const out = { meta: { date: new Date().toISOString(), browser: version, cpu: os.cpus()[0].model, cores: os.cpus().length, ramGb: Math.round(os.totalmem() / 2 ** 30), nodes: NODES,
+const out = { meta: { date: new Date().toISOString(), browser: version, cpu: os.cpus()[0].model, cores: os.cpus().length, ramGb: Math.round(os.totalmem() / 2 ** 30), nodes: NODES, iters: ITERS, solvers: SOLVERS,
   wasmRawBytes: fs.statSync(path.join(ROOT, 'node_modules/highs/build/highs.wasm')).size }, nodeRef: {}, runs: [] };
 const zlib = await import('node:zlib');
 out.meta.wasmGzipBytes = zlib.gzipSync(fs.readFileSync(path.join(ROOT, 'node_modules/highs/build/highs.wasm')), { level: 9 }).length;
+// JS the heuristic page needs (solver + shared model/evaluate/explain modules), as shipped unminified.
+const heurJs = Buffer.concat(['src/solvers/heuristic.js', 'src/rng.js', 'src/generate.js', 'src/evaluate.js', 'src/explain.js', 'browser/core.js', 'browser/worker.js'].map((f) => fs.readFileSync(path.join(ROOT, f))));
+out.meta.heuristicJsRawBytes = heurJs.length;
+out.meta.heuristicJsGzipBytes = zlib.gzipSync(heurJs, { level: 9 }).length;
 out.meta.wasmBrotliBytes = zlib.brotliCompressSync(fs.readFileSync(path.join(ROOT, 'node_modules/highs/build/highs.wasm'))).length;
 
 for (const inst of insts) {
   const model = buildModel(inst);
   const f = path.join(instDir, `${inst.id}.json`);
   fs.writeFileSync(f, JSON.stringify({ inst, model }));
-  // Node reference with the same deterministic budget -> cross-platform identity check.
   const mf = path.join(instDir, `${inst.id}.model.json`);
   fs.writeFileSync(mf, JSON.stringify(model));
-  const of = path.join(os.tmpdir(), `bref-${inst.id}.json`);
-  spawnSync(process.execPath, [path.join(ROOT, 'src/run-one.js'), 'highs', mf, of, '--time', '60', '--nodes', String(NODES)]);
+  for (const solver of SOLVERS) {
+  // Node reference with the same deterministic budget -> cross-platform identity check.
+  const key = `${solver}:${inst.id}`;
+  const of = path.join(os.tmpdir(), `bref-${solver}-${inst.id}.json`);
+  spawnSync(process.execPath, [path.join(ROOT, 'src/run-one.js'), solver, mf, of, '--time', '60', '--nodes', String(NODES), '--iters', String(ITERS)]);
   const ref = JSON.parse(fs.readFileSync(of, 'utf8'));
-  if (!ref.assignments?.length) throw new Error(`Node reference for ${inst.id} returned an empty schedule`);
-  out.nodeRef[inst.id] = { hash: canon(ref), assigned: ref.assignments.length, objective: ref.objective, solveMs: ref.stats.solveMs };
+  if (!ref.assignments?.length) throw new Error(`Node reference for ${key} returned an empty schedule`);
+  out.nodeRef[key] = { hash: canon(ref), assigned: ref.assignments.length, objective: ref.objective, solveMs: ref.stats.solveMs };
   const profiles = QUICK ? PROFILES.slice(0, 3) : PROFILES;
   for (const profile of profiles) {
     if (inst.variant === 'tight' && profile.name.startsWith('stress')) continue;
     for (const [mode, thread] of [['cold', 'worker'], ['warm', 'worker'], ['warm', 'main']]) {
-      const url = `http://127.0.0.1:${port}/browser/index.html?inst=/results/instances/browser/${inst.id}.json&nodes=${NODES}&thread=${thread}`;
+      const url = `http://127.0.0.1:${port}/browser/index.html?inst=/results/instances/browser/${inst.id}.json&solver=${solver}&nodes=${NODES}&iters=${ITERS}&thread=${thread}`;
       if (mode === 'warm') await runPage(cdp, url, { cpu: 1, net: null }, { cacheDisabled: false }); // prime HTTP + wasm code cache
       else await cdp.send('Storage.clearDataForOrigin', { origin: `http://127.0.0.1:${port}`, storageTypes: 'all' }).catch(() => {});
       const r = await runPage(cdp, url, profile, { cacheDisabled: mode === 'cold' });
-      if (r.error || !r.assignments) { log('ERROR', inst.id, profile.name, mode, r.error); out.runs.push({ instance: inst.id, profile: profile.name, mode, thread, error: r.error || 'timeout' }); continue; }
+      if (r.error || !r.assignments) { log('ERROR', solver, inst.id, profile.name, mode, r.error); out.runs.push({ solver, instance: inst.id, profile: profile.name, mode, thread, error: r.error || 'timeout' }); continue; }
       const row = {
-        instance: inst.id, profile: profile.name, cpu: profile.cpu, mode, thread,
+        solver, instance: inst.id, profile: profile.name, cpu: profile.cpu, mode, thread,
         readyMs: r.timing.workerReady, solveMs: r.stats.solveMs, explainMs: r.explainMs,
         resultMs: r.timing.result, driverMs: r.driverMs,
         objective: r.objective, bound: r.bound, status: r.status, unfilled: r.unfilled, honesty: r.honesty,
         violations: validate(inst, r.assignments).length, objectiveMatchesEval: Math.abs(r.objective - r.evalObjective) < 1e-6,
         assigned: r.assignments.length,
         // equality only counts for non-empty schedules on both sides
-        hash: canon(r), sameAsNode: r.assignments.length > 0 && out.nodeRef[inst.id].assigned > 0 && canon(r) === out.nodeRef[inst.id].hash,
-        wasmLinearMemoryMb: r.wasmBytes / 2 ** 20, uaMemoryMb: typeof r.uaMemoryBytes === 'number' ? r.uaMemoryBytes / 2 ** 20 : r.uaMemoryBytes,
+        hash: canon(r), sameAsNode: r.assignments.length > 0 && out.nodeRef[key].assigned > 0 && canon(r) === out.nodeRef[key].hash,
+        wasmLinearMemoryMb: r.wasmBytes == null ? null : r.wasmBytes / 2 ** 20, uaMemoryMb: typeof r.uaMemoryBytes === 'number' ? r.uaMemoryBytes / 2 ** 20 : r.uaMemoryBytes,
         workerThrottle: r.workerThrottle,
       };
       out.runs.push(row);
-      log(inst.id, profile.name, mode, thread, `ready=${row.readyMs.toFixed(0)} solve=${row.solveMs.toFixed(0)} explain=${row.explainMs.toFixed(0)} total=${row.resultMs.toFixed(0)}ms obj=${row.objective} sameAsNode=${row.sameAsNode} wasm=${row.wasmLinearMemoryMb}MB ua=${typeof row.uaMemoryMb === 'number' ? row.uaMemoryMb.toFixed(1) : row.uaMemoryMb} workerThrottle=${row.workerThrottle}`);
+      log(solver, inst.id, profile.name, mode, thread, `ready=${row.readyMs.toFixed(0)} solve=${row.solveMs.toFixed(0)} explain=${row.explainMs.toFixed(0)} total=${row.resultMs.toFixed(0)}ms obj=${row.objective} sameAsNode=${row.sameAsNode} wasm=${row.wasmLinearMemoryMb}MB ua=${typeof row.uaMemoryMb === 'number' ? row.uaMemoryMb.toFixed(1) : row.uaMemoryMb} workerThrottle=${row.workerThrottle}`);
     }
+  }
   }
 }
 fs.writeFileSync(path.join(ROOT, 'results', QUICK ? 'browser-results-quick.json' : 'browser-results.json'), JSON.stringify(out, null, 1));
-proc.kill();
+shuttingDown = true;
 server.close();
 try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* edge may hold files briefly */ }
 log('done');

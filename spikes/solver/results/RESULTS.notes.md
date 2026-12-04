@@ -4,11 +4,12 @@ This is input for the E01 solver ADR. Every number below comes from `results.jso
 
 ## What was measured, and what was not
 
-- **Instances.** 30 employees, synthetic café data, 27 shifts a week and 124 positions. The day templates are morning, after-school, evening and closing, plus a short Friday shift. A shift lead is required on every shift.
+- **Instances.** 30 employees, synthetic café data, 27 shifts a week and 124 positions. The day templates are morning, after-school, evening and closing, plus a short Friday shift. A shift lead is a per-template setting: required on every shift except the after-school one, which runs inside the evening shift and its lead.
   - 20 standard weeks and 3 "tight" weeks. The tight weeks have Saturday-evening barista shortages, so they force unfilled positions.
   - 3 simulations of 4 weeks each, with fairness history carried forward from week to week.
 - **Hard rules enforced.** The approved rule set (A1, A2, A6, A9+A7, Y2–Y5, Y7, Y11, Y12).
-  - The minors' weekly rest runs from Friday sunset to Saturday nightfall, computed per week date and business location.
+  - The Shabbat window runs from Friday sunset to Saturday nightfall, computed per week date and business location. Minors never work in it.
+  - Adults work in it only if the business setting "operates on the weekly rest day (requires a permit)" is on. It is on for the demo café, and the instance then carries a warning with its sources. When it is off, the window has no shifts and the validator rejects any assignment inside it.
   - An independent validator rechecks every hard rule from the raw times.
 - **Same budget for every candidate.** Each candidate gets a *deterministic* budget, calibrated to finish in ≤ ~5 s on the dev laptop. A wall-clock limit serves only as a 60 s safety net, and it was never hit by a candidate configuration.
 - **Cold start = local process start until the solver library is ready.**
@@ -40,11 +41,15 @@ This is input for the E01 solver ADR. Every number below comes from `results.jso
    - Peak WASM memory is 126 MB.
 6. **Determinism (INV-8):** all three candidates produce byte-identical, non-empty schedules ×5 under their deterministic budgets, even with every other core loaded. Both wall-clock-limited configurations (CP-SAT and HiGHS) produced 2 different schedules across the 5 runs.
 
-## Open items for the ADR (not decided here)
+## Settings decided by the project owner (2026-12-04)
 
-- **Adults on Shabbat.** Rule A2 says Jewish adults' weekly rest includes Shabbat. The model currently allows adults on Saturday shifts, as cafés do, with a permit. Which permit applies and what it covers is not sourced yet. **Decision needed from the project owner.**
-- **Nightfall angle.** The default of 8.5° comes from Hebcal and is configurable. Case law (via Kol Zchut) says "צאת הכוכבים" without an angle.
-- **A lead on the student shifts.** This follows the Brief ("mandatory shift lead per shift"). It is a synthetic-data choice and adds 6 lead positions a week.
-- **Not measured:** real phones, a real free-tier deploy, and Google Cloud Run's free-tier specs (the page could not be read).
+- **Adults on Shabbat.** The business setting `operatesOnWeeklyRestDay` decides it. Employing adults in their weekly rest needs a ministerial permit, under the Hours of Work and Rest Law s.9 and s.12, with pay of at least 150% ([Kol Zchut, weekly rest](https://www.kolzchut.org.il/he/מנוחה_שבועית)). The setting is on for the demo café and shows that warning. **Which permit a café holds, and what it covers, is still unverified.** Shabbat-observant employees are handled through their availability.
+- **Nightfall angle.** The 8.5° default is a configurable business setting, taken from [Hebcal](https://www.hebcal.com/home/94/how-accurate-are-candle-lighting-times). The case law (ע"פ 7264/02, via Kol Zchut) says "צאת הכוכבים" and **gives no angle**.
+- **Shift lead per template.** The after-school shift has no lead of its own, because it overlaps the weekday evening shift, which has one. The Friday short shift (08:00–13:00) still requires a lead, although it overlaps the Friday morning shift too: **open question for the project owner**.
+- **Role mix back to 7 leads.** With no lead on the after-school shift, an 8th lead no longer removes lead gaps. Over 23 weeks with HiGHS: 8 leads left 1 lead position unfilled, 7 leads left 2, and 7 leads left fewer positions unfilled overall (46 vs 84).
+
+## Not measured
+
+- Real phones, a real free-tier deploy, and Google Cloud Run's free-tier specs (the page could not be read).
 
 <!-- TABLES -->
