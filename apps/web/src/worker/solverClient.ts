@@ -6,7 +6,7 @@ import type { RaceEvent, RaceOptions } from '@shift-scheduler/engine';
 import type { FromWorker, ToWorker } from './protocol';
 
 export const HANG_GUARD_MS = 300_000;
-export interface SolveResult { winner: 'heuristic' | 'highs'; reason: string; objective: number; hash: string | null; timings: { draftMs: number; finalMs: number } }
+export interface SolveResult { winner: 'heuristic' | 'highs' | 'deep'; reason: string; objective: number; hash: string | null; timings: { draftMs: number; finalMs: number } }
 
 export function createSolverClient(onReady?: () => void) {
   let worker = spawn();

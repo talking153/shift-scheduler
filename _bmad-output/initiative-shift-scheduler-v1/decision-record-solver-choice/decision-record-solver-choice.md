@@ -199,9 +199,28 @@ Note on the browser data: `hybrid.js` changed to `pickFinal` at 19:51 UTC, durin
 - **After deploy (the project owner approves):** a timed "Build schedule" on a real mid-range phone.
 - **Revisit** if a real café's week is more than 2× larger, or the held-out pass rate drops below 9/10.
 
-## Assumptions (to verify in E01)
+## E01 amendments (2026-12-04)
 
-1. The explanation polish (single-replacement local search) is not built yet. It is verified by honesty = 100% on the held-out set.
+Measured by the CI gate (`npm run bench:gate`, `bench/results/gate.json`) on the real engine pipeline, not the spike.
+
+1. **Friday short shift no longer requires a lead (the project owner).** The spike benchmarks were re-run (commit 44df8da). Held-out
+   OKR-7 for the race at 1M iterations / 50 nodes fell from 9/10 to **8/10**: on standard-s503 every budgeted solver
+   leaves 5 positions unfilled instead of 4 (race 519,560 vs bound 409,460). standard-s502 was already a miss.
+2. **The heuristic is 2× faster with bit-identical schedules** (commit bbb5bf1): median 0.53 s per week instead of 1.0 s.
+   The first gate run had failed the ≤ 1 s first-result target on 5/10 held-out weeks (1.04–1.09 s), at the same speed
+   as the spike; the old 0.83 s median had been measured on a quieter machine.
+3. **The race's improvement leg adds a "deep" heuristic run** at 2× the draft budget (2M iterations), next to HiGHS.
+   The draft stays at 1M so the first result stays under 1 s; the final is the best of HiGHS and the deep run by
+   objective, with a fixed tie-break (HiGHS first, then the deep run only if strictly better), so INV-8 holds. In the
+   worker the deep run overlaps the WASM download. **Chosen on the 23 tuning weeks only** (1M → 22/23, 2M → 23/23; 200
+   HiGHS nodes added nothing), then checked once on held-out.
+   - Held-out gate result: **OKR-7 9/10** (s503 now 2.6%, won by the deep run; s502 still misses at 3,020 points),
+     first result max **0.74 s**, final max **6.3 s**, zero violations, honesty 100%, INV-8 identical ×5.
+   - The gate fails as it should with the budget cut (`GATE_ITERS=1000 GATE_NODES=1`: 8/10).
+   - DEFAULT — pending the project owner: this is an engineering change inside option 3, not a new option.
+
+
+1. ~~The explanation polish is not built yet.~~ Built (story 1.7); honesty = 100% on all 10 held-out weeks in the CI gate.
 2. With the WASM loaded without blocking, the first draft on a cold mobile visit is about the heuristic-only figure (6.3 s). Not yet measured.
 3. A real slow phone running the worker is no slower than the 6×-throttled main thread. This decides whether the 300 s hang guard can fire; it is measured in the real-phone test.
 

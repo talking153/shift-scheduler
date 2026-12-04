@@ -18,6 +18,7 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
   if (msg.type === 'warmup') { await loadExact(); post({ type: 'highs-ready' }); return; }
   if (msg.type !== 'solve') return;
   try {
+    void loadExact().catch(() => {}); // start the WASM download now; the draft never waits for it
     const inst = toInstance(msg.input);
     const model = buildModel(inst);
     const final = await runRace(inst, model, exact, (event) => post({ type: 'event', id: msg.id, event }), msg.options);

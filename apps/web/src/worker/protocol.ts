@@ -10,5 +10,5 @@ export type ToWorker =
 export type FromWorker =
   | { type: 'highs-ready' }
   | { type: 'event'; id: number; event: RaceEvent }
-  | { type: 'final'; id: number; winner: 'heuristic' | 'highs'; reason: string; objective: number; hash: string }
+  | { type: 'final'; id: number; winner: 'heuristic' | 'highs' | 'deep'; reason: string; objective: number; hash: string }
   | { type: 'error'; id: number; message: string };

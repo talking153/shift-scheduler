@@ -13,14 +13,18 @@ export interface ExactResult {
 export type ExactSolver = (model: Model, opts: { seed: number; nodeLimit: number; timeLimitSec: number }) => Promise<ExactResult>;
 
 export type KeptReason = 'TIMEOUT' | 'NO_HIGHS_SOLUTION' | 'TIE' | 'HEURISTIC_BETTER' | 'HIGHS_ERROR';
+export type Winner = 'heuristic' | 'highs' | 'deep';
 export interface Change { shift: number; role: string; from: number | null; to: number | null }
 export type RaceEvent =
   | { type: 'draft'; assignments: Assignment[]; objective: number }
   | { type: 'improved'; assignments: Assignment[]; objective: number; deltaPoints: number; changes: Change[] }
   | { type: 'kept'; reason: KeptReason; assignments: Assignment[]; objective: number };
 
-export interface RaceOptions { seed?: number; iterations?: number; nodeLimit?: number; timeLimitSec?: number }
-/** Defaults from ADR-001: 1M heuristic iterations, 50 B&B nodes, 300 s hang guard. */
+export interface RaceOptions { seed?: number; iterations?: number; deepIterations?: number; nodeLimit?: number; timeLimitSec?: number }
+/**
+ * Defaults from ADR-001: 1M heuristic iterations for the draft, 50 B&B nodes, 300 s hang guard. The improvement leg
+ * also runs a "deep" heuristic at deepIterations (default 2x the draft budget; 0 turns it off): see runRace.
+ */
 export const RACE_DEFAULTS = { seed: 1, iterations: 1_000_000, nodeLimit: 50, timeLimitSec: 300 } as const;
 
 /**
@@ -58,26 +62,37 @@ export function diffAssignments(before: readonly Assignment[], after: readonly A
  * one of `improved` or `kept`. Returns the final schedule. Deterministic for the same model and options.
  * Both legs are polished (AD-5) before they are compared, so every shown schedule has honest explanations.
  */
-export async function runRace(inst: Instance, model: Model, exact: ExactSolver, emit: (e: RaceEvent) => void, options: RaceOptions = {}) {
+export async function runRace(inst: Instance, model: Model, exact: ExactSolver, emit: (e: RaceEvent) => void, options: RaceOptions = {}):
+  Promise<{ assignments: Assignment[]; objective: number; winner: Winner; reason: KeptReason | 'BETTER_OBJECTIVE' | 'DEEP_BETTER'; bound: number | null }> {
   const o = { ...RACE_DEFAULTS, ...options };
+  const deepIterations = options.deepIterations ?? 2 * o.iterations;
   const first = polish(inst, model, solveHeuristic(model, { seed: o.seed, iterations: o.iterations }).assignments);
   emit({ type: 'draft', assignments: first.assignments, objective: first.objective });
-  let h: ExactResult;
+  // Improvement leg, part 1: a longer heuristic run (the draft budget is capped by the 1 s first-result target; the
+  // background leg is not). In the worker it overlaps the HiGHS WASM download. Chosen on the tuning weeks only.
+  const deep = deepIterations > 0 ? polish(inst, model, solveHeuristic(model, { seed: o.seed, iterations: deepIterations }).assignments) : null;
+  // Part 2: HiGHS from scratch, polished.
+  let h: ExactResult | null = null;
+  let pick: ReturnType<typeof pickFinal>;
   try {
     h = await exact(model, { seed: o.seed, nodeLimit: o.nodeLimit, timeLimitSec: o.timeLimitSec });
     if (!h.timedOut && h.assignments.length) { const p = polish(inst, model, h.assignments); h = { ...h, assignments: p.assignments, objective: p.objective }; }
+    pick = pickFinal(first, h);
   } catch {
-    const final = { assignments: first.assignments, objective: first.objective, winner: 'heuristic' as const, reason: 'HIGHS_ERROR' as const, bound: null };
-    emit({ type: 'kept', reason: 'HIGHS_ERROR', assignments: first.assignments, objective: first.objective });
-    return final;
+    pick = { winner: 'heuristic', reason: 'HIGHS_ERROR' };
   }
-  const pick = pickFinal(first, h);
-  if (pick.winner === 'highs') {
-    emit({ type: 'improved', assignments: h.assignments, objective: h.objective, deltaPoints: first.objective - h.objective, changes: diffAssignments(first.assignments, h.assignments) });
-    return { assignments: h.assignments, objective: h.objective, winner: pick.winner, reason: pick.reason, bound: h.timedOut ? null : h.bound };
+  const bound = h && !h.timedOut ? h.bound : null;
+  // Fixed rule (INV-8): HiGHS if pickFinal chose it; the deep run replaces that only if strictly better than both.
+  let best: { assignments: Assignment[]; objective: number; winner: Winner; reason: KeptReason | 'BETTER_OBJECTIVE' | 'DEEP_BETTER' } =
+    pick.winner === 'highs' ? { assignments: h!.assignments, objective: h!.objective, winner: 'highs', reason: pick.reason }
+      : { assignments: first.assignments, objective: first.objective, winner: 'heuristic', reason: pick.reason };
+  if (deep && deep.objective < best.objective - 1e-6) best = { assignments: deep.assignments, objective: deep.objective, winner: 'deep', reason: 'DEEP_BETTER' };
+  if (best.winner === 'heuristic') {
+    emit({ type: 'kept', reason: best.reason as KeptReason, assignments: first.assignments, objective: first.objective });
+  } else {
+    emit({ type: 'improved', assignments: best.assignments, objective: best.objective, deltaPoints: first.objective - best.objective, changes: diffAssignments(first.assignments, best.assignments) });
   }
-  emit({ type: 'kept', reason: pick.reason as KeptReason, assignments: first.assignments, objective: first.objective });
-  return { assignments: first.assignments, objective: first.objective, winner: pick.winner, reason: pick.reason, bound: h.timedOut ? null : h.bound };
+  return { ...best, bound };
 }
 
 /** A short, stable fingerprint of a schedule (FNV-1a over the sorted assignments). Same value in Node and the browser. */

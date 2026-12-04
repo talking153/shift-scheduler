@@ -20,4 +20,5 @@ export { solveHeuristic } from './solvers/heuristic';
 export type { HeuristicResult } from './solvers/heuristic';
 export { mulberry32 } from './rng';
 export { runRace, pickFinal, diffAssignments, scheduleHash, RACE_DEFAULTS } from './race';
+export type { Winner } from './race';
 export type { RaceEvent, RaceOptions, ExactResult, ExactSolver, Change, KeptReason } from './race';
