@@ -47,25 +47,63 @@ class CDP {
 }
 
 let shuttingDown = false;
+/** PIDs of every Edge process whose command line contains this run's user-data-dir (Windows: CIM query). */
+function edgePids(dir) {
+  if (process.platform !== 'win32') { const r = spawnSync('pgrep', ['-f', dir], { encoding: 'utf8' }); return r.stdout.split(/\s+/).filter(Boolean).map(Number); }
+  const leaf = path.basename(dir).replace(/'/g, "''");
+  const r = spawnSync('powershell', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${leaf}*' } | ForEach-Object { $_.ProcessId }`], { encoding: 'utf8' });
+  return r.stdout.split(/\s+/).filter(Boolean).map(Number);
+}
+/** Startup sweep: kill Edge processes left by an earlier run whose node owner no longer exists (hard kill, crash). */
+function sweepOrphans() {
+  if (process.platform !== 'win32') return 0;
+  const ps = String.raw`Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | ForEach-Object { if ($_.CommandLine -match 'edge-spike-(\d+)-') { "$($_.ProcessId) $($Matches[1])" } }`;
+  const r = spawnSync('powershell', ['-NoProfile', '-Command', ps], { encoding: 'utf8' });
+  let n = 0;
+  for (const line of r.stdout.split(/\r?\n/).filter(Boolean)) {
+    const [pid, owner] = line.trim().split(/\s+/).map(Number);
+    let alive = true; try { process.kill(owner, 0); } catch { alive = false; }
+    if (!alive) { spawnSync('taskkill', ['/PID', String(pid), '/T', '/F']); n++; }
+  }
+  return n;
+}
+function killEdge(dir) {
+  if (!dir) return [];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const pids = edgePids(dir);
+    if (!pids.length) return [];
+    for (const pid of pids) spawnSync(process.platform === 'win32' ? 'taskkill' : 'kill', process.platform === 'win32' ? ['/PID', String(pid), '/T', '/F'] : ['-9', String(pid)]);
+  }
+  return edgePids(dir);
+}
 async function launch() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'edge-spike-'));
+  // The dir name carries the owning node PID, so a later run can find Edge processes whose owner died hard.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `edge-spike-${process.pid}-`));
   const proc = spawn(EDGE, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--enable-blink-features=ForceEagerMeasureMemory', 'about:blank'], { stdio: 'ignore' });
   const portFile = path.join(dir, 'DevToolsActivePort');
   for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await sleep(100);
   const [port, wsPath] = fs.readFileSync(portFile, 'utf8').trim().split('\n');
-  // proc.kill() leaves Edge's child processes alive on Windows: kill the whole tree on every exit path.
-  const killTree = () => { try { if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(proc.pid), '/T', '/F']); else proc.kill('SIGKILL'); } catch { /* already gone */ } };
-  process.on('exit', killTree);
-  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(130));
-  process.on('uncaughtException', (e) => { console.error(e); process.exit(1); });
-  process.on('unhandledRejection', (e) => { console.error(e); process.exit(1); });
-  proc.on('exit', (code) => { if (!shuttingDown) { console.error(`Edge exited unexpectedly (code ${code})`); process.exit(1); } });
+  // Cleanup that cannot miss: Edge re-parents its renderer/GPU/utility children, so killing the launcher's tree
+  // (taskkill /T on proc.pid) leaves orphans once the launcher is gone. Every process of THIS run carries our unique
+  // --user-data-dir on its command line, so we find and kill them by that marker. (A Windows Job Object would need a
+  // native addon = a new dependency.) Runs on normal exit, error, CDP timeout, SIGINT/SIGTERM.
+  edgeDirs.add(dir);
+  let closing = false;
+  proc.on('exit', (code) => { if (!closing && !shuttingDown) { console.error(`Edge exited unexpectedly (code ${code})`); process.exit(1); } });
   const ws = new WebSocket(`ws://127.0.0.1:${port}${wsPath}`);
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
   const cdp = new CDP(ws);
   const ver = await cdp.send('Browser.getVersion');
-  return { cdp, proc, dir, version: ver.product };
+  // One fresh browser per measurement: closing a tab whose worker ran WASM sometimes never returns
+  // (Target.closeTarget timed out twice), so the whole browser is killed instead and nothing is shared between runs.
+  const close = () => { closing = true; try { ws.close(); } catch { /* ignore */ } const left = killEdge(dir); edgeDirs.delete(dir); try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* files may be held briefly */ } if (left.length) throw new Error(`Edge processes survived close: ${left.join(', ')}`); };
+  return { cdp, proc, dir, version: ver.product, close };
 }
+const edgeDirs = new Set();
+process.on('exit', () => { for (const d of edgeDirs) killEdge(d); });
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK']) process.on(sig, () => process.exit(130));
+process.on('uncaughtException', (e) => { console.error(e); process.exit(1); });
+process.on('unhandledRejection', (e) => { console.error(e); process.exit(1); });
 
 async function runPage(cdp, url, profile, { cacheDisabled }) {
   const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
@@ -103,13 +141,16 @@ async function runPage(cdp, url, profile, { cacheDisabled }) {
   }
   const driverMs = performance.now() - t0;
   cdp.listeners.splice(cdp.listeners.indexOf(onAttach), 1);
-  await cdp.send('Target.closeTarget', { targetId });
   return { ...result, driverMs, workerThrottle };
 }
 
 // ---- main ----
+const swept = sweepOrphans();
+if (swept) log(`startup sweep: killed ${swept} orphaned Edge process(es) from dead earlier runs`);
 const { server, port } = await serve(ROOT);
-const { cdp, proc, dir, version } = await launch();
+const probe = await launch();
+const version = probe.version;
+probe.close();
 log('browser', version, 'server port', port);
 const instDir = path.join(ROOT, 'results', 'instances', 'browser');
 fs.mkdirSync(instDir, { recursive: true });
@@ -143,9 +184,10 @@ for (const inst of insts) {
     if (inst.variant === 'tight' && profile.name.startsWith('stress')) continue;
     for (const [mode, thread] of [['cold', 'worker'], ['warm', 'worker'], ['warm', 'main']]) {
       const url = `http://127.0.0.1:${port}/browser/index.html?inst=/results/instances/browser/${inst.id}.json&solver=${solver}&nodes=${NODES}&iters=${ITERS}&thread=${thread}`;
-      if (mode === 'warm') await runPage(cdp, url, { cpu: 1, net: null }, { cacheDisabled: false }); // prime HTTP + wasm code cache
-      else await cdp.send('Storage.clearDataForOrigin', { origin: `http://127.0.0.1:${port}`, storageTypes: 'all' }).catch(() => {});
-      const r = await runPage(cdp, url, profile, { cacheDisabled: mode === 'cold' });
+      const b = await launch(); // fresh profile dir = empty cache for "cold"; "warm" primes it in this same browser
+      if (mode === 'warm') await runPage(b.cdp, url, { cpu: 1, net: null }, { cacheDisabled: false }); // prime HTTP + wasm code cache
+      const r = await runPage(b.cdp, url, profile, { cacheDisabled: mode === 'cold' });
+      b.close();
       if (r.error || !r.assignments) { log('ERROR', solver, inst.id, profile.name, mode, r.error); out.runs.push({ solver, instance: inst.id, profile: profile.name, mode, thread, error: r.error || 'timeout' }); continue; }
       const row = {
         solver, instance: inst.id, profile: profile.name, cpu: profile.cpu, mode, thread,
@@ -157,7 +199,7 @@ for (const inst of insts) {
         // equality only counts for non-empty schedules on both sides
         hash: canon(r), sameAsNode: r.assignments.length > 0 && out.nodeRef[key].assigned > 0 && canon(r) === out.nodeRef[key].hash,
         wasmLinearMemoryMb: r.wasmBytes == null ? null : r.wasmBytes / 2 ** 20, uaMemoryMb: typeof r.uaMemoryBytes === 'number' ? r.uaMemoryBytes / 2 ** 20 : r.uaMemoryBytes,
-        workerThrottle: r.workerThrottle,
+        workerThrottle: r.workerThrottle, firstMs: r.first?.ms ?? null, firstObjective: r.first?.objective ?? null,
       };
       out.runs.push(row);
       log(solver, inst.id, profile.name, mode, thread, `ready=${row.readyMs.toFixed(0)} solve=${row.solveMs.toFixed(0)} explain=${row.explainMs.toFixed(0)} total=${row.resultMs.toFixed(0)}ms obj=${row.objective} sameAsNode=${row.sameAsNode} wasm=${row.wasmLinearMemoryMb}MB ua=${typeof row.uaMemoryMb === 'number' ? row.uaMemoryMb.toFixed(1) : row.uaMemoryMb} workerThrottle=${row.workerThrottle}`);
@@ -165,9 +207,12 @@ for (const inst of insts) {
   }
   }
 }
-fs.writeFileSync(path.join(ROOT, 'results', QUICK ? 'browser-results-quick.json' : 'browser-results.json'), JSON.stringify(out, null, 1));
+fs.writeFileSync(path.join(ROOT, 'results', process.env.BROWSER_OUT || (QUICK ? 'browser-results-quick.json' : 'browser-results.json')), JSON.stringify(out, null, 1));
 shuttingDown = true;
 server.close();
-try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* edge may hold files briefly */ }
+// Post-run check: no Edge process of this run may survive. Fail loudly if one does.
+const survivors = killEdge(path.join(os.tmpdir(), `edge-spike-${process.pid}-`)); // every browser this run launched
+if (survivors.length) { console.error(`FATAL: ${survivors.length} Edge process(es) of this run survived cleanup: ${survivors.join(', ')}`); process.exit(2); }
+log('cleanup ok: no Edge process of this run is alive');
 log('done');
 process.exit(0);

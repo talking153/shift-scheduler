@@ -8,13 +8,14 @@ if (origStreaming) WebAssembly.instantiateStreaming = (...a) => origStreaming(..
 WebAssembly.instantiate = (...a) => origInst(...a).then(grab);
 
 // solver: 'highs' (candidate C', WASM) or 'heuristic' (candidate B', pure JS: loads no WASM).
-let H, Heur, evaluate, explain;
+let H, Heur, Hyb, evaluate, explain;
 export async function init(solver = 'highs') {
   const t0 = performance.now();
   ({ evaluate } = await import('/src/evaluate.js'));
   ({ explain } = await import('/src/explain.js'));
   if (solver === 'heuristic') Heur = await import('/src/solvers/heuristic.js');
   else {
+    if (solver.startsWith('hybrid')) Hyb = await import('/src/solvers/hybrid.js');
     const { default: highsFactory } = await import('/node_modules/highs/build/highs.mjs');
     H = await import('/src/solvers/highs.js');
     H.setHighsFactory(highsFactory, { locateFile: (f) => `/node_modules/highs/build/${f}` });
@@ -25,11 +26,12 @@ export async function init(solver = 'highs') {
 export async function solve({ instUrl, solver = 'highs', nodes, iters }) {
   const { inst, model } = await (await fetch(instUrl)).json();
   const r = solver === 'heuristic' ? Heur.solveHeuristic(model, { seed: 1, iterations: iters })
+    : solver.startsWith('hybrid') ? await Hyb.solveHybrid(model, { mode: solver === 'hybrid-race' ? 'race' : 'warm', seed: 1, iterations: iters, nodeLimit: nodes })
     : await H.solveHighs(model, { timeLimitSec: 60, seed: 1, nodeLimit: nodes });
   const te = performance.now();
   const ex = explain(inst, model, r.assignments);
   const explainMs = performance.now() - te;
   const ev = evaluate(model, r.assignments);
-  return { type: 'result', assignments: r.assignments, objective: r.objective, bound: r.bound ?? null, status: r.status ?? null, stats: r.stats, explainMs,
+  return { type: 'result', assignments: r.assignments, objective: r.objective, bound: r.bound ?? null, status: r.status ?? null, stats: r.stats, explainMs, first: r.first ?? null,
     honesty: ex.honesty, unfilled: ev.unfilled, evalObjective: ev.objective, wasmBytes: wasmMemory?.buffer.byteLength ?? null };
 }

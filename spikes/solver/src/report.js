@@ -5,6 +5,8 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const R = JSON.parse(fs.readFileSync(path.join(ROOT, 'results/results.json'), 'utf8'));
+const HY = fs.existsSync(path.join(ROOT, 'results/hybrid-results.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'results/hybrid-results.json'), 'utf8')) : null;
+const BH = fs.existsSync(path.join(ROOT, 'results/browser-hybrid-results.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'results/browser-hybrid-results.json'), 'utf8')) : null;
 const B = fs.existsSync(path.join(ROOT, 'results/browser-results.json')) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'results/browser-results.json'), 'utf8')) : null;
 const med = (a) => { const s = a.filter((x) => x != null && !Number.isNaN(x)).sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : null; };
 const max = (a) => Math.max(...a);
@@ -97,11 +99,17 @@ if (okrRows.length) {
   const rowsOut = [];
   for (const id of byInst) for (const s of ['heuristic', 'highs']) {
     const r = okrRows.find((x) => x.instance === id && x.solver === s); if (!r) continue;
-    rowsOut.push([id + (r.set === 'heldout' ? ' (held-out)' : ''), s === 'heuristic' ? 'B' : 'C', pts(r.objective), pts(r.bestBound), pc(r.gap), pts(r.absGap), ...C.map((c) => pts(r.components[c])), pass(r, REL_TARGET) ? 'pass' : (r.gap <= REL_PASSABLE || r.absGap <= ABS_FLOOR) ? 'passable' : '**fail**']);
+    const allW = R.runs.filter((x) => x.instance === id && (x.week || 1) === 1 && x.assigned > 0);
+    const bestKnown = Math.min(...allW.map((x) => x.objective));
+    const proven = bestKnown - r.bestBound <= 1e-6;
+    rowsOut.push([id + (r.set === 'heldout' ? ' (held-out)' : ''), s === 'heuristic' ? 'B' : 'C', pts(r.objective), pts(r.bestBound), pc(r.gap), pts(r.absGap), proven ? '–' : `${pts(r.objective - bestKnown)} (${pc((r.objective - bestKnown) / r.objective)})`, ...C.map((c) => pts(r.components[c])), pass(r, REL_TARGET) ? 'pass' : (r.gap <= REL_PASSABLE || r.absGap <= ABS_FLOOR) ? 'passable' : '**fail**']);
   }
-  t(['Week', 'Solver', 'objective', 'best bound', 'rel gap', 'abs gap', ...C.map((c) => CN[c]), 'OKR-7'], rowsOut);
+  t(['Week', 'Solver', 'objective', 'best bound', 'rel gap', 'abs gap', 'vs best known (unproven weeks)', ...C.map((c) => CN[c]), 'OKR-7'], rowsOut);
+  const unproven = byInst.filter((id) => { const rs = R.runs.filter((x) => x.instance === id && (x.week || 1) === 1 && x.assigned > 0); return Math.min(...rs.map((x) => x.objective)) - rs[0].bestBound > 1e-6; });
+  L.push(`Weeks without a proven optimum (${unproven.length}): ${unproven.map((id) => { const rs = R.runs.filter((x) => x.instance === id && (x.week || 1) === 1 && x.assigned > 0); const b = Math.min(...rs.map((x) => x.objective)); return `${id} (best known ${pts(b)}, bound ${pts(rs[0].bestBound)}, slack ${pts(b - rs[0].bestBound)})`; }).join('; ')}. On these weeks the gap vs the bound includes the bound's own slack, so the "vs best known" column (objective − best schedule any candidate found, relative in brackets) is the fairer view of the candidate; the OKR-7 verdict still uses the bound.`, '');
 }
 
+if (B && BH) B.runs.push(...BH.runs);
 if (B) {
   L.push('## 8. In-browser solvers (Web Worker and main thread), headless Chromium', '');
   L.push(`HiGHS: WASM ${(B.meta.wasmRawBytes / 2 ** 20).toFixed(1)} MB raw, ${(B.meta.wasmGzipBytes / 2 ** 20).toFixed(2)} MB gzip, ${(B.meta.wasmBrotliBytes / 2 ** 20).toFixed(2)} MB brotli (the test server sends gzip); budget ${B.meta.nodes} nodes.` +
@@ -109,7 +117,7 @@ if (B) {
     ' Times are from navigation start. "cold" = empty cache; "warm" = second visit (HTTP cache, plus the compiled-WASM cache for HiGHS).', '');
   L.push('CPU throttling (CDP `Emulation.setCPUThrottlingRate`) is refused for worker targets ("only supported for pages"), so throttled CPU numbers come from the `main`-thread rows (same code, run on the page thread). Worker rows at 4x/6x run at host speed and are listed only for the network/load part. Network emulation set on the page does slow the worker module loads (cold mobile load is seconds, not milliseconds).', '');
   for (const solver of [...new Set(B.runs.map((r) => r.solver || 'highs'))]) {
-    L.push(`### ${solver === 'highs' ? 'HiGHS (WASM)' : 'Heuristic (pure JS)'}`, '');
+    L.push(`### ${({ highs: 'HiGHS (WASM)', heuristic: 'Heuristic (pure JS)', 'hybrid-warm': 'Hybrid: heuristic, then HiGHS warm-started (WASM)', 'hybrid-race': 'Hybrid: heuristic, then HiGHS from scratch (WASM)' })[solver] || solver}`, '');
     const groups = new Map();
     for (const r of B.runs.filter((x) => !x.error && (x.solver || 'highs') === solver)) { const k = `${r.profile}|${r.mode}|${r.thread}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
     t(['Profile', 'Visit', 'Thread', 'n', 'ready (load+compile) median', 'solve median', 'solve max', 'explain median', 'result median', 'result max', 'WASM memory max', 'same output as Node', 'violations'],
@@ -117,6 +125,20 @@ if (B) {
   }
   const errs = B.runs.filter((x) => x.error);
   if (errs.length) L.push(`Errors: ${errs.map((e) => `${e.solver || 'highs'}/${e.instance}/${e.profile}/${e.mode}/${e.thread}: ${e.error}`).join('; ')}`, '');
+}
+
+if (HY) {
+  L.push('## 10. Hybrids (ADR-001 options 3 and 4): heuristic first, then HiGHS', '');
+  L.push(`Each hybrid shows the heuristic schedule first (${HY.meta.iters.toLocaleString('en')} iterations), then runs HiGHS with ${HY.meta.nodes} nodes; the final schedule is the better of the two. *race* = HiGHS from scratch; *warm* = HiGHS gets the heuristic schedule as a MIP start (\`Model.setSolution\`). Bound = HiGHS dual bound (self-measured). Gaps against the best bound known per week; pass rule as in section 9. Node, one fresh process per solve, so wall includes cold start.`, '');
+  for (const set of ['heldout', 'tuning']) {
+    const rs0 = HY.runs.filter((r) => r.set === set);
+    if (!rs0.length) continue;
+    L.push(`**${set === 'heldout' ? 'Held-out set' : 'Tuning set'}** (${new Set(rs0.map((r) => r.instance)).size} weeks)`, '');
+    t(['Hybrid', 'first result median', 'final wall median', 'final wall max', 'first: pass @5%', 'final: rel ≤ 5%', `final: pass @5% (rel or abs ≤ ${ABS_FLOOR})`, `final: pass @10%`, 'improved weeks', 'final abs gap median / max', 'violations'],
+      ['hybrid-race', 'hybrid-warm'].map((m) => { const rs = rs0.filter((r) => r.solver === m); const p5 = (g, a) => g <= REL_TARGET || a <= ABS_FLOOR;
+        return [m, ms(med(rs.map((r) => r.firstMs))), ms(med(rs.map((r) => r.wallMs))), ms(max(rs.map((r) => r.wallMs))), `${rs.filter((r) => p5(r.firstGap, r.firstAbsGap)).length}/${rs.length}`, `${rs.filter((r) => r.gap <= REL_TARGET).length}/${rs.length}`, `${rs.filter((r) => p5(r.gap, r.absGap)).length}/${rs.length}`, `${rs.filter((r) => r.gap <= REL_PASSABLE || r.absGap <= ABS_FLOOR).length}/${rs.length}`, `${rs.filter((r) => r.improved).length}/${rs.length}`, `${pts(med(rs.map((r) => r.absGap)))} / ${pts(max(rs.map((r) => r.absGap)))}`, rs.reduce((a, r) => a + r.violations, 0)]; }));
+  }
+  t(['Hybrid', 'INV-8: 5 identical non-empty runs'], Object.entries(HY.determinism).map(([m, d]) => [m, d.identical5 ? 'pass' : '**FAIL**']));
 }
 
 const notes = path.join(ROOT, 'results/RESULTS.notes.md');
