@@ -51,9 +51,11 @@ export function shiftsConflict(inst: Instance, a: Shift, b: Shift): boolean {
 
 export interface Model {
   nEmp: number;
+  horizon: number; weeklyRestMin: number;
   shifts: { id: number; start: number; end: number; dur: number; day: number }[];
   demands: { id: number; shift: number; role: string; count: number; weight: number }[];
   maxWeekMin: number[];
+  dayMaxMin: number[]; eveMaxMin: number[]; restDay: number; // per-day totals (A6/Y2, A4/Y3) when onePerDay is off
   legal: [number, number][]; // [employee, demand]
   conflicts: [number, number][]; // shift pairs
   windows: { start: number; shifts: number[] }[]; // candidate weekly-rest windows
@@ -96,10 +98,13 @@ export function buildModel(inst: Instance): Model {
     for (const s of e.avoid) if (legalByEmp[e.id]!.has(s)) avoidPairs.push([e.id, s]);
   }
   return {
-    nEmp: employees.length,
+    nEmp: employees.length, horizon: inst.horizon, weeklyRestMin: rules.weeklyRestMin,
     shifts: shifts.map((s) => ({ id: s.id, start: s.start, end: s.end, dur: s.end - s.start, day: s.day })),
     demands: demands.map((d) => ({ id: d.id, shift: d.shift, role: d.role, count: d.count, weight: d.lead ? WEIGHTS.unfilledLead : WEIGHTS.unfilled })),
     maxWeekMin: employees.map((e) => e.maxWeekMin),
+    dayMaxMin: employees.map((e) => (e.age < 18 ? rules.minorMaxDayMin : rules.adultMaxDayMin)),
+    eveMaxMin: employees.map((e) => (e.age < 18 ? rules.minorDayBeforeRestMaxMin : rules.adultEveOfRestMaxMin)),
+    restDay: restDay(rules),
     legal, conflicts, windows, weekend, closing, coef, eligibleWeekend, eligibleClosing,
     histWeekend: inst.history.map((h) => h.weekend), histClosing: inst.history.map((h) => h.closing),
     preferPairs, avoidPairs, locks: inst.locks, weights: WEIGHTS,

@@ -12,3 +12,6 @@ export type { Evaluation } from './evaluate';
 export { explain } from './explain';
 export type { Explanations, AssignmentExplanation, UnfilledExplanation } from './explain';
 export { DAY, HORIZON, sunsetLocalMinutes, nightfallLocalMinutes } from './time';
+export { solveHeuristic } from './solvers/heuristic';
+export type { HeuristicResult } from './solvers/heuristic';
+export { mulberry32 } from './rng';

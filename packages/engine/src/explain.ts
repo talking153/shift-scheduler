@@ -40,6 +40,12 @@ function dynamicBlock(inst: Instance, current: ByEmp, eid: number, sid: number):
     }
   }
   const e = inst.employees[eid]!;
+  const R = inst.rules;
+  const today = mine.filter((x) => inst.shifts[x.s]!.day === s.day).reduce((t, x) => t + inst.shifts[x.s]!.end - inst.shifts[x.s]!.start, 0) + s.end - s.start;
+  if (today > (minor ? R.minorMaxDayMin : R.adultMaxDayMin)) return minor ? { code: 'MINOR_DAY_MAX', rule: 'Y2', dayMin: today } : { code: 'DAY_MAX', rule: 'A6', dayMin: today };
+  if (s.day === Math.floor(R.shabbatWindow.start / 1440) && today > (minor ? R.minorDayBeforeRestMaxMin : R.adultEveOfRestMaxMin)) {
+    return minor ? { code: 'MINOR_DAY_BEFORE_REST', rule: 'Y3', dayMin: today } : { code: 'EVE_OF_REST_MAX', rule: 'A4', dayMin: today };
+  }
   const used = mine.reduce((t, x) => t + inst.shifts[x.s]!.end - inst.shifts[x.s]!.start, 0);
   if (used + s.end - s.start > e.maxWeekMin) return { code: 'HOURS_CAP', rule: e.maxWeekRule, usedMin: used, maxMin: e.maxWeekMin };
   const list = [...mine.map((x) => inst.shifts[x.s]!), s].sort((a, b) => a.start - b.start);
