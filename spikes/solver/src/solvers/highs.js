@@ -71,7 +71,37 @@ export function buildLp(model) {
   return { lp, xs, constant, nVars: binaries.length + generals.length + 4, nRows: rows.length };
 }
 
-export async function solveHighs(model, { timeLimitSec = 5, seed = 1, nodeLimit = null } = {}) {
+/**
+ * MIP start (warm start) from a feasible schedule: a complete column vector. x from the assignments, u = unfilled
+ * count per demand, r = the first free 36 h window per employee, mx/mn = current fairness extremes. HiGHS checks the
+ * vector itself ("checks rather than assumes feasibility") and uses it as the incumbent if it is feasible.
+ */
+function startVector(mod, model, lp, xs, assignments) {
+  const n = mod.getNumCol ? mod.getNumCol() : null;
+  const val = new Map();
+  const cols = new Set(lp.match(/(?:x|u|r)_[\d_]+|m[xn][WC]/g));
+  const on = new Set(assignments.map((a) => `${a.e}|${a.s}|${a.role}`));
+  const filled = new Map();
+  for (const x of xs) { const v = on.has(`${x.e}|${x.s}|${model.demands[x.d].role}`) ? 1 : 0; val.set(x.name, v); if (v) filled.set(x.d, (filled.get(x.d) || 0) + 1); }
+  for (const d of model.demands) val.set(`u_${d.id}`, d.count - (filled.get(d.id) || 0));
+  const works = new Set(assignments.map((a) => `${a.e}|${a.s}`));
+  for (let e = 0; e < model.nEmp; e++) {
+    let chosen = false;
+    model.windows.forEach((w, i) => { const name = `r_${e}_${i}`; if (!cols.has(name)) return; const free = w.shifts.every((s) => !works.has(`${e}|${s}`)); val.set(name, free && !chosen ? 1 : 0); if (free && !chosen) chosen = true; });
+  }
+  const ext = (tag, elig, set, hist) => {
+    if (!elig.length) return;
+    const v = elig.map((e) => model.coef[e] * (hist[e] + set.filter((s) => works.has(`${e}|${s}`)).length));
+    val.set(`mx${tag}`, Math.max(...v)); val.set(`mn${tag}`, Math.min(...v));
+  };
+  ext('W', model.eligibleWeekend, model.weekend, model.histWeekend);
+  ext('C', model.eligibleClosing, model.closing, model.histClosing);
+  const indices = [], values = [];
+  for (const [name, v] of val) { if (!cols.has(name)) continue; const j = mod.getColByName(name); if (j != null && j >= 0) { indices.push(j); values.push(v); } }
+  return { indices, values, n };
+}
+
+export async function solveHighs(model, { timeLimitSec = 5, seed = 1, nodeLimit = null, start = null } = {}) {
   const tLoad0 = performance.now();
   const highs = await loadHighs();
   const loadMs = performance.now() - tLoad0;
@@ -87,6 +117,8 @@ export async function solveHighs(model, { timeLimitSec = 5, seed = 1, nodeLimit 
     const opts = { time_limit: timeLimitSec, random_seed: seed, output_flag: false };
     if (nodeLimit != null) opts.mip_max_nodes = nodeLimit;
     mod.options.set(opts);
+    let startStatus = null;
+    if (start) { const sv = startVector(mod, model, lp, xs, start); mod.setSolution({ indices: sv.indices, values: sv.values }); startStatus = `${sv.indices.length} cols`; }
     mod.run();
     const code = mod.getModelStatus();
     const sol = mod.getSolution();
@@ -94,12 +126,12 @@ export async function solveHighs(model, { timeLimitSec = 5, seed = 1, nodeLimit 
     for (const x of xs) if (sol.colValue[mod.getColByName(x.name)] > 0.5) assignments.push({ e: x.e, s: x.s, role: model.demands[x.d].role });
     return {
       assignments, code, status: (Object.keys(ms).find((k) => ms[k] === code) || String(code)).toUpperCase(),
-      objective: mod.getObjectiveValue() + constant, bound: Number(mod.info.get('mip_dual_bound')) + constant, nodes: Number(mod.info.get('mip_node_count')),
+      objective: mod.getObjectiveValue() + constant, bound: Number(mod.info.get('mip_dual_bound')) + constant, nodes: Number(mod.info.get('mip_node_count')), startStatus,
     };
   });
   const solveMs = performance.now() - t1;
   return {
     assignments: res.assignments, objective: res.objective, bound: res.bound, status: res.status,
-    stats: { loadMs, buildMs, solveMs, nVars, nRows, lpBytes: lp.length, nodeLimit, nodes: res.nodes, statusCode: res.code, wallLimitHit: /TIME/.test(res.status) },
+    stats: { loadMs, buildMs, solveMs, nVars, nRows, lpBytes: lp.length, nodeLimit, nodes: res.nodes, statusCode: res.code, wallLimitHit: /TIME/.test(res.status), warmStart: res.startStatus },
   };
 }
