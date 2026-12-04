@@ -14,7 +14,12 @@ import { generateInstance } from '../spikes/solver/src/generate.js';
 import { toWeekInput } from './spike-weeks';
 
 export const TUNING_SEQUENCES = [801, 802, 803, 804, 805];
-export const HELDOUT_SEQUENCES = [901, 902, 903, 904, 905];
+// HELD-OUT v2, FROZEN 2026-12-05 (the project owner): the first held-out set (901-905) was run once by accident before tuning, so it
+// is kept as a reference only. This set is committed before any tuning for OKR-3 option A and run once at the end.
+// Staff seeds 701-705 (week seeds 7010-7053) are used nowhere else.
+export const HELDOUT_SEQUENCES = [701, 702, 703, 704, 705];
+/** Exposed once (untuned baseline, 2026-12-05). Reference only: never a pass/fail decision. */
+export const EXPOSED_HELDOUT_SEQUENCES = [901, 902, 903, 904, 905];
 export const WEEKS_PER_SEQUENCE = 4;
 
 const DAY = 1440, H = 60;
