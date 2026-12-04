@@ -1,7 +1,7 @@
 ---
 title: "Architecture spine: shift-scheduler v1"
 template: arch-spine
-status: draft
+status: final
 created: "2026-12-04"
 updated: "2026-12-04"
 sources:
@@ -18,7 +18,7 @@ sources:
 - [Context and inherited invariants](#context-and-inherited-invariants): OKRs, invariants, what is out of scope
 - [Coupling radar](#coupling-radar): cross-epic signals from the PRD's saved notes
 - [Design paradigm and boundaries](#design-paradigm-and-boundaries): modules, dependency direction, ownership
-- [Invariants and decisions](#invariants-and-decisions): AD-1 … AD-14
+- [Invariants and decisions](#invariants-and-decisions): AD-1 … AD-15
 - [Consistency conventions](#consistency-conventions): naming, IDs, time, errors, i18n
 - [Stack](#stack): pinned versions (npm registry, 2026-12-04)
 - [Structural seed and operations](#structural-seed-and-operations): repo layout, environments, ERD
@@ -122,14 +122,15 @@ Dependencies point inward: `apps/*` → `packages/engine` → `packages/shared`.
   - The input is canonicalized (sorted by id) before solving.
 - **Why:** the spike showed wall-clock limits produce 2–3 different schedules in 5 runs; count budgets produce 1.
 
-### AD-3 — Solver placement per ADR-001
+### AD-3 — Solver placement per ADR-001 (accepted: option 3, hybrid race)
 - **Binds:** E01, E04, E06
-- **Prevents:** a server cold start on the demo's critical path.
+- **Prevents:** a server cold start on the demo's critical path; a solver that changes its answer with device speed.
 - **Rule:**
-  - The default solve runs in a Web Worker in the visitor's browser.
-  - `POST /api/v1/weeks/:id/solve` runs the same engine in Node, as a fallback when the worker can't run.
-  - Which solver(s) run inside the engine is ADR-001's choice. **DEFAULT — pending the project owner:** option 3 (heuristic first, then HiGHS race).
-  - The engine API is identical whatever the choice.
+  - The default solve runs in a Web Worker in the visitor's browser. `POST /api/v1/weeks/:id/solve` runs the same engine in Node as a fallback when the worker can't run.
+  - The heuristic runs first and is shown as soon as it finishes. It never waits for the HiGHS WASM: the worker starts the heuristic and begins loading HiGHS in parallel.
+  - While HiGHS runs, the board shows a subtle "improving…" state. When HiGHS finishes, the final schedule is picked by `pickFinal` (lower objective wins; a tie keeps the heuristic). If HiGHS wins, the UI shows "improved by X points" and a diff of the changed assignments.
+  - The HiGHS hang guard is 300 s. If it fires, the heuristic schedule stays, with a visible label ("the improvement didn't finish on this device"). A partial HiGHS result is never used.
+  - The engine API is the same for the browser and the Node fallback.
 
 ### AD-4 — An independent validator gates everything that is saved
 - **Binds:** E01, E04, E05
@@ -225,6 +226,14 @@ Dependencies point inward: `apps/*` → `packages/engine` → `packages/shared`.
   - The OKR-1/OKR-7 benchmark runs on the frozen held-out set (from the spike) in CI.
   - Every commit must pass the tests.
 
+### AD-15 — HiGHS is lazy and manager-only
+- **Binds:** E01, E03, E04, E05
+- **Prevents:** employees on phones downloading 1.3 MB of solver they never use.
+- **Rule:**
+  - The HiGHS WASM and its JS glue are loaded only inside the solver Web Worker, and the worker is created only on manager screens that build schedules (the week board).
+  - The employee routes (availability, my schedule) and the public demo landing never import the worker or `highs`.
+  - **Bundle test** (in CI, after `vite build`): it walks the static import graph from each employee route chunk and fails if the closure contains `highs`, the `.wasm` file, or the solver-worker chunk. A second check asserts that the manager board chunk reaches the worker only through a dynamic import.
+
 ## Consistency conventions
 
 | Concern | Convention |
@@ -243,26 +252,34 @@ Dependencies point inward: `apps/*` → `packages/engine` → `packages/shared`.
 
 ## Stack
 
-Versions read from the npm registry on 2026-12-04 (`npm view <pkg> version`). The libraries the project owner named in the mandate are approved. **The rest are new dependencies, awaiting the project owner's approval** (batched question). They are marked † below.
+Versions and licenses read from the npm registry on 2026-12-04 (`npm view <pkg> version license`). **All approved by the project owner on 2026-12-04.** Rows marked ‡ are additions found at scaffold time that were not on the approved list. They are dev-only and type-only, used under DEFAULT — pending the project owner, and listed in the next batched message.
 
-| Name | Version | License | Role |
-|---|---|---|---|
-| Node.js | 24 LTS (24.18.0 local) | MIT | Runtime (AD-1) |
-| react / react-dom | 19.3.1 | MIT | UI |
-| vite / @vitejs/plugin-react | 8.4.1 / 6.3.1 | MIT | Build |
-| tailwindcss / @tailwindcss/vite | 4.3.5 | MIT | Styling (logical utilities, AD-12) |
-| shadcn/ui (copied components, not a package) + radix-ui primitives | [to pin at scaffold] | MIT | Accessible components |
-| @dnd-kit/core / @dnd-kit/sortable | 6.3.1 / 10.0.0 | MIT | Board drag and drop, with a keyboard sensor |
-| motion | 15.0.0 | MIT | Animation |
-| express | 5.3.0 | MIT | API |
-| mongodb (official driver) † | 7.10.0 | Apache-2.0 | Persistence. Chosen over mongoose: zod already validates, and one schema layer is enough |
-| i18next / react-i18next † | 27.2.11 / 18.0.3 | MIT | i18n (AD-12) |
-| zod † | 4.6.7 | MIT | Shared validation (AD-13) |
-| highs † (production use; spike-only so far) | 1.16.0 | MIT | Exact MILP engine in the worker (if ADR-001 picks option 2/3/4) |
-| typescript † | 7.0.2 | Apache-2.0 | Types. [ASSUMPTION: verify Vite/Vitest compatibility with TS 7 at scaffold; fall back to the latest 6.x if anything breaks] |
-| vitest † | 5.1.2 | MIT | Unit tests |
-| fast-check † | 4.11.0 | MIT | Property-based tests (OKR-2) |
-| @playwright/test † | 1.65.2 | Apache-2.0 | End-to-end tests |
+| Name | Version | License | Where | Role |
+|---|---|---|---|---|
+| Node.js | 24 LTS (24.18.0 local) | MIT | runtime | AD-1 |
+| react / react-dom | 19.3.1 | MIT | web | UI |
+| react-router | 8.5.3 | MIT | web | Routing; manager vs employee route chunks (AD-15) |
+| vite / @vitejs/plugin-react | 8.4.1 / 6.3.1 | MIT | web (dev) | Build, code splitting |
+| tailwindcss / @tailwindcss/vite | 4.3.5 | MIT | web | Styling (logical utilities, AD-12) |
+| shadcn/ui (copied components): radix-ui, clsx, tailwind-merge, class-variance-authority | 1.8.1 / 2.1.1 / 3.7.3 / 0.7.1 | MIT / MIT / MIT / Apache-2.0 | web | Accessible components |
+| @dnd-kit/core / @dnd-kit/sortable / @dnd-kit/utilities | 6.3.1 / 10.0.0 / 3.2.2 | MIT | web | Board drag and drop with a keyboard sensor |
+| motion | 15.0.1 | MIT | web | Animation |
+| lucide-react | 1.87.0 | ISC | web | Icons (37 MB unpacked; only the imported icons ship) |
+| @fontsource-variable/heebo, @fontsource-variable/rubik | 5.3.0 | OFL-1.1 | web | Self-hosted Hebrew fonts |
+| i18next / react-i18next | 27.2.11 / 18.0.3 | MIT | web | i18n (AD-12) |
+| express | 5.3.0 | MIT | api | API |
+| mongodb (official driver) | 7.10.0 | Apache-2.0 | api | Persistence. Chosen over mongoose: zod already validates, and one schema layer is enough |
+| zod | 4.6.7 | MIT | shared | Validation at every boundary (AD-13) |
+| highs | 1.16.0 | MIT | engine (worker only) | Exact MILP engine for the race (ADR-001, accepted). Never in an employee bundle (AD-15) |
+| typescript | 7.0.2 | Apache-2.0 | all (dev) | Types. [ASSUMPTION: Vite/Vitest work with TS 7; fall back to 6.x if anything breaks] |
+| vitest | 5.1.2 | MIT | all (dev) | Unit tests |
+| fast-check | 4.11.0 | MIT | engine (dev) | Property-based tests (OKR-2) |
+| @playwright/test | 1.65.2 | Apache-2.0 | web (dev) | End-to-end tests; downloads browser binaries |
+| supertest | 7.3.2 | MIT | api (dev) | HTTP tests |
+| mongodb-memory-server | 11.4.0 | MIT | api (dev) | Tests; downloads a mongod binary |
+| @types/react, @types/react-dom, @types/express, @types/node, @types/supertest ‡ | 19.3.3, 19.3.0, 5.0.6, 26.6.11, 7.2.1 | MIT | dev | Type definitions only |
+
+Not added (deliberately): ESLint/stylelint. The "no physical CSS directions" rule (AD-12) and the bundle rule (AD-15) are enforced by small Node test scripts, so no linter dependency is needed.
 
 ## Structural seed and operations
 
@@ -324,7 +341,7 @@ erDiagram
 
 | Epic | Location | Governing decisions |
 |---|---|---|
-| E01 Scheduling engine | `packages/engine`, `packages/shared/codes`, `bench/` | AD-2, AD-3, AD-4, AD-5, AD-6, AD-11, AD-14 |
+| E01 Scheduling engine | `packages/engine`, `packages/shared/codes`, `bench/` | AD-2, AD-3, AD-4, AD-5, AD-6, AD-11, AD-14, AD-15 |
 | E02 Business setup | `apps/web/features/setup`, `apps/api` business/employees/templates/rules routes | AD-6, AD-8, AD-11, AD-13 |
 | E03 Constraint collection | `apps/web/features/link`, `apps/api` links routes | AD-9, AD-11, AD-12 |
 | E04 Week board | `apps/web/features/board`, engine worker | AD-3, AD-4, AD-5, AD-10, AD-12 |
@@ -336,12 +353,11 @@ erDiagram
 | Deferred | Owner | Revisit when |
 |---|---|---|
 | Exact collection schemas and index list per noun | each epic's stories | the epic starts |
-| The "improved" UI state and the transition between first and final schedule | E04 (with Sally) | ADR-001 is accepted |
+| The visual design of the "improving…" / "improved by X points" states and the change diff (behavior fixed in AD-3) | E04 (with Sally) | E04 starts |
 | Holiday calendar (non-Shabbat rest days) | E01 | the first story that needs holidays (PRD edge case) |
 | Hosting provider | Phase 4 deployment plan | The project owner approves a deploy |
 | Manager accounts and multi-tenancy UI | post-v1 | a real café wants to use it (PRD) |
 
 ## Open questions
 
-- Solver option (ADR-001): the project owner. Affects AD-3, and whether `highs` ships (E01).
-- New dependencies (marked † in [Stack](#stack)): the project owner. Blocks scaffolding (E01).
+- None blocking. Resolved by the project owner on 2026-12-04: the solver (option 3, ADR-001 accepted) and the dependencies (Stack, approved). The type-only additions (‡) are listed for confirmation in the next batch.
