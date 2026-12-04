@@ -1,0 +1,21 @@
+// The OKR-3 sequences are real 4-week sequences: same staff, consecutive Sundays, weekly availability changes.
+import { WeekInput } from '@shift-scheduler/shared';
+import { describe, expect, it } from 'vitest';
+import { HELDOUT_SEQUENCES, TUNING_SEQUENCES, sequenceWeeks } from './fairness-sequences';
+
+describe('OKR-3 4-week sequences', () => {
+  it('tuning and held-out staff seeds are disjoint', () => {
+    expect(TUNING_SEQUENCES.filter((s) => HELDOUT_SEQUENCES.includes(s))).toEqual([]);
+  });
+  for (const seed of [...TUNING_SEQUENCES, ...HELDOUT_SEQUENCES]) {
+    it(`sequence ${seed}: fixed staff, consecutive weeks, valid inputs, availability varies`, () => {
+      const weeks = sequenceWeeks(seed);
+      expect(weeks).toHaveLength(4);
+      const staff = (w: (typeof weeks)[number]) => JSON.stringify(w.employees);
+      for (const w of weeks) { expect(staff(w)).toBe(staff(weeks[0]!)); WeekInput.parse(w); }
+      for (let i = 1; i < 4; i++) expect(Date.parse(weeks[i]!.week.weekStart) - Date.parse(weeks[i - 1]!.week.weekStart)).toBe(7 * 864e5);
+      expect(new Set(weeks.map((w) => JSON.stringify(w.availability.map((a) => a.unavailable)))).size).toBe(4);
+      expect(JSON.stringify(sequenceWeeks(seed))).toBe(JSON.stringify(weeks)); // deterministic
+    });
+  }
+});
