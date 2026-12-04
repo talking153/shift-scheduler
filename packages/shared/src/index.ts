@@ -1,5 +1,8 @@
-// Shared contracts for every workspace. Story 1.2 adds the domain schemas; this is the scaffold seam.
-import ruleSetIlV1 from '../rules/il-v1.json' with { type: 'json' };
+// Shared contracts for every workspace: domain schemas and the cited labor-rule set.
+import rawIlV1 from '../rules/il-v1.json' with { type: 'json' };
+import { RuleSet } from './schemas';
 
-export { ruleSetIlV1 };
-export type RuleSet = typeof ruleSetIlV1;
+export * from './schemas';
+
+/** The il-v1 rule set, validated at load: a broken rule file fails fast instead of reaching the engine. */
+export const ruleSetIlV1: RuleSet = RuleSet.parse(rawIlV1);
