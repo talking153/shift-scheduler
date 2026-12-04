@@ -69,6 +69,7 @@ export const Employee = z.object({
   fte: z.number().gt(0).max(1), // FTE share; normalizes OKR-3 counts
   birthDate: IsoDate, // age is derived per week, never stored (a 17-year-old turns 18)
   compulsoryEducation: z.boolean(), // Y12 flag; matters only for ages 16-18
+  maxWeekH: z.number().positive().max(72).optional(), // contract cap; the legal cap (A7+A9 / Y2) always applies too
   active: z.boolean(),
 }).strict();
 

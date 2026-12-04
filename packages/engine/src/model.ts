@@ -1,0 +1,107 @@
+// The precomputed constraint model shared by every solver (ported from spikes/solver/src/generate.js).
+import type { BlockCode } from '@shift-scheduler/shared';
+import { nightRuleFor, type Employee, type Instance, type Rules, type Shift } from './instance';
+import { DAY, overlaps } from './time';
+
+// Objective weights (integers; minimize). Fairness spread is in 1/100 of an FTE-normalized shift.
+export const WEIGHTS = { unfilled: 100000, unfilledLead: 150000, fairWeekend: 30, fairClosing: 30, avoid: 500, preferMissed: 200 } as const;
+export type Weights = typeof WEIGHTS;
+
+export interface Block { code: BlockCode; rule?: string; [k: string]: unknown }
+
+export const isWeekend = (s: Pick<Shift, 'day' | 'start'>, rules: Rules) => s.day === 6 || (s.day === 5 && s.start - 5 * DAY >= rules.weekendFriFromMin);
+const restDay = (rules: Rules) => Math.floor(rules.shabbatWindow.start / DAY);
+
+/** Minors' night window hit by [start, end), as the rule id that forbids it, or null. */
+export function minorNightRule(rules: Rules, e: Pick<Employee, 'age' | 'compulsoryEducation'>, start: number, end: number): string | null {
+  const n = nightRuleFor(rules, e);
+  for (let d = -1; d <= 8; d++) if (overlaps(start, end, d * DAY + n.from, (d + 1) * DAY + n.to)) return n.rule;
+  return null;
+}
+
+/** Static legality of (employee, shift): everything that does not depend on other assignments. */
+export function staticBlock(inst: Instance, e: Employee, s: Shift): Block | null {
+  const R = inst.rules;
+  const W = R.shabbatWindow;
+  const dur = s.end - s.start;
+  for (const [u0, u1] of e.unavailable) if (overlaps(s.start, s.end, u0, u1)) return { code: 'UNAVAILABLE' };
+  if (dur > e.maxWeekMin) return { code: 'HOURS_CAP', rule: e.maxWeekRule };
+  if (e.age < 18) {
+    if (dur > R.minorMaxDayMin) return { code: 'MINOR_DAY_MAX', rule: 'Y2' };
+    const night = minorNightRule(R, e, s.start, s.end);
+    if (night) return { code: 'MINOR_NIGHT', rule: night };
+    if (overlaps(s.start, s.end, W.start, W.end)) return { code: 'MINOR_WEEKLY_REST', rule: 'Y7' };
+    if (s.day === restDay(R) && dur > R.minorDayBeforeRestMaxMin) return { code: 'MINOR_DAY_BEFORE_REST', rule: 'Y3' };
+  } else {
+    if (dur > R.adultMaxDayMin) return { code: 'DAY_MAX', rule: 'A6' };
+    if (s.day === restDay(R) && dur > R.adultEveOfRestMaxMin) return { code: 'EVE_OF_REST_MAX', rule: 'A4' };
+    if (!inst.business.operatesOnWeeklyRestDay && overlaps(s.start, s.end, W.start, W.end)) return { code: 'REST_DAY_NO_PERMIT', rule: 'A2P' };
+  }
+  return null;
+}
+
+/** Two shifts the same person can never both work: same start day, overlap, or rest gap below the minimum. */
+export function shiftsConflict(inst: Instance, a: Shift, b: Shift): boolean {
+  if (a.id === b.id) return true;
+  if (inst.rules.onePerDay && a.day === b.day) return true;
+  if (overlaps(a.start, a.end, b.start, b.end)) return true;
+  const gap = a.end <= b.start ? b.start - a.end : a.start - b.end;
+  return gap < inst.rules.minRestBetweenShiftsMin;
+}
+
+export interface Model {
+  nEmp: number;
+  shifts: { id: number; start: number; end: number; dur: number; day: number }[];
+  demands: { id: number; shift: number; role: string; count: number; weight: number }[];
+  maxWeekMin: number[];
+  legal: [number, number][]; // [employee, demand]
+  conflicts: [number, number][]; // shift pairs
+  windows: { start: number; shifts: number[] }[]; // candidate weekly-rest windows
+  weekend: number[]; closing: number[]; coef: number[];
+  eligibleWeekend: number[]; eligibleClosing: number[];
+  histWeekend: number[]; histClosing: number[];
+  preferPairs: [number, number][]; avoidPairs: [number, number][];
+  locks: { e: number; s: number; role: string }[];
+  weights: Weights;
+}
+
+export function buildModel(inst: Instance): Model {
+  const { shifts, demands, employees, rules } = inst;
+  const legal: [number, number][] = [];
+  const legalByEmp = employees.map(() => new Set<number>());
+  for (const e of employees) {
+    for (const d of demands) {
+      if (!e.roles.includes(d.role)) continue;
+      if (staticBlock(inst, e, shifts[d.shift]!)) continue;
+      legal.push([e.id, d.id]);
+      legalByEmp[e.id]!.add(d.shift);
+    }
+  }
+  const conflicts: [number, number][] = [];
+  for (let i = 0; i < shifts.length; i++) for (let j = i + 1; j < shifts.length; j++) if (shiftsConflict(inst, shifts[i]!, shifts[j]!)) conflicts.push([i, j]);
+
+  // Weekly-rest windows: a window of weeklyRestMin starting at 0 or at any shift end, fully inside the week.
+  const starts = [...new Set([0, ...shifts.map((s) => s.end)])].filter((t) => t + rules.weeklyRestMin <= inst.horizon).sort((a, b) => a - b);
+  const windows = starts.map((t) => ({ start: t, shifts: shifts.filter((s) => overlaps(s.start, s.end, t, t + rules.weeklyRestMin)).map((s) => s.id) }));
+
+  const weekend = shifts.filter((s) => isWeekend(s, rules)).map((s) => s.id);
+  const closing = shifts.filter((s) => s.closing).map((s) => s.id);
+  const coef = employees.map((e) => Math.round(100 / e.fte)); // FTE normalization, x100 for integers
+  const eligibleWeekend = employees.filter((e) => weekend.some((s) => legalByEmp[e.id]!.has(s))).map((e) => e.id);
+  const eligibleClosing = employees.filter((e) => closing.some((s) => legalByEmp[e.id]!.has(s))).map((e) => e.id);
+  const preferPairs: [number, number][] = [];
+  const avoidPairs: [number, number][] = [];
+  for (const e of employees) {
+    for (const s of e.prefer) if (legalByEmp[e.id]!.has(s)) preferPairs.push([e.id, s]);
+    for (const s of e.avoid) if (legalByEmp[e.id]!.has(s)) avoidPairs.push([e.id, s]);
+  }
+  return {
+    nEmp: employees.length,
+    shifts: shifts.map((s) => ({ id: s.id, start: s.start, end: s.end, dur: s.end - s.start, day: s.day })),
+    demands: demands.map((d) => ({ id: d.id, shift: d.shift, role: d.role, count: d.count, weight: d.lead ? WEIGHTS.unfilledLead : WEIGHTS.unfilled })),
+    maxWeekMin: employees.map((e) => e.maxWeekMin),
+    legal, conflicts, windows, weekend, closing, coef, eligibleWeekend, eligibleClosing,
+    histWeekend: inst.history.map((h) => h.weekend), histClosing: inst.history.map((h) => h.closing),
+    preferPairs, avoidPairs, locks: inst.locks, weights: WEIGHTS,
+  };
+}
