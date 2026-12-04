@@ -17,7 +17,12 @@ sources:
 
 ## Status
 
-**Proposed**, 2026-12-04, by Winston (architect), from the E01 spike. **The decision is the project owner's** (PRD OQ-1). It is open until the project owner picks an option. This record then becomes `accepted` and names the choice.
+**Accepted**, 2026-12-04. The project owner chose **option 3 (hybrid race)** (PRD OQ-1), with these conditions:
+1. The HiGHS WASM is lazy-loaded in a Web Worker, only on manager screens that build schedules. Employee screens never load it, and a bundle test proves it (arch spine AD-15).
+2. If the WASM isn't ready, the heuristic schedule shows at once with a subtle "improving…" state. When HiGHS finishes, the UI shows "improved by X points" with a diff of the changes.
+3. The 300 s hang guard stays. If it fires, the heuristic result is kept with a visible label.
+
+Proposed by Winston (architect) from the E01 spike.
 
 ## Context
 
@@ -116,7 +121,7 @@ The case for each option:
 
 ## Decision
 
-**We will use option 3 (hybrid race), pending the project owner's choice.** Recommendation:
+**We will use option 3 (hybrid race)** (accepted by the project owner, 2026-12-04, with the conditions under Status):
 - the heuristic runs in a Web Worker and its schedule is shown at once;
 - HiGHS then runs in the same worker with a 50-node deterministic budget;
 - the UI marks the schedule "improved" when HiGHS finds a better one, and shows the bound-based quality.
