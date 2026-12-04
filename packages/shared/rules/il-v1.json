@@ -1,0 +1,36 @@
+{
+  "$comment": "Israeli labor-rule set v1 (AD-6: rules are cited data). Values and decisions come from _bmad-output/research-israeli-labor-law-scheduling-defaults (approved by the project owner 2026-12-03, Y12 added, Y5 22:00-08:00 approved as disputed). lawRef is what the research reported from community transcriptions; it is NOT shown in the UI (the UI cites rule id + source only). Not legal advice.",
+  "id": "il-v1",
+  "sources": {
+    "L1": { "url": "https://he.wikisource.org/wiki/חוק_שעות_עבודה_ומנוחה", "type": "community", "label": { "he": "נוסח החוק (ויקיטקסט)", "en": "Law text (Wikisource)" } },
+    "L2": { "url": "https://he.wikisource.org/wiki/חוק_עבודת_הנוער", "type": "community", "label": { "he": "נוסח החוק (ויקיטקסט)", "en": "Law text (Wikisource)" } },
+    "K1": { "url": "https://www.kolzchut.org.il/he/שעות_נוספות", "type": "community", "label": { "he": "כל זכות", "en": "Kol Zchut" } },
+    "K2": { "url": "https://www.kolzchut.org.il/he/יום_עבודה_ושבוע_עבודה", "type": "community", "label": { "he": "כל זכות", "en": "Kol Zchut" } },
+    "K3": { "url": "https://www.kolzchut.org.il/he/עבודה_במשמרת_לילה", "type": "community", "label": { "he": "כל זכות", "en": "Kol Zchut" } },
+    "K4": { "url": "https://www.kolzchut.org.il/he/מנוחה_שבועית", "type": "community", "label": { "he": "כל זכות", "en": "Kol Zchut" } },
+    "K6": { "url": "https://www.kolzchut.org.il/he/הפסקה_בין_יום_עבודה_למשנהו", "type": "community", "label": { "he": "כל זכות", "en": "Kol Zchut" } },
+    "K7": { "url": "https://www.kolzchut.org.il/he/יום_עבודה_ושעות_עבודה_לנוער", "type": "community", "label": { "he": "כל זכות", "en": "Kol Zchut" } },
+    "K8": { "url": "https://www.kolzchut.org.il/he/מנוחה_שבועית_לנוער_עובד", "type": "community", "label": { "he": "כל זכות", "en": "Kol Zchut" } },
+    "T1": { "url": "https://teen.kolzchut.org.il/he/זכות:שעות_עבודה_לבני_נוער", "type": "community", "label": { "he": "כל זכות לנוער", "en": "Kol Zchut Teen" } },
+    "E1": { "url": "https://meyda.education.gov.il/files/Pop/0files/student-rights/Youth-rights-at-work-Hebrew.pdf", "type": "official", "label": { "he": "משרד החינוך, עלון זכויות נוער בעבודה", "en": "Ministry of Education, youth-at-work leaflet" } },
+    "E2": { "url": "https://meyda.education.gov.il/files/YeledNoarBesikun/noarlaw.pdf", "type": "official", "label": { "he": "משרד החינוך, קובץ חוקי נוער", "en": "Ministry of Education, youth-law compendium" } }
+  },
+  "rules": [
+    { "id": "A1", "kind": "hard", "applies": "adult", "params": { "minRestBetweenDaysH": 8 }, "enabled": true, "confidence": "verified", "sources": ["L1", "K6"], "lawRef": "HWR s.21" },
+    { "id": "A2", "kind": "hard", "applies": "adult", "params": { "weeklyRestH": 36 }, "enabled": true, "confidence": "verified", "sources": ["L1", "K4"], "lawRef": "HWR s.7" },
+    { "id": "A2P", "kind": "warning", "applies": "business", "params": { "setting": "operatesOnWeeklyRestDay", "minPayPct": 150 }, "enabled": true, "confidence": "unverified", "sources": ["K4", "L1"], "lawRef": "HWR s.9, s.12", "note": "Permit scope unverified (the project owner 2026-12-04). Adults only; minors never (Y7)." },
+    { "id": "A4", "kind": "hard", "applies": "adult", "params": { "eveMaxH": 7 }, "enabled": true, "confidence": "verified", "sources": ["L1", "K2"], "lawRef": "HWR s.2" },
+    { "id": "A6", "kind": "hard", "applies": "adult", "params": { "maxDayH": 12 }, "enabled": true, "confidence": "single-source", "sources": ["K1"] },
+    { "id": "A7", "kind": "hard", "applies": "adult", "params": { "maxOvertimeWeekH": 16 }, "enabled": true, "confidence": "single-source", "sources": ["K1"] },
+    { "id": "A9", "kind": "hard", "applies": "adult", "params": { "normalWeekH": 42 }, "enabled": true, "confidence": "single-source", "sources": ["K2"] },
+    { "id": "A11", "kind": "hard", "applies": "adult", "params": { "nightWorkerWeekCapH": 58 }, "enabled": true, "confidence": "verified", "sources": ["K3", "K2"] },
+    { "id": "Y2", "kind": "hard", "applies": "minor", "params": { "maxDayH": 8, "maxDayH5DayWeek16to18": 9, "maxWeekH": 40, "overtime": false }, "enabled": true, "confidence": "verified", "sources": ["L2", "K7", "T1"] },
+    { "id": "Y3", "kind": "hard", "applies": "minor", "params": { "eveMaxH": 7 }, "enabled": true, "confidence": "verified", "sources": ["L2", "K7"] },
+    { "id": "Y4", "kind": "hard", "applies": "minor", "params": { "ageBelow": 16, "nightFrom": "20:00", "nightTo": "08:00" }, "enabled": true, "confidence": "verified", "sources": ["L2", "T1"] },
+    { "id": "Y5", "kind": "hard", "applies": "minor", "params": { "ageFrom": 16, "ageBelow": 18, "compulsoryEducation": false, "nightFrom": "22:00", "nightTo": "08:00" }, "enabled": true, "confidence": "disputed", "sources": ["E1", "E2", "L2", "T1"], "note": "22:00-06:00 vs 22:00-08:00; stricter default approved by the project owner 2026-12-03 (OQ-2)." },
+    { "id": "Y7", "kind": "hard", "applies": "minor", "params": { "weeklyRestH": 36, "permitPossible": false }, "enabled": true, "confidence": "verified", "sources": ["L2", "K8"] },
+    { "id": "Y10", "kind": "hard", "applies": "minor", "params": { "minRestBetweenDaysH": 8 }, "enabled": true, "confidence": "unverified", "sources": ["K7"] },
+    { "id": "Y11", "kind": "hard", "applies": "minor", "params": { "noWorkOnRestDayAndHolidays": true }, "enabled": true, "confidence": "single-source", "sources": ["E1"] },
+    { "id": "Y12", "kind": "hard", "applies": "minor", "params": { "ageFrom": 16, "ageBelow": 18, "compulsoryEducation": true, "flagDefault": true, "nightFrom": "20:00", "nightTo": "08:00" }, "enabled": true, "confidence": "unverified", "sources": ["E2"], "note": "Per-employee flag; definition of 'subject to compulsory education' unverified (OQ-2)." }
+  ]
+}
