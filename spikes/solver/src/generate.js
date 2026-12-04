@@ -34,9 +34,10 @@ export const ROLES = ['lead', 'barista', 'waiter', 'cook', 'dish'];
 // have legal options (ends at 20:00 = minors' earliest night start; Friday ends well before sunset).
 // requiresLead is a per-template business setting (Brief: "mandatory shift lead per shift"). The after-school
 // shift has none of its own: it runs inside the weekday evening shift (15:00-22:30), which has a lead (the project owner, 2026-12-04).
+// Same for the Friday short shift (08:00-13:00): it runs inside the Friday morning shift, which has a lead (the project owner, 2026-12-04).
 const TEMPLATES = {
   weekday: { morning: [7 * H, 15 * H, true], afternoon: [15 * H, 20 * H, false], evening: [15 * H, 22 * H + 30, true], closing: [18 * H, 25 * H, true] },
-  fri: { short: [8 * H, 13 * H, true], morning: [7 * H, 14 * H, true], evening: [14 * H, 20 * H, true], closing: [18 * H, 23 * H, true] },
+  fri: { short: [8 * H, 13 * H, false], morning: [7 * H, 14 * H, true], evening: [14 * H, 20 * H, true], closing: [18 * H, 23 * H, true] },
   sat: { morning: [9 * H, 17 * H, true], evening: [17 * H, 23 * H, true], closing: [19 * H, 25 * H, true] },
 };
 // Staff per shift kind, excluding the lead (added when the template's requiresLead is true).

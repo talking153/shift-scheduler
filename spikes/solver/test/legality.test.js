@@ -139,10 +139,10 @@ test('rest-day permit OFF: validator flags any adult placed in the Shabbat windo
   assert.equal(flagged.length, inWindow.length);
 });
 
-test('requiresLead is per template: after-school shift has no lead demand, every other shift has one', () => {
+test('requiresLead is per template: the after-school and Friday short shifts have no lead demand, every other shift has one', () => {
   const inst = generateInstance({ seed: 1 });
   for (const s of inst.shifts) {
     const hasLead = inst.demands.some((d) => d.shift === s.id && d.role === 'lead');
-    assert.equal(hasLead, s.kind !== 'afternoon', `${s.kind} day ${s.day}`);
+    assert.equal(hasLead, s.kind !== 'afternoon' && s.kind !== 'short', `${s.kind} day ${s.day}`);
   }
 });

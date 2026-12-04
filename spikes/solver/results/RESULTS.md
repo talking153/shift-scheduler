@@ -85,9 +85,9 @@ Reproduce: `npm run bench` → `node src/bench-hybrid.js` → `npm run bench:bro
 
 | Candidate | First launch | Median of next 5 | Library load (in-process) | Peak memory |
 |---|---|---|---|---|
-| A. CP-SAT, 1 worker, dtime 2 | 4136 ms | 1137 ms | 894 ms | 78 MB |
-| B. JS heuristic, 1,000,000 iter | 80 ms | 66 ms | 2 ms | 38 MB |
-| C. HiGHS (Node WASM), 50 nodes | 109 ms | 109 ms | 36 ms | 54 MB |
+| A. CP-SAT, 1 worker, dtime 2 | 767 ms | 670 ms | 526 ms | 78 MB |
+| B. JS heuristic, 1,000,000 iter | 50 ms | 49 ms | 1 ms | 38 MB |
+| C. HiGHS (Node WASM), 50 nodes | 74 ms | 75 ms | 23 ms | 54 MB |
 
 ## 2. Speed and correctness: 20 standard + 3 tight weeks (each solve in a fresh process)
 
@@ -97,10 +97,10 @@ Reproduce: `npm run bench` → `node src/bench-hybrid.js` → `npm run bench:bro
 
 | Candidate | wall median | wall p95 | wall max | explain median | total max | peak mem median | hard violations | self > evaluator | self < evaluator | safety limit hit |
 |---|---|---|---|---|---|---|---|---|---|---|
-| A. CP-SAT, 1 worker, dtime 2 | 2907 ms | 3494 ms | 4003 ms | 2 ms | 4008 ms | 93 MB | 0 | 0 | 0 | 0 |
-| B. JS heuristic, 1,000,000 iter | 1139 ms | 1384 ms | 1394 ms | 2 ms | 1396 ms | 80 MB | 0 | 0 | 0 | 0 |
-| C. HiGHS (Node WASM), 50 nodes | 3428 ms | 5901 ms | 5945 ms | 2 ms | 5946 ms | 146 MB | 0 | 0 | 0 | 0 |
-| ref: CP-SAT 8 workers, 20 s wall | 2862 ms | 20.9 s | 21.0 s | 2 ms | 21.0 s | 157 MB | 0 | 0 | 0 | 2 |
+| A. CP-SAT, 1 worker, dtime 2 | 2630 ms | 3235 ms | 3332 ms | 2 ms | 3334 ms | 93 MB | 0 | 3 | 0 | 0 |
+| B. JS heuristic, 1,000,000 iter | 884 ms | 972 ms | 1007 ms | 2 ms | 1009 ms | 80 MB | 0 | 0 | 0 | 0 |
+| C. HiGHS (Node WASM), 50 nodes | 3120 ms | 4965 ms | 5898 ms | 2 ms | 5900 ms | 150 MB | 0 | 0 | 0 | 0 |
+| ref: CP-SAT 8 workers, 20 s wall | 2213 ms | 15.7 s | 20.5 s | 2 ms | 20.5 s | 158 MB | 0 | 0 | 0 | 1 |
 
 ## 3. Solution quality (OKR-7): gap to the best proven bound on the same instance
 
@@ -110,38 +110,38 @@ Gap = (objective − best bound) / objective. The best bound per instance is the
 
 | Candidate | gap median | gap max | gap vs best found (median) | runs ≤5% | runs ≤10% | proven optimal | no schedule returned | unfilled positions (runs with a schedule) |
 |---|---|---|---|---|---|---|---|---|
-| A. CP-SAT, 1 worker, dtime 2 | 0.1% | 27.4% | 0.0% | 19/23 | 22/23 | 4/23 | 0/23 | 46 |
-| B. JS heuristic, 1,000,000 iter | 1.4% | 29.3% | 1.1% | 16/23 | 17/23 | 0/23 | 0/23 | 46 |
-| C. HiGHS (Node WASM), 50 nodes | 0.1% | 19.6% | 0.0% | 19/23 | 21/23 | 7/23 | 0/23 | 46 |
-| ref: CP-SAT 8 workers, 20 s wall | 0.0% | 1.8% | 0.0% | 23/23 | 23/23 | 21/23 | 0/23 | 46 |
+| A. CP-SAT, 1 worker, dtime 2 | 0.1% | 89.0% | 0.1% | 21/23 | 22/23 | 6/23 | 0/23 | 47 |
+| B. JS heuristic, 1,000,000 iter | 2.1% | 31.3% | 2.1% | 16/23 | 17/23 | 0/23 | 0/23 | 46 |
+| C. HiGHS (Node WASM), 50 nodes | 0.0% | 16.8% | 0.0% | 20/23 | 22/23 | 9/23 | 0/23 | 46 |
+| ref: CP-SAT 8 workers, 20 s wall | 0.0% | 0.0% | 0.0% | 23/23 | 23/23 | 23/23 | 0/23 | 46 |
 
 Per instance (objective; lower is better; bound in brackets):
 
 | Instance | A. CP-SAT | B. JS heuristic | C. HiGHS (Node WASM) | ref: CP-SAT 8 workers |
 |---|---|---|---|---|
-| standard-s1 | 14300 [11100] | 16100 | 13700 [10970] | 13300 [13300] |
-| standard-s2 | 211800 [208540] (2 unfilled) | 212200 (2 unfilled) | 211800 [208740] (2 unfilled) | 211800 [210910] (2 unfilled) |
-| standard-s3 | 9400 [9400] | 11900 | 9400 [9400] | 9400 [9400] |
-| standard-s4 | 110800 [109130] (1 unfilled) | 113200 (1 unfilled) | 111000 [108020] (1 unfilled) | 110800 [110800] (1 unfilled) |
-| standard-s5 | 8800 [7660] | 9000 | 9000 [8660] | 8800 [8800] |
-| standard-s6 | 112700 [108230] (1 unfilled) | 112800 (1 unfilled) | 112200 [109610] (1 unfilled) | 109800 [109800] (1 unfilled) |
-| standard-s7 | 10600 [8620] | 12100 | 11900 [9730] | 10400 [10400] |
-| standard-s8 | 123460 [114950] (1 unfilled) | 118800 (1 unfilled) | 118400 [115730] (1 unfilled) | 118400 [118400] (1 unfilled) |
-| standard-s9 | 307200 [307200] (3 unfilled) | 308000 (3 unfilled) | 307200 [307200] (3 unfilled) | 307200 [307200] (3 unfilled) |
-| standard-s10 | 12300 [9750] | 14900 | 13400 [10120] | 12200 [12200] |
-| standard-s11 | 613080 [611780] (6 unfilled) | 617980 (6 unfilled) | 613080 [613020] (6 unfilled) | 613080 [613080] (6 unfilled) |
-| standard-s12 | 210500 [210500] (2 unfilled) | 213400 (2 unfilled) | 213300 [209760] (2 unfilled) | 210500 [210500] (2 unfilled) |
-| standard-s13 | 11700 [5090] | 9100 | 8500 [8500] | 8500 [8500] |
-| standard-s14 | 10400 [7360] | 14000 | 9900 [9280] | 9900 [9900] |
-| standard-s15 | 461800 [460190] (4 unfilled) | 464000 (4 unfilled) | 461800 [461140] (4 unfilled) | 461800 [461800] (4 unfilled) |
-| standard-s16 | 110800 [109660] (1 unfilled) | 111200 (1 unfilled) | 110800 [110800] (1 unfilled) | 110800 [110800] (1 unfilled) |
-| standard-s17 | 359100 [358070] (3 unfilled) | 360600 (3 unfilled) | 360800 [358150] (3 unfilled) | 358900 [358900] (3 unfilled) |
-| standard-s18 | 121460 [111130] (1 unfilled) | 116400 (1 unfilled) | 120060 [112140] (1 unfilled) | 115100 [112990] (1 unfilled) |
-| standard-s19 | 13680 [11070] | 15780 | 15780 [11900] | 12680 [12680] |
-| standard-s20 | 109400 [109400] (1 unfilled) | 110200 (1 unfilled) | 109400 [109400] (1 unfilled) | 109400 [109400] (1 unfilled) |
-| tight-s1 | 514380 [512940] (5 unfilled) | 516380 (5 unfilled) | 514380 [513900] (5 unfilled) | 514380 [514380] (5 unfilled) |
-| tight-s2 | 812590 [810510] (8 unfilled) | 812990 (8 unfilled) | 812390 [812310] (8 unfilled) | 812390 [812390] (8 unfilled) |
-| tight-s3 | 715100 [710950] (7 unfilled) | 714900 (7 unfilled) | 713400 [711990] (7 unfilled) | 712700 [712700] (7 unfilled) |
+| standard-s1 | 13100 [11640] | 13500 | 13800 [11560] | 13100 [13100] |
+| standard-s2 | 212000 [208520] (2 unfilled) | 212200 (2 unfilled) | 211800 [210080] (2 unfilled) | 211800 [211800] (2 unfilled) |
+| standard-s3 | 9200 [9200] | 10400 | 9200 [9200] | 9200 [9200] |
+| standard-s4 | 111500 [109090] (1 unfilled) | 113200 (1 unfilled) | 111200 [107190] (1 unfilled) | 110800 [110800] (1 unfilled) |
+| standard-s5 | 9200 [6760] | 11200 | 8600 [8600] | 8600 [8600] |
+| standard-s6 | 110000 [108040] (1 unfilled) | 112000 (1 unfilled) | 109700 [109700] (1 unfilled) | 109700 [109700] (1 unfilled) |
+| standard-s7 | 10200 [10200] | 12100 | 10400 [9830] | 10200 [10200] |
+| standard-s8 | 119780 [114200] (1 unfilled) | 118000 (1 unfilled) | 117800 [115270] (1 unfilled) | 117600 [117600] (1 unfilled) |
+| standard-s9 | 307200 [307200] (3 unfilled) | 307600 (3 unfilled) | 307200 [307200] (3 unfilled) | 307200 [307200] (3 unfilled) |
+| standard-s10 | 12000 [9380] | 13100 | 14180 [9900] | 11800 [11800] |
+| standard-s11 | 613580 [611620] (6 unfilled) | 616880 (6 unfilled) | 613080 [613020] (6 unfilled) | 613080 [613080] (6 unfilled) |
+| standard-s12 | 210300 [209100] (2 unfilled) | 212400 (2 unfilled) | 210500 [209670] (2 unfilled) | 210300 [210300] (2 unfilled) |
+| standard-s13 | 8900 [5000] | 11200 | 8700 [7650] | 8500 [8500] |
+| standard-s14 | 10100 [7800] | 14400 | 10800 [8850] | 9900 [9900] |
+| standard-s15 | 461600 [461600] (4 unfilled) | 463800 (4 unfilled) | 461600 [461560] (4 unfilled) | 461600 [461600] (4 unfilled) |
+| standard-s16 | 110800 [109640] (1 unfilled) | 111200 (1 unfilled) | 110800 [110800] (1 unfilled) | 110800 [110800] (1 unfilled) |
+| standard-s17 | 359100 [357060] (3 unfilled) | 360600 (3 unfilled) | 360200 [358160] (3 unfilled) | 358500 [358500] (3 unfilled) |
+| standard-s18 | 118580 [111360] (1 unfilled) | 116600 (1 unfilled) | 116400 [111910] (1 unfilled) | 113900 [113900] (1 unfilled) |
+| standard-s19 | 113980 [10520] (1 unfilled) | 16280 | 12680 [11970] | 12580 [12580] |
+| standard-s20 | 109400 [109400] (1 unfilled) | 112200 (1 unfilled) | 109400 [109400] (1 unfilled) | 109400 [109400] (1 unfilled) |
+| tight-s1 | 514180 [511870] (5 unfilled) | 515280 (5 unfilled) | 514180 [513830] (5 unfilled) | 514180 [514180] (5 unfilled) |
+| tight-s2 | 812390 [812390] (8 unfilled) | 813600 (8 unfilled) | 812390 [812310] (8 unfilled) | 812390 [812390] (8 unfilled) |
+| tight-s3 | 713500 [710020] (7 unfilled) | 715100 (7 unfilled) | 712700 [711820] (7 unfilled) | 712700 [712700] (7 unfilled) |
 
 ## 4. Fairness and preferences (OKR-3) and explanation honesty, standard weeks
 
@@ -149,10 +149,10 @@ Spreads are max − min of FTE-normalized counts among eligible employees (shift
 
 | Candidate | weekend spread median | closing spread median | "prefer" honored median | "prefer not" respected median | honesty min | honesty median |
 |---|---|---|---|---|---|---|
-| A. CP-SAT, 1 worker, dtime 2 | 1 | 1 | 63.8% | 96.9% | 100.0% | 100.0% |
-| B. JS heuristic, 1,000,000 iter | 1.66 | 2 | 65.4% | 100.0% | 98.3% | 100.0% |
-| C. HiGHS (Node WASM), 50 nodes | 1 | 1 | 63.8% | 98.1% | 99.2% | 100.0% |
-| ref: CP-SAT 8 workers, 20 s wall | 1 | 1 | 63.8% | 97.9% | 100.0% | 100.0% |
+| A. CP-SAT, 1 worker, dtime 2 | 1 | 1 | 63.8% | 97.8% | 99.1% | 100.0% |
+| B. JS heuristic, 1,000,000 iter | 1.66 | 2 | 70.0% | 100.0% | 99.1% | 100.0% |
+| C. HiGHS (Node WASM), 50 nodes | 1 | 1 | 67.3% | 97.5% | 100.0% | 100.0% |
+| ref: CP-SAT 8 workers, 20 s wall | 1 | 1 | 68.3% | 97.9% | 100.0% | 100.0% |
 
 ## 5. Determinism (INV-8): same instance + seed, 5 solves, sha256 of canonical output
 
@@ -160,45 +160,45 @@ Runs 3–5 execute while busy-loop processes load all other cores.
 
 | Configuration | byte-identical ×5 (non-empty) | distinct outputs | assigned per run |
 |---|---|---|---|
-| cpsat | PASS | 1 | 119, 119, 119, 119, 119 |
-| heuristic | PASS | 1 | 119, 119, 119, 119, 119 |
-| highs | PASS | 1 | 119, 119, 119, 119, 119 |
-| cpsat-wall | FAIL | 3 | 119, 119, 119, 119, 119 |
-| highs-wall | FAIL | 2 | 119, 119, 119, 119, 119 |
+| cpsat | PASS | 1 | 118, 118, 118, 118, 118 |
+| heuristic | PASS | 1 | 118, 118, 118, 118, 118 |
+| highs | PASS | 1 | 118, 118, 118, 118, 118 |
+| cpsat-wall | FAIL | 3 | 118, 118, 118, 118, 118 |
+| highs-wall | FAIL | 2 | 118, 118, 118, 118, 118 |
 
 ## 6. Multi-week fairness: 3 simulations × 4 weeks, history carried forward
 
 | Simulation | Candidate | cumulative weekend spread | cumulative closing spread | weekly wall (max) | violations | unfilled (4 weeks) |
 |---|---|---|---|---|---|---|
-| 1 | A. CP-SAT, 1 worker, dtime 2 | 3.34 | 4.01 | 2931 ms | 0 | 4 |
-| 1 | B. JS heuristic, 1,000,000 iter | 3 | 5 | 1153 ms | 0 | 4 |
-| 1 | C. HiGHS (Node WASM), 50 nodes | 3.34 | 4.01 | 5068 ms | 0 | 4 |
-| 2 | A. CP-SAT, 1 worker, dtime 2 | 5 | 4 | 1990 ms | 0 | 9 |
-| 2 | B. JS heuristic, 1,000,000 iter | 6 | 4.01 | 1062 ms | 0 | 9 |
-| 2 | C. HiGHS (Node WASM), 50 nodes | 6 | 2 | 2697 ms | 0 | 9 |
-| 3 | A. CP-SAT, 1 worker, dtime 2 | 5 | 4.01 | 1825 ms | 0 | 7 |
-| 3 | B. JS heuristic, 1,000,000 iter | 2.01 | 5 | 1052 ms | 0 | 7 |
-| 3 | C. HiGHS (Node WASM), 50 nodes | 4.01 | 4.01 | 2500 ms | 0 | 7 |
+| 1 | A. CP-SAT, 1 worker, dtime 2 | 4.34 | 2 | 2957 ms | 0 | 3 |
+| 1 | B. JS heuristic, 1,000,000 iter | 3 | 5 | 932 ms | 0 | 3 |
+| 1 | C. HiGHS (Node WASM), 50 nodes | 5 | 2 | 4783 ms | 0 | 3 |
+| 2 | A. CP-SAT, 1 worker, dtime 2 | 5 | 4 | 1544 ms | 0 | 9 |
+| 2 | B. JS heuristic, 1,000,000 iter | 8 | 2 | 971 ms | 0 | 9 |
+| 2 | C. HiGHS (Node WASM), 50 nodes | 6 | 4 | 1944 ms | 0 | 9 |
+| 3 | A. CP-SAT, 1 worker, dtime 2 | 5 | 4.01 | 2869 ms | 0 | 7 |
+| 3 | B. JS heuristic, 1,000,000 iter | 5 | 7 | 906 ms | 0 | 7 |
+| 3 | C. HiGHS (Node WASM), 50 nodes | 6 | 4.01 | 2844 ms | 0 | 7 |
 
 ## 7. Budget sweep: quality vs deterministic budget (8 standard + 3 tight weeks)
 
 | Solver | Budget | gap vs best found median | gap vs best found max | solve median | solve max |
 |---|---|---|---|---|---|
-| highs | 10 nodes | 0.1% | 12.6% | 3115 ms | 5511 ms |
-| highs | 25 nodes | 0.1% | 12.6% | 3177 ms | 5635 ms |
-| highs | 50 nodes | 0.1% | 12.6% | 3375 ms | 5738 ms |
-| highs | 100 nodes | 0.1% | 12.6% | 3499 ms | 5310 ms |
-| highs | 200 nodes | 0.0% | 2.1% | 3966 ms | 5912 ms |
-| highs | 1000 nodes | 0.0% | 2.0% | 6993 ms | 13.1 s |
-| heuristic | 30000 iterations | 16.6% | 92.1% | 48 ms | 65 ms |
-| heuristic | 100000 iterations | 2.5% | 45.8% | 111 ms | 127 ms |
-| heuristic | 300000 iterations | 2.1% | 25.4% | 304 ms | 349 ms |
-| heuristic | 1000000 iterations | 2.1% | 21.0% | 963 ms | 1117 ms |
-| heuristic | 3000000 iterations | 1.5% | 17.5% | 3059 ms | 3426 ms |
-| cpsat | 0.5 dtime | 1.4% | 20.4% | 780 ms | 958 ms |
-| cpsat | 1 dtime | 0.4% | 20.3% | 1264 ms | 1738 ms |
-| cpsat | 2 dtime | 0.0% | 7.0% | 1967 ms | 2807 ms |
-| cpsat | 4 dtime | 0.0% | 4.3% | 3003 ms | 5374 ms |
+| highs | 10 nodes | 0.0% | 5.1% | 2561 ms | 5261 ms |
+| highs | 25 nodes | 0.0% | 5.1% | 2585 ms | 4811 ms |
+| highs | 50 nodes | 0.0% | 5.1% | 2700 ms | 4866 ms |
+| highs | 100 nodes | 0.0% | 5.1% | 2757 ms | 4911 ms |
+| highs | 200 nodes | 0.0% | 5.1% | 3168 ms | 5307 ms |
+| highs | 1000 nodes | 0.0% | 0.2% | 4440 ms | 9371 ms |
+| heuristic | 30000 iterations | 16.4% | 46.0% | 41 ms | 55 ms |
+| heuristic | 100000 iterations | 2.3% | 31.3% | 98 ms | 106 ms |
+| heuristic | 300000 iterations | 2.3% | 25.9% | 239 ms | 268 ms |
+| heuristic | 1000000 iterations | 2.1% | 23.2% | 785 ms | 934 ms |
+| heuristic | 3000000 iterations | 1.5% | 21.8% | 2404 ms | 2630 ms |
+| cpsat | 0.5 dtime | 2.7% | 49.9% | 700 ms | 773 ms |
+| cpsat | 1 dtime | 0.5% | 48.4% | 1181 ms | 1296 ms |
+| cpsat | 2 dtime | 0.1% | 6.5% | 1861 ms | 2535 ms |
+| cpsat | 4 dtime | 0.1% | 6.5% | 3019 ms | 4858 ms |
 
 ## 9. OKR-7 quality: relative and absolute gap, with the objective broken down
 
@@ -208,90 +208,90 @@ Gap is against the best bound any exact run reported for that week (including th
 
 | Candidate | weeks | rel ≤ 5% | rel ≤ 10% | pass @5% (rel or abs ≤ 1000) | pass @10% (rel or abs ≤ 1000) | abs gap median | abs gap max | no schedule |
 |---|---|---|---|---|---|---|---|---|
-| A. CP-SAT, 1 worker, dtime 2 | 10 | 8/10 | 8/10 | 8/10 | 8/10 | 0 | 212,880 | 0 |
-| B. JS heuristic, 1,000,000 iter | 10 | 9/10 | 9/10 | 9/10 | 9/10 | 2,400 | 10,480 | 0 |
-| C. HiGHS (Node WASM), 50 nodes | 10 | 8/10 | 8/10 | 8/10 | 8/10 | 300 | 113,500 | 0 |
+| A. CP-SAT, 1 worker, dtime 2 | 10 | 8/10 | 8/10 | 8/10 | 8/10 | 0 | 258,820 | 0 |
+| B. JS heuristic, 1,000,000 iter | 10 | 8/10 | 8/10 | 8/10 | 8/10 | 2,600 | 111,200 | 0 |
+| C. HiGHS (Node WASM), 50 nodes | 10 | 8/10 | 8/10 | 8/10 | 8/10 | 0 | 110,100 | 0 |
 
 **Tuning set** (23 weeks; the heuristic fix was developed against these, so they flatter it).
 
 | Candidate | weeks | rel ≤ 5% | rel ≤ 10% | pass @5% (rel or abs ≤ 1000) | pass @10% (rel or abs ≤ 1000) | abs gap median | abs gap max | no schedule |
 |---|---|---|---|---|---|---|---|---|
-| A. CP-SAT, 1 worker, dtime 2 | 23 | 19/23 | 22/23 | 21/23 | 22/23 | 200 | 8,470 | 0 |
-| B. JS heuristic, 1,000,000 iter | 23 | 16/23 | 17/23 | 17/23 | 17/23 | 2,200 | 4,900 | 0 |
-| C. HiGHS (Node WASM), 50 nodes | 23 | 19/23 | 21/23 | 19/23 | 21/23 | 200 | 7,070 | 0 |
+| A. CP-SAT, 1 worker, dtime 2 | 23 | 21/23 | 22/23 | 22/23 | 22/23 | 200 | 101,400 | 0 |
+| B. JS heuristic, 1,000,000 iter | 23 | 16/23 | 17/23 | 16/23 | 17/23 | 2,100 | 4,500 | 0 |
+| C. HiGHS (Node WASM), 50 nodes | 23 | 20/23 | 22/23 | 22/23 | 22/23 | 0 | 2,500 | 0 |
 
 ### Per week (B = heuristic, C = HiGHS); components in points
 
 | Week | Solver | objective | best bound | rel gap | abs gap | vs best known (unproven weeks) | unfilled lead | unfilled other | weekend fairness | closing fairness | avoid hit | prefer missed | OKR-7 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| standard-s1 | B | 16,100 | 13,300 | 17.4% | 2,800 | – | 0 | 0 | 6,000 | 6,000 | 500 | 3,600 | **fail** |
-| standard-s1 | C | 13,700 | 13,300 | 2.9% | 400 | – | 0 | 0 | 6,000 | 3,000 | 500 | 4,200 | pass |
-| standard-s2 | B | 212,200 | 210,910 | 0.6% | 1,290 | 400 (0.2%) | 0 | 200,000 | 6,000 | 3,000 | 0 | 3,200 | pass |
-| standard-s2 | C | 211,800 | 210,910 | 0.4% | 890 | 0 (0.0%) | 0 | 200,000 | 6,000 | 3,000 | 0 | 2,800 | pass |
-| standard-s3 | B | 11,900 | 9,400 | 21.0% | 2,500 | – | 0 | 0 | 3,000 | 6,000 | 500 | 2,400 | **fail** |
-| standard-s3 | C | 9,400 | 9,400 | 0.0% | 0 | – | 0 | 0 | 3,000 | 3,000 | 1,000 | 2,400 | pass |
+| standard-s1 | B | 13,500 | 13,100 | 3.0% | 400 | – | 0 | 0 | 6,000 | 3,000 | 500 | 4,000 | pass |
+| standard-s1 | C | 13,800 | 13,100 | 5.1% | 700 | – | 0 | 0 | 6,000 | 3,000 | 1,000 | 3,800 | pass |
+| standard-s2 | B | 212,200 | 211,800 | 0.2% | 400 | – | 0 | 200,000 | 6,000 | 3,000 | 0 | 3,200 | pass |
+| standard-s2 | C | 211,800 | 211,800 | 0.0% | 0 | – | 0 | 200,000 | 6,000 | 3,000 | 0 | 2,800 | pass |
+| standard-s3 | B | 10,400 | 9,200 | 11.5% | 1,200 | – | 0 | 0 | 3,000 | 6,000 | 0 | 1,400 | **fail** |
+| standard-s3 | C | 9,200 | 9,200 | 0.0% | 0 | – | 0 | 0 | 3,000 | 3,000 | 1,000 | 2,200 | pass |
 | standard-s4 | B | 113,200 | 110,800 | 2.1% | 2,400 | – | 0 | 100,000 | 6,000 | 6,000 | 0 | 1,200 | pass |
-| standard-s4 | C | 111,000 | 110,800 | 0.2% | 200 | – | 0 | 100,000 | 6,000 | 3,000 | 0 | 2,000 | pass |
-| standard-s5 | B | 9,000 | 8,800 | 2.2% | 200 | – | 0 | 0 | 3,000 | 3,000 | 0 | 3,000 | pass |
-| standard-s5 | C | 9,000 | 8,800 | 2.2% | 200 | – | 0 | 0 | 3,000 | 3,000 | 0 | 3,000 | pass |
-| standard-s6 | B | 112,800 | 109,800 | 2.7% | 3,000 | – | 0 | 100,000 | 3,000 | 6,000 | 0 | 3,800 | pass |
-| standard-s6 | C | 112,200 | 109,800 | 2.1% | 2,400 | – | 0 | 100,000 | 3,000 | 6,000 | 0 | 3,200 | pass |
-| standard-s7 | B | 12,100 | 10,400 | 14.0% | 1,700 | – | 0 | 0 | 3,000 | 6,000 | 500 | 2,600 | **fail** |
-| standard-s7 | C | 11,900 | 10,400 | 12.6% | 1,500 | – | 0 | 0 | 3,000 | 6,000 | 500 | 2,400 | **fail** |
-| standard-s8 | B | 118,800 | 118,400 | 0.3% | 400 | – | 0 | 100,000 | 6,000 | 6,000 | 1,000 | 5,800 | pass |
-| standard-s8 | C | 118,400 | 118,400 | 0.0% | 0 | – | 0 | 100,000 | 6,000 | 6,000 | 1,000 | 5,400 | pass |
-| standard-s9 | B | 308,000 | 307,200 | 0.3% | 800 | – | 0 | 300,000 | 3,000 | 3,000 | 0 | 2,000 | pass |
+| standard-s4 | C | 111,200 | 110,800 | 0.4% | 400 | – | 0 | 100,000 | 6,000 | 3,000 | 0 | 2,200 | pass |
+| standard-s5 | B | 11,200 | 8,600 | 23.2% | 2,600 | – | 0 | 0 | 3,000 | 6,000 | 0 | 2,200 | **fail** |
+| standard-s5 | C | 8,600 | 8,600 | 0.0% | 0 | – | 0 | 0 | 3,000 | 3,000 | 0 | 2,600 | pass |
+| standard-s6 | B | 112,000 | 109,700 | 2.1% | 2,300 | – | 0 | 100,000 | 3,000 | 6,000 | 0 | 3,000 | pass |
+| standard-s6 | C | 109,700 | 109,700 | 0.0% | 0 | – | 0 | 100,000 | 3,000 | 3,000 | 500 | 3,200 | pass |
+| standard-s7 | B | 12,100 | 10,200 | 15.7% | 1,900 | – | 0 | 0 | 3,000 | 6,000 | 500 | 2,600 | **fail** |
+| standard-s7 | C | 10,400 | 10,200 | 1.9% | 200 | – | 0 | 0 | 3,000 | 3,000 | 1,000 | 3,400 | pass |
+| standard-s8 | B | 118,000 | 117,600 | 0.3% | 400 | – | 0 | 100,000 | 6,000 | 6,000 | 1,000 | 5,000 | pass |
+| standard-s8 | C | 117,800 | 117,600 | 0.2% | 200 | – | 0 | 100,000 | 6,000 | 6,000 | 1,000 | 4,800 | pass |
+| standard-s9 | B | 307,600 | 307,200 | 0.1% | 400 | – | 0 | 300,000 | 3,000 | 3,000 | 0 | 1,600 | pass |
 | standard-s9 | C | 307,200 | 307,200 | 0.0% | 0 | – | 0 | 300,000 | 3,000 | 3,000 | 0 | 1,200 | pass |
-| standard-s10 | B | 14,900 | 12,200 | 18.1% | 2,700 | – | 0 | 0 | 6,000 | 6,000 | 500 | 2,400 | **fail** |
-| standard-s10 | C | 13,400 | 12,200 | 9.0% | 1,200 | – | 0 | 0 | 6,000 | 3,000 | 1,000 | 3,400 | passable |
-| standard-s11 | B | 617,980 | 613,080 | 0.8% | 4,900 | – | 0 | 600,000 | 4,980 | 6,000 | 1,000 | 6,000 | pass |
+| standard-s10 | B | 13,100 | 11,800 | 9.9% | 1,300 | – | 0 | 0 | 6,000 | 3,000 | 500 | 3,600 | passable |
+| standard-s10 | C | 14,180 | 11,800 | 16.8% | 2,380 | – | 0 | 0 | 7,980 | 3,000 | 0 | 3,200 | **fail** |
+| standard-s11 | B | 616,880 | 613,080 | 0.6% | 3,800 | – | 0 | 600,000 | 4,980 | 6,000 | 500 | 5,400 | pass |
 | standard-s11 | C | 613,080 | 613,080 | 0.0% | 0 | – | 0 | 600,000 | 4,980 | 3,000 | 500 | 4,600 | pass |
-| standard-s12 | B | 213,400 | 210,500 | 1.4% | 2,900 | – | 0 | 200,000 | 3,000 | 6,000 | 1,000 | 3,400 | pass |
-| standard-s12 | C | 213,300 | 210,500 | 1.3% | 2,800 | – | 0 | 200,000 | 3,000 | 6,000 | 1,500 | 2,800 | pass |
-| standard-s13 | B | 9,100 | 8,500 | 6.6% | 600 | – | 0 | 0 | 3,000 | 3,000 | 500 | 2,600 | pass |
-| standard-s13 | C | 8,500 | 8,500 | 0.0% | 0 | – | 0 | 0 | 3,000 | 3,000 | 500 | 2,000 | pass |
-| standard-s14 | B | 14,000 | 9,900 | 29.3% | 4,100 | – | 0 | 0 | 6,000 | 6,000 | 0 | 2,000 | **fail** |
-| standard-s14 | C | 9,900 | 9,900 | 0.0% | 0 | – | 0 | 0 | 3,000 | 3,000 | 500 | 3,400 | pass |
-| standard-s15 | B | 464,000 | 461,800 | 0.5% | 2,200 | – | 150,000 | 300,000 | 6,000 | 6,000 | 0 | 2,000 | pass |
-| standard-s15 | C | 461,800 | 461,800 | 0.0% | 0 | – | 150,000 | 300,000 | 6,000 | 3,000 | 0 | 2,800 | pass |
+| standard-s12 | B | 212,400 | 210,300 | 1.0% | 2,100 | – | 0 | 200,000 | 3,000 | 6,000 | 1,000 | 2,400 | pass |
+| standard-s12 | C | 210,500 | 210,300 | 0.1% | 200 | – | 0 | 200,000 | 3,000 | 3,000 | 1,500 | 3,000 | pass |
+| standard-s13 | B | 11,200 | 8,500 | 24.1% | 2,700 | – | 0 | 0 | 3,000 | 6,000 | 0 | 2,200 | **fail** |
+| standard-s13 | C | 8,700 | 8,500 | 2.3% | 200 | – | 0 | 0 | 3,000 | 3,000 | 500 | 2,200 | pass |
+| standard-s14 | B | 14,400 | 9,900 | 31.3% | 4,500 | – | 0 | 0 | 6,000 | 6,000 | 0 | 2,400 | **fail** |
+| standard-s14 | C | 10,800 | 9,900 | 8.3% | 900 | – | 0 | 0 | 3,000 | 3,000 | 1,000 | 3,800 | pass |
+| standard-s15 | B | 463,800 | 461,600 | 0.5% | 2,200 | – | 150,000 | 300,000 | 6,000 | 6,000 | 0 | 1,800 | pass |
+| standard-s15 | C | 461,600 | 461,600 | 0.0% | 0 | – | 150,000 | 300,000 | 6,000 | 3,000 | 0 | 2,600 | pass |
 | standard-s16 | B | 111,200 | 110,800 | 0.4% | 400 | – | 0 | 100,000 | 6,000 | 3,000 | 0 | 2,200 | pass |
 | standard-s16 | C | 110,800 | 110,800 | 0.0% | 0 | – | 0 | 100,000 | 6,000 | 3,000 | 0 | 1,800 | pass |
-| standard-s17 | B | 360,600 | 358,900 | 0.5% | 1,700 | – | 150,000 | 200,000 | 3,000 | 6,000 | 0 | 1,600 | pass |
-| standard-s17 | C | 360,800 | 358,900 | 0.5% | 1,900 | – | 150,000 | 200,000 | 3,000 | 6,000 | 0 | 1,800 | pass |
-| standard-s18 | B | 116,400 | 112,990 | 2.9% | 3,410 | 1,300 (1.1%) | 0 | 100,000 | 6,000 | 6,000 | 1,000 | 3,400 | pass |
-| standard-s18 | C | 120,060 | 112,990 | 5.9% | 7,070 | 4,960 (4.1%) | 0 | 100,000 | 7,980 | 7,980 | 500 | 3,600 | passable |
-| standard-s19 | B | 15,780 | 12,680 | 19.6% | 3,100 | – | 0 | 0 | 4,980 | 6,000 | 0 | 4,800 | **fail** |
-| standard-s19 | C | 15,780 | 12,680 | 19.6% | 3,100 | – | 0 | 0 | 4,980 | 6,000 | 0 | 4,800 | **fail** |
-| standard-s20 | B | 110,200 | 109,400 | 0.7% | 800 | – | 0 | 100,000 | 3,000 | 3,000 | 0 | 4,200 | pass |
+| standard-s17 | B | 360,600 | 358,500 | 0.6% | 2,100 | – | 150,000 | 200,000 | 3,000 | 6,000 | 0 | 1,600 | pass |
+| standard-s17 | C | 360,200 | 358,500 | 0.5% | 1,700 | – | 150,000 | 200,000 | 3,000 | 6,000 | 0 | 1,200 | pass |
+| standard-s18 | B | 116,600 | 113,900 | 2.3% | 2,700 | – | 0 | 100,000 | 6,000 | 6,000 | 1,000 | 3,600 | pass |
+| standard-s18 | C | 116,400 | 113,900 | 2.1% | 2,500 | – | 0 | 100,000 | 6,000 | 6,000 | 1,000 | 3,400 | pass |
+| standard-s19 | B | 16,280 | 12,580 | 22.7% | 3,700 | – | 0 | 0 | 4,980 | 6,000 | 500 | 4,800 | **fail** |
+| standard-s19 | C | 12,680 | 12,580 | 0.8% | 100 | – | 0 | 0 | 4,980 | 3,000 | 500 | 4,200 | pass |
+| standard-s20 | B | 112,200 | 109,400 | 2.5% | 2,800 | – | 0 | 100,000 | 3,000 | 6,000 | 0 | 3,200 | pass |
 | standard-s20 | C | 109,400 | 109,400 | 0.0% | 0 | – | 0 | 100,000 | 3,000 | 3,000 | 0 | 3,400 | pass |
-| tight-s1 | B | 516,380 | 514,380 | 0.4% | 2,000 | – | 0 | 500,000 | 7,980 | 6,000 | 0 | 2,400 | pass |
-| tight-s1 | C | 514,380 | 514,380 | 0.0% | 0 | – | 0 | 500,000 | 7,980 | 3,000 | 0 | 3,400 | pass |
-| tight-s2 | B | 812,990 | 812,390 | 0.1% | 600 | – | 0 | 800,000 | 6,000 | 3,990 | 0 | 3,000 | pass |
+| tight-s1 | B | 515,280 | 514,180 | 0.2% | 1,100 | – | 0 | 500,000 | 7,980 | 3,000 | 500 | 3,800 | pass |
+| tight-s1 | C | 514,180 | 514,180 | 0.0% | 0 | – | 0 | 500,000 | 7,980 | 3,000 | 0 | 3,200 | pass |
+| tight-s2 | B | 813,600 | 812,390 | 0.1% | 1,210 | – | 0 | 800,000 | 6,000 | 6,000 | 0 | 1,600 | pass |
 | tight-s2 | C | 812,390 | 812,390 | 0.0% | 0 | – | 0 | 800,000 | 6,000 | 3,990 | 0 | 2,400 | pass |
-| tight-s3 | B | 714,900 | 712,700 | 0.3% | 2,200 | – | 0 | 700,000 | 6,000 | 6,000 | 500 | 2,400 | pass |
-| tight-s3 | C | 713,400 | 712,700 | 0.1% | 700 | – | 0 | 700,000 | 6,000 | 3,000 | 1,000 | 3,400 | pass |
-| standard-s500 (held-out) | B | 314,580 | 309,800 | 1.5% | 4,780 | – | 0 | 300,000 | 4,980 | 6,000 | 0 | 3,600 | pass |
-| standard-s500 (held-out) | C | 312,400 | 309,800 | 0.8% | 2,600 | – | 0 | 300,000 | 3,000 | 6,000 | 0 | 3,400 | pass |
+| tight-s3 | B | 715,100 | 712,700 | 0.3% | 2,400 | – | 0 | 700,000 | 6,000 | 6,000 | 500 | 2,600 | pass |
+| tight-s3 | C | 712,700 | 712,700 | 0.0% | 0 | – | 0 | 700,000 | 6,000 | 3,000 | 500 | 3,200 | pass |
+| standard-s500 (held-out) | B | 312,200 | 309,600 | 0.8% | 2,600 | – | 0 | 300,000 | 3,000 | 6,000 | 0 | 3,200 | pass |
+| standard-s500 (held-out) | C | 309,600 | 309,600 | 0.0% | 0 | – | 0 | 300,000 | 3,000 | 3,000 | 0 | 3,600 | pass |
 | standard-s501 (held-out) | B | 213,500 | 211,800 | 0.8% | 1,700 | – | 0 | 200,000 | 6,000 | 6,000 | 500 | 1,000 | pass |
 | standard-s501 (held-out) | C | 211,800 | 211,800 | 0.0% | 0 | – | 0 | 200,000 | 6,000 | 3,000 | 1,000 | 1,800 | pass |
-| standard-s502 (held-out) | B | 17,780 | 12,660 | 28.8% | 5,120 | 1,500 (8.4%) | 0 | 0 | 7,980 | 6,000 | 2,000 | 1,800 | **fail** |
-| standard-s502 (held-out) | C | 16,680 | 12,660 | 24.1% | 4,020 | 400 (2.4%) | 0 | 0 | 7,980 | 6,000 | 1,500 | 1,200 | **fail** |
-| standard-s503 (held-out) | B | 420,160 | 409,680 | 2.5% | 10,480 | 0 (0.0%) | 0 | 400,000 | 7,980 | 7,980 | 1,000 | 3,200 | pass |
-| standard-s503 (held-out) | C | 523,180 | 409,680 | 21.7% | 113,500 | 103,020 (19.7%) | 0 | 500,000 | 7,980 | 12,000 | 0 | 3,200 | **fail** |
-| standard-s504 (held-out) | B | 117,280 | 114,480 | 2.4% | 2,800 | – | 0 | 100,000 | 7,980 | 6,000 | 500 | 2,800 | pass |
-| standard-s504 (held-out) | C | 117,080 | 114,480 | 2.2% | 2,600 | – | 0 | 100,000 | 7,980 | 6,000 | 500 | 2,600 | pass |
-| standard-s505 (held-out) | B | 362,400 | 361,800 | 0.2% | 600 | – | 150,000 | 200,000 | 6,000 | 3,000 | 0 | 3,400 | pass |
-| standard-s505 (held-out) | C | 363,980 | 361,800 | 0.6% | 2,180 | – | 150,000 | 200,000 | 7,980 | 3,000 | 0 | 3,000 | pass |
-| standard-s506 (held-out) | B | 711,500 | 708,300 | 0.4% | 3,200 | – | 0 | 700,000 | 3,000 | 6,000 | 500 | 2,000 | pass |
-| standard-s506 (held-out) | C | 708,300 | 708,300 | 0.0% | 0 | – | 0 | 700,000 | 3,000 | 3,000 | 500 | 1,800 | pass |
-| standard-s507 (held-out) | B | 111,000 | 108,600 | 2.2% | 2,400 | – | 0 | 100,000 | 3,000 | 6,000 | 0 | 2,000 | pass |
+| standard-s502 (held-out) | B | 17,580 | 13,660 | 22.3% | 3,920 | 1,200 (6.8%) | 0 | 0 | 7,980 | 6,000 | 2,000 | 1,600 | **fail** |
+| standard-s502 (held-out) | C | 24,780 | 13,660 | 44.9% | 11,120 | 8,400 (33.9%) | 0 | 0 | 7,980 | 12,000 | 3,000 | 1,800 | **fail** |
+| standard-s503 (held-out) | B | 520,660 | 409,460 | 21.4% | 111,200 | 101,500 (19.5%) | 0 | 500,000 | 7,980 | 7,980 | 1,500 | 3,200 | **fail** |
+| standard-s503 (held-out) | C | 519,560 | 409,460 | 21.2% | 110,100 | 100,400 (19.3%) | 0 | 500,000 | 7,980 | 7,980 | 0 | 3,600 | **fail** |
+| standard-s504 (held-out) | B | 116,980 | 114,080 | 2.5% | 2,900 | – | 0 | 100,000 | 7,980 | 3,000 | 2,000 | 4,000 | pass |
+| standard-s504 (held-out) | C | 114,780 | 114,080 | 0.6% | 700 | – | 0 | 100,000 | 7,980 | 3,000 | 1,000 | 2,800 | pass |
+| standard-s505 (held-out) | B | 363,500 | 361,800 | 0.5% | 1,700 | – | 150,000 | 200,000 | 6,000 | 3,000 | 500 | 4,000 | pass |
+| standard-s505 (held-out) | C | 362,000 | 361,800 | 0.1% | 200 | – | 150,000 | 200,000 | 6,000 | 3,000 | 0 | 3,000 | pass |
+| standard-s506 (held-out) | B | 711,300 | 708,300 | 0.4% | 3,000 | – | 0 | 700,000 | 3,000 | 6,000 | 500 | 1,800 | pass |
+| standard-s506 (held-out) | C | 708,300 | 708,300 | -0.0% | -0 | – | 0 | 700,000 | 3,000 | 3,000 | 500 | 1,800 | pass |
+| standard-s507 (held-out) | B | 111,200 | 108,600 | 2.3% | 2,600 | – | 0 | 100,000 | 3,000 | 6,000 | 0 | 2,200 | pass |
 | standard-s507 (held-out) | C | 108,600 | 108,600 | 0.0% | 0 | – | 0 | 100,000 | 3,000 | 3,000 | 0 | 2,600 | pass |
 | tight-s500 (held-out) | B | 1,015,300 | 1,014,800 | 0.0% | 500 | – | 0 | 1,000,000 | 6,000 | 6,000 | 500 | 2,800 | pass |
 | tight-s500 (held-out) | C | 1,014,800 | 1,014,800 | 0.0% | 0 | – | 0 | 1,000,000 | 6,000 | 6,000 | 0 | 2,800 | pass |
 | tight-s501 (held-out) | B | 415,400 | 414,200 | 0.3% | 1,200 | – | 0 | 400,000 | 6,000 | 6,000 | 1,000 | 2,400 | pass |
-| tight-s501 (held-out) | C | 414,500 | 414,200 | 0.1% | 300 | – | 0 | 400,000 | 6,000 | 3,000 | 1,500 | 4,000 | pass |
+| tight-s501 (held-out) | C | 415,400 | 414,200 | 0.3% | 1,200 | – | 0 | 400,000 | 6,000 | 6,000 | 1,000 | 2,400 | pass |
 
-Weeks without a proven optimum (4): standard-s2 (best known 211,800, bound 210,910, slack 890); standard-s18 (best known 115,100, bound 112,990, slack 2,110); standard-s502 (best known 16,280, bound 12,660, slack 3,620); standard-s503 (best known 420,160, bound 409,680, slack 10,480). On these weeks the gap vs the bound includes the bound's own slack, so the "vs best known" column (objective − best schedule any candidate found, relative in brackets) is the fairer view of the candidate; the OKR-7 verdict still uses the bound.
+Weeks without a proven optimum (2): standard-s502 (best known 16,380, bound 13,660, slack 2,720); standard-s503 (best known 419,160, bound 409,460, slack 9,700). On these weeks the gap vs the bound includes the bound's own slack, so the "vs best known" column (objective − best schedule any candidate found, relative in brackets) is the fairer view of the candidate; the OKR-7 verdict still uses the bound.
 
 ## 8. In-browser solvers (Web Worker and main thread), headless Chromium
 
@@ -377,15 +377,15 @@ Each hybrid shows the heuristic schedule first (1,000,000 iterations), then runs
 
 | Hybrid | first result median | final wall median | final wall max | first: pass @5% | final: rel ≤ 5% | final: pass @5% (rel or abs ≤ 1000) | final: pass @10% | improved weeks | final abs gap median / max | violations |
 |---|---|---|---|---|---|---|---|---|---|---|
-| hybrid-race | 828 ms | 3265 ms | 6661 ms | 9/10 | 9/10 | 9/10 | 9/10 | 8/10 | 300 / 10,480 | 0 |
-| hybrid-warm | 827 ms | 7362 ms | 13.9 s | 9/10 | 9/10 | 9/10 | 9/10 | 9/10 | 0 / 10,480 | 0 |
+| hybrid-race | 781 ms | 3399 ms | 5900 ms | 8/10 | 8/10 | 8/10 | 8/10 | 8/10 | 0 / 110,100 | 0 |
+| hybrid-warm | 796 ms | 6690 ms | 14.7 s | 8/10 | 9/10 | 9/10 | 9/10 | 9/10 | 0 / 9,900 | 0 |
 
 **Tuning set** (23 weeks)
 
 | Hybrid | first result median | final wall median | final wall max | first: pass @5% | final: rel ≤ 5% | final: pass @5% (rel or abs ≤ 1000) | final: pass @10% | improved weeks | final abs gap median / max | violations |
 |---|---|---|---|---|---|---|---|---|---|---|
-| hybrid-race | 996 ms | 5862 ms | 8910 ms | 17/23 | 20/23 | 20/23 | 21/23 | 19/23 | 200 / 3,410 | 0 |
-| hybrid-warm | 986 ms | 10.6 s | 16.7 s | 17/23 | 22/23 | 22/23 | 22/23 | 22/23 | 0 / 3,410 | 0 |
+| hybrid-race | 800 ms | 3798 ms | 6579 ms | 16/23 | 21/23 | 22/23 | 23/23 | 21/23 | 0 / 2,500 | 0 |
+| hybrid-warm | 821 ms | 6939 ms | 15.2 s | 16/23 | 22/23 | 23/23 | 23/23 | 23/23 | 0 / 2,300 | 0 |
 
 | Hybrid | INV-8: 5 identical non-empty runs |
 |---|---|
