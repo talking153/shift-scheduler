@@ -1,0 +1,368 @@
+{
+ "meta": {
+  "date": "2026-12-04T20:17:37.490Z",
+  "cpu": "AMD Ryzen AI 7 350 w/ Radeon 860M",
+  "cores": 16,
+  "loadFactor": 1.5,
+  "runs": 5
+ },
+ "instances": {
+  "standard-s1": {
+   "identical": true,
+   "hashes": [
+    "b997dcb5c24771df"
+   ],
+   "idle": {
+    "hash": "b997dcb5c24771df",
+    "objective": 13700,
+    "firstObjective": 16100,
+    "highsObjective": 13700,
+    "winner": "highs",
+    "reason": "BETTER_OBJECTIVE",
+    "status": "IMPROVED_SOLUTIONLIMIT",
+    "wallLimitHit": false,
+    "wallMs": 4016,
+    "firstMs": 869,
+    "highsMs": 3015
+   },
+   "loaded": [
+    {
+     "hash": "b997dcb5c24771df",
+     "objective": 13700,
+     "firstObjective": 16100,
+     "highsObjective": 13700,
+     "winner": "highs",
+     "reason": "BETTER_OBJECTIVE",
+     "status": "IMPROVED_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 21310,
+     "firstMs": 3986,
+     "highsMs": 15684
+    },
+    {
+     "hash": "b997dcb5c24771df",
+     "objective": 13700,
+     "firstObjective": 16100,
+     "highsObjective": 13700,
+     "winner": "highs",
+     "reason": "BETTER_OBJECTIVE",
+     "status": "IMPROVED_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 20520,
+     "firstMs": 3898,
+     "highsMs": 15018
+    },
+    {
+     "hash": "b997dcb5c24771df",
+     "objective": 13700,
+     "firstObjective": 16100,
+     "highsObjective": 13700,
+     "winner": "highs",
+     "reason": "BETTER_OBJECTIVE",
+     "status": "IMPROVED_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 19954,
+     "firstMs": 3798,
+     "highsMs": 15446
+    },
+    {
+     "hash": "b997dcb5c24771df",
+     "objective": 13700,
+     "firstObjective": 16100,
+     "highsObjective": 13700,
+     "winner": "highs",
+     "reason": "BETTER_OBJECTIVE",
+     "status": "IMPROVED_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 19457,
+     "firstMs": 3856,
+     "highsMs": 14840
+    },
+    {
+     "hash": "b997dcb5c24771df",
+     "objective": 13700,
+     "firstObjective": 16100,
+     "highsObjective": 13700,
+     "winner": "highs",
+     "reason": "BETTER_OBJECTIVE",
+     "status": "IMPROVED_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 19926,
+     "firstMs": 3799,
+     "highsMs": 14557
+    }
+   ],
+   "hogProcesses": 24,
+   "slowdown": 5.04,
+   "anyTimeout": false
+  },
+  "standard-s5": {
+   "identical": true,
+   "hashes": [
+    "8e5ce3d917152217"
+   ],
+   "idle": {
+    "hash": "8e5ce3d917152217",
+    "objective": 9000,
+    "firstObjective": 9000,
+    "highsObjective": 9000,
+    "winner": "heuristic",
+    "reason": "TIE",
+    "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+    "wallLimitHit": false,
+    "wallMs": 4199,
+    "firstMs": 848,
+    "highsMs": 3165
+   },
+   "loaded": [
+    {
+     "hash": "8e5ce3d917152217",
+     "objective": 9000,
+     "firstObjective": 9000,
+     "highsObjective": 9000,
+     "winner": "heuristic",
+     "reason": "TIE",
+     "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 19481,
+     "firstMs": 3740,
+     "highsMs": 14657
+    },
+    {
+     "hash": "8e5ce3d917152217",
+     "objective": 9000,
+     "firstObjective": 9000,
+     "highsObjective": 9000,
+     "winner": "heuristic",
+     "reason": "TIE",
+     "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 18749,
+     "firstMs": 3646,
+     "highsMs": 14020
+    },
+    {
+     "hash": "8e5ce3d917152217",
+     "objective": 9000,
+     "firstObjective": 9000,
+     "highsObjective": 9000,
+     "winner": "heuristic",
+     "reason": "TIE",
+     "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 19826,
+     "firstMs": 3714,
+     "highsMs": 14081
+    },
+    {
+     "hash": "8e5ce3d917152217",
+     "objective": 9000,
+     "firstObjective": 9000,
+     "highsObjective": 9000,
+     "winner": "heuristic",
+     "reason": "TIE",
+     "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 21033,
+     "firstMs": 3703,
+     "highsMs": 15184
+    },
+    {
+     "hash": "8e5ce3d917152217",
+     "objective": 9000,
+     "firstObjective": 9000,
+     "highsObjective": 9000,
+     "winner": "heuristic",
+     "reason": "TIE",
+     "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 20751,
+     "firstMs": 4304,
+     "highsMs": 15270
+    }
+   ],
+   "hogProcesses": 24,
+   "slowdown": 4.76,
+   "anyTimeout": false
+  },
+  "standard-s503": {
+   "identical": true,
+   "hashes": [
+    "d94b47c0aeaf2e15"
+   ],
+   "idle": {
+    "hash": "d94b47c0aeaf2e15",
+    "objective": 420160,
+    "firstObjective": 420160,
+    "highsObjective": 523180,
+    "winner": "heuristic",
+    "reason": "HEURISTIC_BETTER",
+    "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+    "wallLimitHit": false,
+    "wallMs": 5240,
+    "firstMs": 896,
+    "highsMs": 4205
+   },
+   "loaded": [
+    {
+     "hash": "d94b47c0aeaf2e15",
+     "objective": 420160,
+     "firstObjective": 420160,
+     "highsObjective": 523180,
+     "winner": "heuristic",
+     "reason": "HEURISTIC_BETTER",
+     "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 25985,
+     "firstMs": 4187,
+     "highsMs": 20559
+    },
+    {
+     "hash": "d94b47c0aeaf2e15",
+     "objective": 420160,
+     "firstObjective": 420160,
+     "highsObjective": 523180,
+     "winner": "heuristic",
+     "reason": "HEURISTIC_BETTER",
+     "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 24328,
+     "firstMs": 4155,
+     "highsMs": 19257
+    },
+    {
+     "hash": "d94b47c0aeaf2e15",
+     "objective": 420160,
+     "firstObjective": 420160,
+     "highsObjective": 523180,
+     "winner": "heuristic",
+     "reason": "HEURISTIC_BETTER",
+     "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 24721,
+     "firstMs": 4072,
+     "highsMs": 19248
+    },
+    {
+     "hash": "d94b47c0aeaf2e15",
+     "objective": 420160,
+     "firstObjective": 420160,
+     "highsObjective": 523180,
+     "winner": "heuristic",
+     "reason": "HEURISTIC_BETTER",
+     "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 25009,
+     "firstMs": 4187,
+     "highsMs": 19487
+    },
+    {
+     "hash": "d94b47c0aeaf2e15",
+     "objective": 420160,
+     "firstObjective": 420160,
+     "highsObjective": 523180,
+     "winner": "heuristic",
+     "reason": "HEURISTIC_BETTER",
+     "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 25384,
+     "firstMs": 4128,
+     "highsMs": 19776
+    }
+   ],
+   "hogProcesses": 24,
+   "slowdown": 4.79,
+   "anyTimeout": false
+  },
+  "standard-s505": {
+   "identical": true,
+   "hashes": [
+    "97533fd869bf0693"
+   ],
+   "idle": {
+    "hash": "97533fd869bf0693",
+    "objective": 362400,
+    "firstObjective": 362400,
+    "highsObjective": 363980,
+    "winner": "heuristic",
+    "reason": "HEURISTIC_BETTER",
+    "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+    "wallLimitHit": false,
+    "wallMs": 3576,
+    "firstMs": 994,
+    "highsMs": 2440
+   },
+   "loaded": [
+    {
+     "hash": "97533fd869bf0693",
+     "objective": 362400,
+     "firstObjective": 362400,
+     "highsObjective": 363980,
+     "winner": "heuristic",
+     "reason": "HEURISTIC_BETTER",
+     "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 16430,
+     "firstMs": 4501,
+     "highsMs": 10902
+    },
+    {
+     "hash": "97533fd869bf0693",
+     "objective": 362400,
+     "firstObjective": 362400,
+     "highsObjective": 363980,
+     "winner": "heuristic",
+     "reason": "HEURISTIC_BETTER",
+     "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 16995,
+     "firstMs": 4735,
+     "highsMs": 11172
+    },
+    {
+     "hash": "97533fd869bf0693",
+     "objective": 362400,
+     "firstObjective": 362400,
+     "highsObjective": 363980,
+     "winner": "heuristic",
+     "reason": "HEURISTIC_BETTER",
+     "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 16730,
+     "firstMs": 4633,
+     "highsMs": 10982
+    },
+    {
+     "hash": "97533fd869bf0693",
+     "objective": 362400,
+     "firstObjective": 362400,
+     "highsObjective": 363980,
+     "winner": "heuristic",
+     "reason": "HEURISTIC_BETTER",
+     "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 18807,
+     "firstMs": 4737,
+     "highsMs": 11406
+    },
+    {
+     "hash": "97533fd869bf0693",
+     "objective": 362400,
+     "firstObjective": 362400,
+     "highsObjective": 363980,
+     "winner": "heuristic",
+     "reason": "HEURISTIC_BETTER",
+     "status": "HEURISTIC_KEPT_SOLUTIONLIMIT",
+     "wallLimitHit": false,
+     "wallMs": 16766,
+     "firstMs": 5035,
+     "highsMs": 10712
+    }
+   ],
+   "hogProcesses": 24,
+   "slowdown": 4.79,
+   "anyTimeout": false
+  }
+ },
+ "allIdentical": true
+}
