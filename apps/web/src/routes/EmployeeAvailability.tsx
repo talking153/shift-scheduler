@@ -87,7 +87,7 @@ export default function EmployeeAvailability() {
   const accepting = view.state === 'accepting';
   return (
     <main className="mx-auto max-w-lg px-4 pb-32 pt-5" data-testid="availability">
-      <h1 className="font-display text-2xl font-extrabold">{t('employee.hello', { name: view.employee.name })}</h1>
+      <h1 className="font-display text-2xl font-extrabold">{t('employee.hello', { name: `⁨${view.employee.name}⁩` })}</h1>
       <p className="text-muted">{view.business.name} · {t('employee.week', { from: dateOf(view.weekStart, 0, lang, { day: 'numeric', month: 'numeric' }), to: dateOf(view.weekStart, 6, lang, { day: 'numeric', month: 'numeric' }) })}</p>
       {!accepting && <p className="mt-4 rounded-md border border-ink/40 px-3 py-2" role="status">{t(view.state === 'expired' ? 'employee.expired' : 'employee.closed')}</p>}
       {accepting && <p className="mt-3">{t('employee.intro')}</p>}
