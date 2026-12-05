@@ -4,9 +4,10 @@ import express from 'express';
 import { ruleSetIlV1 } from '@shift-scheduler/shared';
 import { errorHandler } from './errors.ts';
 import { memoryRepo, type Repo } from './repo.ts';
+import { employeeLinkRouter, type Clock } from './linkRoutes.ts';
 import { setupRouter } from './setupRoutes.ts';
 
-export interface AppOptions { repo?: Repo; secret?: string; secureCookie?: boolean }
+export interface AppOptions { repo?: Repo; secret?: string; secureCookie?: boolean; now?: Clock }
 
 export function createApp(opts: AppOptions = {}) {
   const repo = opts.repo ?? memoryRepo();
@@ -17,7 +18,9 @@ export function createApp(opts: AppOptions = {}) {
   app.get('/api/v1/health', (_req, res) => {
     res.json({ ok: true, ruleSet: ruleSetIlV1.id });
   });
-  app.use('/api/v1', setupRouter(repo, secret, opts.secureCookie ?? process.env.NODE_ENV === 'production'));
+  const now = opts.now ?? (() => new Date());
+  app.use('/api/v1', employeeLinkRouter(repo, now)); // token routes: no session (AD-9)
+  app.use('/api/v1', setupRouter(repo, secret, opts.secureCookie ?? process.env.NODE_ENV === 'production', now));
   app.use(errorHandler);
   return app;
 }

@@ -9,6 +9,7 @@ import {
 } from '@shift-scheduler/shared';
 import { ApiError, issuesOf, parseBody } from './errors.ts';
 import type { Repo, Scoped } from './repo.ts';
+import { managerLinkRouter, type Clock } from './linkRoutes.ts';
 import { readSession, setSession } from './session.ts';
 
 const newId = (prefix: string) => `${prefix}-${randomBytes(4).toString('hex')}`;
@@ -19,7 +20,7 @@ export function ruleSetFor(toggles: Record<string, boolean>): RuleSet {
   return { ...ruleSetIlV1, rules: ruleSetIlV1.rules.map((r) => (r.applies !== 'minor' && r.id in toggles ? { ...r, enabled: toggles[r.id]! } : r)) };
 }
 
-export function setupRouter(repo: Repo, secret: string, secureCookie: boolean): Router {
+export function setupRouter(repo: Repo, secret: string, secureCookie: boolean, now: Clock = () => new Date()): Router {
   const router = Router();
 
   const startSession = async (res: Parameters<typeof setSession>[0], business: Business) => {
@@ -50,6 +51,7 @@ export function setupRouter(repo: Repo, secret: string, secureCookie: boolean): 
     next();
   };
   router.use(session);
+  router.use(managerLinkRouter(repo, bidOf, now));
 
   const load = async (req: Request) => (await repo.getBusiness(bidOf(req)))!;
 

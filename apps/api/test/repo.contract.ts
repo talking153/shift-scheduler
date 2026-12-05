@@ -44,5 +44,35 @@ export function repoContract(name: string, make: () => Promise<Repo>) {
       await repo.employees.put(a.id, { ...demo.employees[1]!, name: 'Renamed' });
       expect((await repo.employees.list(a.id)).map((e) => e.id)).toEqual([demo.employees[1]!.id, demo.employees[2]!.id]);
     });
+    it('links resolve only by hash, rotation revokes the old one, and links and availability are isolated', async () => {
+      const repo = await make();
+      const tag = `${Date.now()}${Math.random()}`;
+      const a = blankBusiness(`la-${tag}`, 'A');
+      const b = blankBusiness(`lb-${tag}`, 'B');
+      await repo.createBusiness(a);
+      await repo.createBusiness(b);
+      const w = '2026-12-06';
+      await repo.links.issue(a.id, 'e1', w, `h1-${tag}`);
+      expect(await repo.links.resolve(`h1-${tag}`)).toEqual({ businessId: a.id, employeeId: 'e1', weekStart: w, tokenHash: `h1-${tag}`, state: 'accepting' });
+      expect(await repo.links.resolve('nope')).toBeNull();
+      await repo.links.issue(a.id, 'e1', w, `h2-${tag}`); // rotate
+      expect((await repo.links.resolve(`h1-${tag}`))!.state).toBe('revoked');
+      expect((await repo.links.list(a.id, w)).map((l) => l.tokenHash)).toEqual([`h2-${tag}`]);
+      expect(await repo.links.list(b.id, w)).toEqual([]);
+      expect(await repo.links.revoke(b.id, 'e1', w)).toBe(false);
+      expect(await repo.links.closeWeek(b.id, w)).toBe(0);
+      expect(await repo.links.closeWeek(a.id, w)).toBe(1);
+      expect((await repo.links.resolve(`h2-${tag}`))!.state).toBe('readonly');
+      expect(await repo.links.revoke(a.id, 'e1', w)).toBe(true);
+      expect(await repo.links.list(a.id, w)).toEqual([]);
+
+      const av = { employeeId: 'e1', weekStart: w, unavailable: [{ day: 1, start: 420, end: 900 }], prefer: [], avoid: [] };
+      await repo.availability.put(a.id, av);
+      await repo.availability.put(a.id, { ...av, note: 'later' }); // replaces
+      expect(await repo.availability.get(a.id, 'e1', w)).toEqual({ ...av, note: 'later' });
+      expect(await repo.availability.get(b.id, 'e1', w)).toBeNull();
+      expect(await repo.availability.list(a.id, w)).toHaveLength(1);
+      expect(await repo.availability.list(b.id, w)).toEqual([]);
+    });
   });
 }

@@ -1,8 +1,8 @@
 // MongoDB repository (official driver, no ODM: zod already validates). Every filter carries businessId (AD-8);
 // documents are stored as `{ businessId, ...item }` and read back without `_id` / `businessId`.
 import { MongoClient, type Collection, type Db } from 'mongodb';
-import type { Business, Employee, ShiftTemplate } from '@shift-scheduler/shared';
-import type { Repo, Scoped } from './repo.ts';
+import type { Availability, Business, Employee, ShiftTemplate } from '@shift-scheduler/shared';
+import type { LinkRecord, Repo, ResolvedLink, Scoped } from './repo.ts';
 
 const HIDE = { projection: { _id: 0, businessId: 0 } } as const;
 
@@ -27,11 +27,16 @@ export async function mongoRepo(uri: string, dbName = 'shift_scheduler'): Promis
   const employees = db.collection('employees');
   const templates = db.collection('shiftTemplates');
   const toggles = db.collection('ruleToggles');
+  const links = db.collection('constraintLinks');
+  const avail = db.collection('availability');
   await Promise.all([
     businesses.createIndex({ businessId: 1 }, { unique: true }),
     employees.createIndex({ businessId: 1, id: 1 }, { unique: true }),
     templates.createIndex({ businessId: 1, id: 1 }, { unique: true }),
     toggles.createIndex({ businessId: 1 }, { unique: true }),
+    links.createIndex({ tokenHash: 1 }, { unique: true }),
+    links.createIndex({ businessId: 1, weekStart: 1, employeeId: 1 }),
+    avail.createIndex({ businessId: 1, weekStart: 1, employeeId: 1 }, { unique: true }),
   ]);
   return {
     db,
@@ -43,5 +48,20 @@ export async function mongoRepo(uri: string, dbName = 'shift_scheduler'): Promis
     templates: scoped<ShiftTemplate>(templates),
     async getRuleToggles(bid) { const d = await toggles.findOne({ businessId: bid }); return (d?.toggles as Record<string, boolean> | undefined) ?? {}; },
     async setRuleToggle(bid, ruleId, enabled) { await toggles.updateOne({ businessId: bid }, { $set: { [`toggles.${ruleId}`]: enabled } }, { upsert: true }); },
+    links: {
+      async issue(bid, employeeId, weekStart, tokenHash) {
+        await links.updateMany({ businessId: bid, employeeId, weekStart }, { $set: { state: 'revoked' } });
+        await links.insertOne({ businessId: bid, employeeId, weekStart, tokenHash, state: 'accepting' });
+      },
+      async resolve(tokenHash) { return (await links.findOne({ tokenHash }, { projection: { _id: 0 } })) as unknown as ResolvedLink | null; },
+      async list(bid, weekStart) { return (await links.find({ businessId: bid, weekStart, state: { $ne: 'revoked' } }, { projection: { _id: 0, businessId: 0 } }).toArray()) as unknown as LinkRecord[]; },
+      async revoke(bid, employeeId, weekStart) { return (await links.updateMany({ businessId: bid, employeeId, weekStart, state: { $ne: 'revoked' } }, { $set: { state: 'revoked' } })).modifiedCount > 0; },
+      async closeWeek(bid, weekStart) { return (await links.updateMany({ businessId: bid, weekStart, state: 'accepting' }, { $set: { state: 'readonly' } })).modifiedCount; },
+    },
+    availability: {
+      async get(bid, employeeId, weekStart) { return (await avail.findOne({ businessId: bid, employeeId, weekStart }, HIDE)) as unknown as Availability | null; },
+      async put(bid, a) { await avail.replaceOne({ businessId: bid, employeeId: a.employeeId, weekStart: a.weekStart }, { ...a, businessId: bid }, { upsert: true }); },
+      async list(bid, weekStart) { return (await avail.find({ businessId: bid, weekStart }, HIDE).toArray()) as unknown as Availability[]; },
+    },
   };
 }
