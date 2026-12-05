@@ -1,15 +1,39 @@
 {
-  "generatedFrom": "spikes/solver/results/hybrid-results.json bestBound (ADR-001 benchmark, re-run 2026-12-04 after the Friday short-shift change): the best bound any exact run reported per held-out week",
+  "generatedFrom": "bench/reference.gate.ts: one HiGHS run per held-out week, 600 s, objective = engine default (fairness share, shareSum 0.1); 2026-12-05",
   "bestBound": {
-    "standard-s500": 309600,
-    "standard-s501": 211800,
-    "standard-s502": 13660,
-    "standard-s503": 409460,
-    "standard-s504": 114080,
-    "standard-s505": 361800,
-    "standard-s506": 708300,
-    "standard-s507": 108600,
-    "tight-s500": 1014800,
-    "tight-s501": 414200
+    "standard-s500": 308210.223,
+    "standard-s501": 210983.547,
+    "standard-s502": 12729.859,
+    "standard-s503": 412942.333,
+    "standard-s504": 111529.43,
+    "standard-s505": 358263.457,
+    "standard-s506": 707157.833,
+    "standard-s507": 108716.259,
+    "tight-s500": 1011152.182,
+    "tight-s501": 412353.611
+  },
+  "bestObjective": {
+    "standard-s500": 308239.9157007376,
+    "standard-s501": 210992.85714285713,
+    "standard-s502": 12729.859154929578,
+    "standard-s503": 412982.85714285716,
+    "standard-s504": 111539.05131874872,
+    "standard-s505": 358298.03921568627,
+    "standard-s506": 707206.8493150685,
+    "standard-s507": 108721.41201640222,
+    "tight-s500": 1011252.3076923077,
+    "tight-s501": 412393.3333333333
+  },
+  "status": {
+    "standard-s500": "OPTIMAL",
+    "standard-s501": "OPTIMAL",
+    "standard-s502": "OPTIMAL",
+    "standard-s503": "OPTIMAL",
+    "standard-s504": "OPTIMAL",
+    "standard-s505": "OPTIMAL",
+    "standard-s506": "OPTIMAL",
+    "standard-s507": "OPTIMAL",
+    "tight-s500": "OPTIMAL",
+    "tight-s501": "OPTIMAL"
   }
 }

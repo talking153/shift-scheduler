@@ -1,0 +1,52 @@
+{
+  "701": {
+    "metric": "share",
+    "status": 13,
+    "objective": 178942,
+    "bound": 178186,
+    "weekendShareDev": 0.762,
+    "closingShareDev": 0.652,
+    "weekendSpread": 2,
+    "closingSpread": 2
+  },
+  "702": {
+    "metric": "share",
+    "status": 13,
+    "objective": 2080370,
+    "bound": 2078924,
+    "weekendShareDev": 1.632,
+    "closingShareDev": 0.625,
+    "weekendSpread": 5.333,
+    "closingSpread": 2
+  },
+  "703": {
+    "metric": "share",
+    "status": 7,
+    "objective": 331031,
+    "bound": 330998,
+    "weekendShareDev": 1.36,
+    "closingShareDev": 0.684,
+    "weekendSpread": 3.333,
+    "closingSpread": 1.333
+  },
+  "704": {
+    "metric": "share",
+    "status": 13,
+    "objective": 778738,
+    "bound": 778471,
+    "weekendShareDev": 1.227,
+    "closingShareDev": 0.452,
+    "weekendSpread": 3.333,
+    "closingSpread": 1
+  },
+  "705": {
+    "metric": "share",
+    "status": 7,
+    "objective": 476053,
+    "bound": 476006,
+    "weekendShareDev": 0.591,
+    "closingShareDev": 0.76,
+    "weekendSpread": 1.333,
+    "closingSpread": 2
+  }
+}

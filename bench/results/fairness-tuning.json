@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-04T23:59:31.672Z",
+  "date": "2026-12-05T00:14:07.215Z",
   "set": "tuning",
   "passable": 2,
   "rows": [
@@ -9,7 +9,7 @@
       "closingSpread": 1,
       "weekendShareDev": 1.4,
       "closingShareDev": 0.548,
-      "preferHonored": 0.68,
+      "preferHonored": 0.707,
       "avoidRespected": 0.994,
       "eligibleWeekend": 25,
       "eligibleClosing": 21,
@@ -19,22 +19,22 @@
         {
           "week": "2027-05-30",
           "winner": "highs",
-          "objective": 227589.95433789954
+          "objective": 207625.5707762557
         },
         {
           "week": "2027-06-06",
-          "winner": "highs",
-          "objective": 52247.27697961911
+          "winner": "heuristic",
+          "objective": 12219.07784831273
         },
         {
           "week": "2027-06-13",
           "winner": "highs",
-          "objective": 275241.54189232236
+          "objective": 215032.20770946163
         },
         {
           "week": "2027-06-20",
-          "winner": "heuristic",
-          "objective": 226021.66874221666
+          "winner": "highs",
+          "objective": 164806.16438356164
         }
       ],
       "counts": [
@@ -65,8 +65,8 @@
         {
           "id": "e3",
           "fte": 1,
-          "weekend": 5,
-          "closing": 4,
+          "weekend": 4,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
@@ -97,7 +97,7 @@
         {
           "id": "e7",
           "fte": 1,
-          "weekend": 4,
+          "weekend": 5,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -121,7 +121,7 @@
         {
           "id": "e10",
           "fte": 0.75,
-          "weekend": 4,
+          "weekend": 3,
           "closing": 3,
           "eligW": true,
           "eligC": true
@@ -178,14 +178,14 @@
           "id": "e17",
           "fte": 1,
           "weekend": 5,
-          "closing": 5,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e18",
           "fte": 0.75,
-          "weekend": 3,
+          "weekend": 4,
           "closing": 3,
           "eligW": true,
           "eligC": true
@@ -282,11 +282,11 @@
     },
     {
       "seed": 802,
-      "weekendSpread": 3.667,
-      "closingSpread": 2.667,
-      "weekendShareDev": 1.79,
-      "closingShareDev": 1.348,
-      "preferHonored": 0.598,
+      "weekendSpread": 5,
+      "closingSpread": 2,
+      "weekendShareDev": 1.84,
+      "closingShareDev": 1.13,
+      "preferHonored": 0.67,
       "avoidRespected": 0.976,
       "eligibleWeekend": 25,
       "eligibleClosing": 21,
@@ -296,29 +296,29 @@
         {
           "week": "2027-07-04",
           "winner": "highs",
-          "objective": 535854.0110226576
+          "objective": 508371.2186160441
         },
         {
           "week": "2027-07-11",
           "winner": "highs",
-          "objective": 657707.4534161491
+          "objective": 613765.5900621118
         },
         {
           "week": "2027-07-18",
           "winner": "highs",
-          "objective": 288290.8831908832
+          "objective": 224531.11111111112
         },
         {
           "week": "2027-07-25",
           "winner": "highs",
-          "objective": 190071.81964573267
+          "objective": 120095.00805152979
         }
       ],
       "counts": [
         {
           "id": "e0",
           "fte": 0.5,
-          "weekend": 3,
+          "weekend": 4,
           "closing": 3,
           "eligW": true,
           "eligC": true
@@ -327,14 +327,14 @@
           "id": "e1",
           "fte": 1,
           "weekend": 4,
-          "closing": 5,
+          "closing": 6,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e2",
           "fte": 0.75,
-          "weekend": 5,
+          "weekend": 4,
           "closing": 4,
           "eligW": true,
           "eligC": true
@@ -351,7 +351,7 @@
           "id": "e4",
           "fte": 0.75,
           "weekend": 4,
-          "closing": 5,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
@@ -383,7 +383,7 @@
           "id": "e8",
           "fte": 0.75,
           "weekend": 0,
-          "closing": 3,
+          "closing": 4,
           "eligW": false,
           "eligC": true
         },
@@ -398,8 +398,8 @@
         {
           "id": "e10",
           "fte": 0.75,
-          "weekend": 4,
-          "closing": 3,
+          "weekend": 3,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
@@ -407,7 +407,7 @@
           "id": "e11",
           "fte": 1,
           "weekend": 4,
-          "closing": 5,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
@@ -463,14 +463,14 @@
           "id": "e18",
           "fte": 1,
           "weekend": 6,
-          "closing": 5,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e19",
           "fte": 1,
-          "weekend": 5,
+          "weekend": 6,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -510,7 +510,7 @@
         {
           "id": "e24",
           "fte": 0.5,
-          "weekend": 2,
+          "weekend": 3,
           "closing": 0,
           "eligW": true,
           "eligC": false
@@ -518,7 +518,7 @@
         {
           "id": "e25",
           "fte": 0.75,
-          "weekend": 4,
+          "weekend": 3,
           "closing": 0,
           "eligW": true,
           "eligC": false
@@ -526,7 +526,7 @@
         {
           "id": "e26",
           "fte": 0.5,
-          "weekend": 2,
+          "weekend": 3,
           "closing": 0,
           "eligW": true,
           "eligC": false
@@ -560,10 +560,10 @@
     {
       "seed": 803,
       "weekendSpread": 3,
-      "closingSpread": 2.333,
+      "closingSpread": 3,
       "weekendShareDev": 1.404,
       "closingShareDev": 1.556,
-      "preferHonored": 0.707,
+      "preferHonored": 0.72,
       "avoidRespected": 0.989,
       "eligibleWeekend": 25,
       "eligibleClosing": 21,
@@ -573,22 +573,22 @@
         {
           "week": "2027-08-08",
           "winner": "highs",
-          "objective": 137544.11764705883
+          "objective": 109855.88235294117
         },
         {
           "week": "2027-08-15",
           "winner": "highs",
-          "objective": 158622.47191011236
+          "objective": 112143.82022471911
         },
         {
           "week": "2027-08-22",
           "winner": "highs",
-          "objective": 310581.6666666667
+          "objective": 263009.6666666666
         },
         {
           "week": "2027-08-29",
           "winner": "highs",
-          "objective": 185111.76470588232
+          "objective": 116288.82352941176
         }
       ],
       "counts": [
@@ -636,7 +636,7 @@
           "id": "e5",
           "fte": 0.75,
           "weekend": 4,
-          "closing": 4,
+          "closing": 3,
           "eligW": true,
           "eligC": true
         },
@@ -675,7 +675,7 @@
         {
           "id": "e10",
           "fte": 0.5,
-          "weekend": 3,
+          "weekend": 2,
           "closing": 2,
           "eligW": true,
           "eligC": true
@@ -684,14 +684,14 @@
           "id": "e11",
           "fte": 0.75,
           "weekend": 4,
-          "closing": 3,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e12",
           "fte": 1,
-          "weekend": 5,
+          "weekend": 4,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -700,7 +700,7 @@
           "id": "e13",
           "fte": 0.75,
           "weekend": 4,
-          "closing": 4,
+          "closing": 3,
           "eligW": true,
           "eligC": true
         },
@@ -723,8 +723,8 @@
         {
           "id": "e16",
           "fte": 0.5,
-          "weekend": 2,
-          "closing": 2,
+          "weekend": 3,
+          "closing": 3,
           "eligW": true,
           "eligC": true
         },
@@ -747,7 +747,7 @@
         {
           "id": "e19",
           "fte": 1,
-          "weekend": 3,
+          "weekend": 4,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -787,7 +787,7 @@
         {
           "id": "e24",
           "fte": 1,
-          "weekend": 4,
+          "weekend": 3,
           "closing": 0,
           "eligW": true,
           "eligC": false
@@ -811,7 +811,7 @@
         {
           "id": "e27",
           "fte": 1,
-          "weekend": 3,
+          "weekend": 4,
           "closing": 0,
           "eligW": true,
           "eligC": false
@@ -840,8 +840,8 @@
       "closingSpread": 2,
       "weekendShareDev": 1.627,
       "closingShareDev": 0.941,
-      "preferHonored": 0.553,
-      "avoidRespected": 0.951,
+      "preferHonored": 0.572,
+      "avoidRespected": 0.962,
       "eligibleWeekend": 25,
       "eligibleClosing": 21,
       "violations": 0,
@@ -849,23 +849,23 @@
       "perWeek": [
         {
           "week": "2027-09-12",
-          "winner": "heuristic",
-          "objective": 135709.90320178703
+          "winner": "deep",
+          "objective": 111355.62174236783
         },
         {
           "week": "2027-09-19",
           "winner": "highs",
-          "objective": 458702.9411764706
+          "objective": 412769.70588235295
         },
         {
           "week": "2027-09-26",
-          "winner": "highs",
-          "objective": 275120.4334365325
+          "winner": "heuristic",
+          "objective": 218056.346749226
         },
         {
           "week": "2027-10-03",
-          "winner": "highs",
-          "objective": 274338.495904691
+          "winner": "heuristic",
+          "objective": 219243.63365599405
         }
       ],
       "counts": [
@@ -928,7 +928,7 @@
         {
           "id": "e7",
           "fte": 1,
-          "weekend": 4,
+          "weekend": 3,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -944,7 +944,7 @@
         {
           "id": "e9",
           "fte": 1,
-          "weekend": 4,
+          "weekend": 5,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -961,7 +961,7 @@
           "id": "e11",
           "fte": 0.75,
           "weekend": 4,
-          "closing": 3,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
@@ -1033,7 +1033,7 @@
           "id": "e20",
           "fte": 0.75,
           "weekend": 4,
-          "closing": 4,
+          "closing": 3,
           "eligW": true,
           "eligC": true
         },
@@ -1113,12 +1113,12 @@
     },
     {
       "seed": 805,
-      "weekendSpread": 1.333,
+      "weekendSpread": 2,
       "closingSpread": 1.333,
       "weekendShareDev": 0.723,
-      "closingShareDev": 0.732,
-      "preferHonored": 0.645,
-      "avoidRespected": 0.965,
+      "closingShareDev": 0.676,
+      "preferHonored": 0.68,
+      "avoidRespected": 0.976,
       "eligibleWeekend": 25,
       "eligibleClosing": 21,
       "violations": 0,
@@ -1126,23 +1126,23 @@
       "perWeek": [
         {
           "week": "2027-10-17",
-          "winner": "highs",
-          "objective": 231184.85915492958
+          "winner": "heuristic",
+          "objective": 207483.8028169014
         },
         {
           "week": "2027-10-24",
           "winner": "highs",
-          "objective": 59596.26950894557
+          "objective": 14175.218880852684
         },
         {
           "week": "2027-10-31",
-          "winner": "deep",
-          "objective": 262755.856658941
+          "winner": "highs",
+          "objective": 212888.16188268852
         },
         {
           "week": "2027-11-07",
-          "winner": "highs",
-          "objective": 67163.58391311727
+          "winner": "deep",
+          "objective": 14107.568301374511
         }
       ],
       "counts": [
@@ -1174,7 +1174,7 @@
           "id": "e3",
           "fte": 0.75,
           "weekend": 4,
-          "closing": 3,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
@@ -1205,8 +1205,8 @@
         {
           "id": "e7",
           "fte": 1,
-          "weekend": 4,
-          "closing": 5,
+          "weekend": 5,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
@@ -1221,7 +1221,7 @@
         {
           "id": "e9",
           "fte": 1,
-          "weekend": 4,
+          "weekend": 5,
           "closing": 4,
           "eligW": true,
           "eligC": true
@@ -1230,7 +1230,7 @@
           "id": "e10",
           "fte": 1,
           "weekend": 5,
-          "closing": 5,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
@@ -1253,7 +1253,7 @@
         {
           "id": "e13",
           "fte": 0.75,
-          "weekend": 4,
+          "weekend": 3,
           "closing": 3,
           "eligW": true,
           "eligC": true
@@ -1270,7 +1270,7 @@
           "id": "e15",
           "fte": 0.75,
           "weekend": 4,
-          "closing": 3,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
@@ -1285,15 +1285,15 @@
         {
           "id": "e17",
           "fte": 1,
-          "weekend": 5,
-          "closing": 4,
+          "weekend": 4,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e18",
           "fte": 0.5,
-          "weekend": 2,
+          "weekend": 3,
           "closing": 2,
           "eligW": true,
           "eligC": true
@@ -1301,8 +1301,8 @@
         {
           "id": "e19",
           "fte": 1,
-          "weekend": 5,
-          "closing": 5,
+          "weekend": 4,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
@@ -1310,14 +1310,14 @@
           "id": "e20",
           "fte": 1,
           "weekend": 5,
-          "closing": 5,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e21",
           "fte": 0.75,
-          "weekend": 4,
+          "weekend": 3,
           "closing": 0,
           "eligW": true,
           "eligC": false
@@ -1325,7 +1325,7 @@
         {
           "id": "e22",
           "fte": 0.75,
-          "weekend": 3,
+          "weekend": 4,
           "closing": 0,
           "eligW": true,
           "eligC": false
@@ -1357,7 +1357,7 @@
         {
           "id": "e26",
           "fte": 0.75,
-          "weekend": 4,
+          "weekend": 3,
           "closing": 0,
           "eligW": true,
           "eligC": false
@@ -1365,7 +1365,7 @@
         {
           "id": "e27",
           "fte": 0.5,
-          "weekend": 2,
+          "weekend": 3,
           "closing": 0,
           "eligW": true,
           "eligC": false

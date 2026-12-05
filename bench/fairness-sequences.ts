@@ -18,6 +18,14 @@ export const TUNING_SEQUENCES = [801, 802, 803, 804, 805];
 // is kept as a reference only. This set is committed before any tuning for OKR-3 option A and run once at the end.
 // Staff seeds 701-705 (week seeds 7010-7053) are used nowhere else.
 export const HELDOUT_SEQUENCES = [701, 702, 703, 704, 705];
+// HELD-OUT v3, FROZEN 2026-12-05 before further tuning: v2 (701-705) was evaluated once with the option-A engine and
+// failed Passable on 2/5 (weekend 2.36, 2.23); the 5-sequence tuning set had not shown that failure mode. DEFAULT -
+// pending the project owner: v3 replaces v2 as the pass/fail set once approved. Staff seeds 721-730 are used nowhere else.
+export const HELDOUT_V3_SEQUENCES = [721, 722, 723, 724, 725, 726, 727, 728, 729, 730];
+/** Extended tuning set (added with v3): the first 5 tuning sequences all passed and hid the failure mode. */
+export const TUNING_EXTRA_SEQUENCES = [811, 812, 813, 814, 815, 816, 817, 818, 819, 820];
+/** Held-out v2, evaluated once (2026-12-05). Reference only from now on. */
+export const HELDOUT_V2_SEQUENCES = [701, 702, 703, 704, 705];
 /** Exposed once (untuned baseline, 2026-12-05). Reference only: never a pass/fail decision. */
 export const EXPOSED_HELDOUT_SEQUENCES = [901, 902, 903, 904, 905];
 export const WEEKS_PER_SEQUENCE = 4;
