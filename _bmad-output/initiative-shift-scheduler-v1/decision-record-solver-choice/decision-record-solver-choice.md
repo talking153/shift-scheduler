@@ -224,6 +224,27 @@ Measured by the CI gate (`npm run bench:gate`, `bench/results/gate.json`) on the
 2. With the WASM loaded without blocking, the first draft on a cold mobile visit is about the heuristic-only figure (6.3 s). Not yet measured.
 3. A real slow phone running the worker is no slower than the 6×-throttled main thread. This decides whether the 300 s hang guard can fire; it is measured in the real-phone test.
 
+## E01 amendment: the OKR-3 fairness term (2026-12-05)
+
+The race itself (option 3) is unchanged; what it optimizes for fairness changed twice, each time by the project owner and each
+time after seeing results (recorded in the PRD, v1.5 and v1.6).
+
+1. **Spread → share.** The spike's term (max − min of FTE-normalized counts) is replaced by the deviation from fair
+   share: largest |worked − owed| + α × total |worked − owed|, in 1/100 shift, so the weights carry over. The heuristic,
+   the HiGHS LP and the evaluator share one function (`fairnessValue` in `model.ts`); parity tests pin `'spread'` where
+   they compare with the spike.
+2. **Availability-aware, final.** A week's shifts are owed only by employees who could legally work one that week, in
+   proportion to FTE. The same numbers are written to the ledger after each week (`ledgerEntries`), gated in the
+   benchmark (`windowDeviation`) and shown to the manager (`fairnessReport`). A test checks that all three agree, and
+   every benchmark run recomputes the metric independently and flags a mismatch as a bug.
+3. **α stays 0.1** (the project owner's rule: change only if the median and worst-case deviation over all 15 tuning sequences
+   improve with no new failure). On the final metric the tuning sequences pass 14/15 (820: weekend 2.14; the
+   perfect-foresight oracle reaches 1.15). α = 0.05 and 0.3 pass 15/15 only by fixing 820: without it, 0.05 makes the
+   worst weekend worse (1.48 → 1.53) and 0.3 leaves both medians unchanged. Sweep: `bench/results/fairness-alpha-sweep.json`.
+4. **OKR-7 references recomputed** for the new objective (`npm run bench:reference`); gate result below.
+5. **Held-out v3** (721–730, frozen before the change) is run exactly once; result below. No tuning or metric change
+   after it.
+
 ## Links
 
 - PRD: [prd-shift-scheduler-v1.md](../prd-shift-scheduler-v1/prd-shift-scheduler-v1.md) (OQ-1, OKR-1/3/7, INV-1/2/8, E01 driver ranking)
