@@ -5,7 +5,11 @@ import type { ZodType } from 'zod';
 import type { ApiErrorCode } from '@shift-scheduler/shared';
 
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly code: ApiErrorCode, readonly params: Record<string, unknown> = {}) { super(code); }
+  readonly status: number;
+  readonly code: ApiErrorCode;
+  readonly params: Record<string, unknown>;
+  // No parameter properties: Node's strip-only TypeScript mode (the production start) does not support them.
+  constructor(status: number, code: ApiErrorCode, params: Record<string, unknown> = {}) { super(code); this.status = status; this.code = code; this.params = params; }
 }
 
 export const issuesOf = (error: { issues: { path: PropertyKey[]; message: string }[] }) =>

@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch --experimental-strip-types src/server.ts",
-    "start": "node --experimental-strip-types src/server.ts",
+    "dev": "node --watch --experimental-strip-types --import ./src/register.mjs src/server.ts",
+    "start": "node --experimental-strip-types --import ./src/register.mjs src/server.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

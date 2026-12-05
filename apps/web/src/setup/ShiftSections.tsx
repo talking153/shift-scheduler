@@ -144,7 +144,8 @@ export function RulesSection({ data, reload }: SectionProps) {
             <li key={r.id} className="rounded-md border border-ink/30 bg-surface p-3" data-rule={r.id}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p><bdi className="me-2 font-bold">{r.id}</bdi>{t(`law.rule.${r.id}`, r.params as Record<string, string>)}</p>
+                  {/* The margin sits on a span in the page's direction: a bdi takes its own (LTR) direction from "A1". */}
+                  <p><span className="me-2 font-bold"><bdi>{r.id}</bdi></span>{t(`law.rule.${r.id}`, r.params as Record<string, string>)}</p>
                   <Citation ruleSet={data.ruleSet} ids={[r.id]} />
                 </div>
                 <label className="flex min-h-11 shrink-0 items-center gap-2">
