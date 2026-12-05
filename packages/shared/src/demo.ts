@@ -4,7 +4,7 @@
 // (22:00-08:00, Y5). The business operates on the weekly rest day, so the A2P permit warning shows.
 // Ages are computed from the week, so Dana is 17 in whatever week the demo runs.
 import { ruleSetIlV1 } from './rules';
-import type { Availability, Employee, ShiftTemplate, WeekInput } from './schemas';
+import type { Availability, Employee, FairnessEntry, ShiftTemplate, WeekInput } from './schemas';
 
 const H = 60;
 const WEEKDAYS = [0, 1, 2, 3, 4];
@@ -114,6 +114,31 @@ export function demoCafe(weekStart: string): WeekInput {
     ruleSet: ruleSetIlV1,
     employees, templates: DEMO_TEMPLATES,
     week: { businessId: 'demo-limonit', weekStart, status: 'collecting', locks: [], assignments: [] },
-    availability, history: [],
+    availability, history: demoLedger(weekStart, employees, observant),
   };
+}
+
+/**
+ * Demo fairness ledger: the 3 weeks before `weekStart`, SYNTHETIC (not solved), so the board can show the rolling
+ * 4-week balance and one share reduced by availability. Owed = FTE / eligible FTE x the week's shifts (OKR-3).
+ * Ron was available for weekend shifts in only 1 of the 3 earlier weeks.
+ */
+function demoLedger(weekStart: string, employees: Employee[], observant: Set<string>): FairnessEntry[] {
+  const rand = prng(20261205);
+  const out: FairnessEntry[] = [];
+  const minor = new Set([DEMO_DANA, DEMO_NOA]);
+  for (let w = 3; w >= 1; w--) {
+    const d = new Date(`${weekStart}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - 7 * w);
+    const ws = d.toISOString().slice(0, 10);
+    const eligW = (e: Employee) => !observant.has(e.id) && !minor.has(e.id) && !(e.id === 'ron' && w > 1);
+    const eligC = (e: Employee) => !minor.has(e.id) && e.roles.some((r) => r === 'lead' || r === 'barista' || r === 'waiter');
+    const FW = employees.filter(eligW).reduce((t, e) => t + e.fte, 0), FC = employees.filter(eligC).reduce((t, e) => t + e.fte, 0);
+    for (const e of employees) {
+      const ow = eligW(e) ? (e.fte * 26) / FW : 0, oc = eligC(e) ? (e.fte * 14) / FC : 0;
+      const jitter = () => (rand() < 0.3 ? -1 : rand() < 0.3 ? 1 : 0);
+      out.push({ employeeId: e.id, weekStart: ws, weekend: eligW(e) ? Math.max(0, Math.round(ow) + jitter()) : 0, closing: eligC(e) ? Math.max(0, Math.round(oc) + jitter()) : 0,
+        weekendOwed: Math.round(ow * 1000) / 1000, closingOwed: Math.round(oc * 1000) / 1000, weekendEligible: eligW(e), closingEligible: eligC(e) });
+    }
+  }
+  return out;
 }

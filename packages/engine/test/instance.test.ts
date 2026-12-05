@@ -62,7 +62,9 @@ describe('toInstance (stored data -> engine instance)', () => {
     expect(at(inst, 'omer').maxWeekRule).toBe('CONTRACT');
     expect(at(inst, 'dana').maxWeekMin).toBe(40 * 60);
     expect(inst.employees.some((e) => e.key === 'gone')).toBe(false);
-    expect(inst.history[y.id]).toEqual({ weekend: 2, closing: 2 });
+    // Owed: 0.5 + 1 (older entry: assumed fair); eligible weeks: weekend in both, closing only where flagged / non-zero.
+    expect(inst.history[y.id]).toEqual({ weekend: 2, closing: 2, weekendOwed: 1.5, closingOwed: 1.5, weekendWeeks: 2, closingWeeks: 1 });
+    expect(inst.ledgerWeeks).toBe(2);
   });
 });
 

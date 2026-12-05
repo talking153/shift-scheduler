@@ -2,11 +2,15 @@
 // thread can stop it. If no final event arrives within the guard (300 s, ADR-001), the worker is terminated and the
 // heuristic draft is kept with reason TIMEOUT (AD-3).
 import type { WeekInput } from '@shift-scheduler/shared';
-import type { RaceEvent, RaceOptions } from '@shift-scheduler/engine';
+import type { FairnessLine, RaceEvent, RaceOptions } from '@shift-scheduler/engine';
 import type { FromWorker, ToWorker } from './protocol';
 
 export const HANG_GUARD_MS = 300_000;
-export interface SolveResult { winner: 'heuristic' | 'highs' | 'deep'; reason: string; objective: number; hash: string | null; timings: { draftMs: number; finalMs: number } }
+export interface SolveResult {
+  winner: 'heuristic' | 'highs' | 'deep'; reason: string; objective: number; hash: string | null; timings: { draftMs: number; finalMs: number };
+  /** OKR-3 fairness lines for the final schedule (empty when the hang guard fired: the worker was stopped). */
+  fairness: (FairnessLine & { name: string })[];
+}
 
 export function createSolverClient(onReady?: () => void) {
   let worker = spawn();
@@ -34,12 +38,12 @@ export function createSolverClient(onReady?: () => void) {
             guard = setTimeout(() => {
               worker.terminate(); worker = spawn();
               onEvent({ type: 'kept', reason: 'TIMEOUT', assignments: draft!.assignments, objective: draft!.objective });
-              done({ winner: 'heuristic', reason: 'TIMEOUT', objective: draft!.objective, hash: null, timings: { draftMs, finalMs: performance.now() - t0 } });
+              done({ winner: 'heuristic', reason: 'TIMEOUT', objective: draft!.objective, hash: null, timings: { draftMs, finalMs: performance.now() - t0 }, fairness: [] });
             }, guardMs);
           }
           onEvent(m.event);
         } else if (m.type === 'final') {
-          done({ winner: m.winner, reason: m.reason, objective: m.objective, hash: m.hash, timings: { draftMs, finalMs: performance.now() - t0 } });
+          done({ winner: m.winner, reason: m.reason, objective: m.objective, hash: m.hash, timings: { draftMs, finalMs: performance.now() - t0 }, fairness: m.fairness });
         } else if (m.type === 'error') {
           clearTimeout(guard); worker.removeEventListener('message', listen); reject(new Error(m.message));
         }

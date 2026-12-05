@@ -12,6 +12,8 @@ export const ASSIGNMENT_REASON_CODES = ['HAS_ROLE', 'AVAILABLE', 'RULES_OK', 'PR
 /** What would fill an unfilled slot. */
 export const FIX_CODES = ['ASK_TO_FREE_SHIFT', 'RAISE_HOURS_CAP', 'MOVE_AND_COVER', 'ADD_ROLE', 'ADD_STAFF'] as const;
 export const UNFILLED_SUMMARY_CODES = ['ONLY_K_OF_N_AVAILABLE'] as const;
+/** OKR-3 fairness explanation per employee and metric (story 1.8): share reduced when availability limited it. */
+export const FAIRNESS_CODES = ['FAIR_SHARE', 'FAIR_SHARE_REDUCED_BY_AVAILABILITY'] as const;
 /** Independent validator findings. */
 export const VIOLATION_CODES = [
   'BAD_REF', 'ROLE', 'UNAVAILABLE', 'OVERFILL', 'DOUBLE_BOOKED', 'SAME_DAY', 'OVERLAP', 'REST',

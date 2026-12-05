@@ -39,9 +39,8 @@ export function evaluate(model: Model, assignments: readonly Assignment[]): Eval
     cost += miss * d.weight;
     if (lead) costUnfilledLead += miss * d.weight; else costUnfilled += miss * d.weight;
   }
-  const spread = (elig: number[], counts: number[], hist: number[]) => fairnessValue(model, elig, counts, hist);
-  const fw = spread(model.eligibleWeekend, wk, model.histWeekend);
-  const fc = spread(model.eligibleClosing, cl, model.histClosing);
+  const fw = fairnessValue(model, 'W', wk);
+  const fc = fairnessValue(model, 'C', cl);
   cost += W.fairWeekend * fw + W.fairClosing * fc;
   const avoidHit = model.avoidPairs.filter(([e, s]) => works.has(`${e}|${s}`)).length;
   const preferHit = model.preferPairs.filter(([e, s]) => works.has(`${e}|${s}`)).length;

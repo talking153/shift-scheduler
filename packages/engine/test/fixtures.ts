@@ -36,8 +36,8 @@ export function smallCafe(over: { weekStart?: string; onePerDay?: boolean; opera
     week: { businessId: 'b-test', weekStart, status: 'draft', locks: [], assignments: [] },
     availability: [{ employeeId: 'yael', weekStart, unavailable: [{ day: 2, start: 0, end: 1440 }], prefer: ['0:morning'], avoid: ['6:closing'] }],
     history: [
-      { employeeId: 'yael', weekStart: '2027-02-28', weekend: 1, closing: 2 }, // previous week: counts
-      { employeeId: 'yael', weekStart: '2027-02-14', weekend: 1, closing: 0 }, // 3 weeks back: counts
+      { employeeId: 'yael', weekStart: '2027-02-28', weekend: 1, closing: 2, weekendOwed: 0.5, closingOwed: 1.5, weekendEligible: true, closingEligible: true }, // previous week: counts + owed share
+      { employeeId: 'yael', weekStart: '2027-02-14', weekend: 1, closing: 0 }, // 3 weeks back: counts only (older data: owed = worked)
       { employeeId: 'yael', weekStart: '2027-02-07', weekend: 5, closing: 5 }, // 4 weeks back: outside the window
       { employeeId: 'yael', weekStart: '2027-03-07', weekend: 9, closing: 9 }, // this week: never history
     ],
@@ -68,6 +68,8 @@ export function fromSpike(inst: any): Instance {
         maxWeekMin: e.maxWeekMin, maxWeekRule: e.maxWeekMin < legal ? 'CONTRACT' : e.age < 18 ? 'Y2' : 'A9',
         unavailable: e.unavailable, prefer: e.prefer, avoid: e.avoid };
     }),
-    history: inst.history, locks: [],
+    // Spike history has counts only: treated like older ledger data (owed = worked, i.e. assumed fair).
+    history: inst.history.map((h: { weekend: number; closing: number }) => ({ ...h, weekendOwed: h.weekend, closingOwed: h.closing, weekendWeeks: h.weekend > 0 ? 1 : 0, closingWeeks: h.closing > 0 ? 1 : 0 })),
+    ledgerWeeks: inst.history.some((h: { weekend: number; closing: number }) => h.weekend + h.closing > 0) ? 1 : 0, locks: [],
   };
 }

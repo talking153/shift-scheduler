@@ -127,6 +127,12 @@ export const FairnessEntry = z.object({
   weekStart: IsoDate,
   weekend: z.number().int().min(0),
   closing: z.number().int().min(0),
+  // Availability-aware fair share owed that week (OKR-3, the project owner 2026-12-05): FTE / (eligible FTE that week) x that week's
+  // shifts if the employee was eligible that week, else 0. Missing (older data) = assume the week was fair (owed = worked).
+  weekendOwed: z.number().min(0).optional(),
+  closingOwed: z.number().min(0).optional(),
+  weekendEligible: z.boolean().optional(),
+  closingEligible: z.boolean().optional(),
 }).strict();
 
 // ---------- Week ----------

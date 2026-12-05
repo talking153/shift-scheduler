@@ -27,12 +27,16 @@ export interface Employee {
   id: number; key: string; name: string; roles: string[]; fte: number; age: number; compulsoryEducation: boolean;
   maxWeekMin: number; maxWeekRule: string; unavailable: [number, number][]; prefer: number[]; avoid: number[];
 }
+/** Per employee, summed over the prior weeks of the rolling 4-week window (OKR-3 fairness ledger). */
+export interface LedgerHistory { weekend: number; closing: number; weekendOwed: number; closingOwed: number; weekendWeeks: number; closingWeeks: number }
 export interface Instance {
   id: string; weekStart: string; horizon: number; rules: Rules; roles: string[]; leadRole: string;
   business: { operatesOnWeeklyRestDay: boolean };
   warnings: { code: string; rule: string }[];
   shifts: Shift[]; demands: Demand[]; employees: Employee[];
-  history: { weekend: number; closing: number }[];
+  history: LedgerHistory[];
+  /** Prior ledger weeks inside the rolling window (0-3). */
+  ledgerWeeks: number;
   locks: { e: number; s: number; role: string }[];
 }
 
@@ -141,13 +145,18 @@ export function toInstance(input: WeekInput): Instance {
   // Fairness ledger (OKR-3): sum the previous 3 weeks, so the solver balances the rolling 4-week totals.
   const from = Date.parse(`${week.weekStart}T00:00:00Z`) - 21 * 864e5;
   const to = Date.parse(`${week.weekStart}T00:00:00Z`);
-  const history = employees.map(() => ({ weekend: 0, closing: 0 }));
+  const history: LedgerHistory[] = employees.map(() => ({ weekend: 0, closing: 0, weekendOwed: 0, closingOwed: 0, weekendWeeks: 0, closingWeeks: 0 }));
+  const ledgerStarts = new Set<string>();
   for (const h of input.history) {
     const t = Date.parse(`${h.weekStart}T00:00:00Z`);
     const i = empIndex.get(h.employeeId);
     if (i === undefined || t < from || t >= to) continue;
-    history[i]!.weekend += h.weekend;
-    history[i]!.closing += h.closing;
+    ledgerStarts.add(h.weekStart);
+    const x = history[i]!;
+    const wOwed = h.weekendOwed ?? h.weekend, cOwed = h.closingOwed ?? h.closing; // older entries: assume fair
+    x.weekend += h.weekend; x.closing += h.closing; x.weekendOwed += wOwed; x.closingOwed += cOwed;
+    if (h.weekendEligible ?? (h.weekend > 0 || wOwed > 0)) x.weekendWeeks++;
+    if (h.closingEligible ?? (h.closing > 0 || cOwed > 0)) x.closingWeeks++;
   }
 
   const locks = week.locks.flatMap((l) => {
@@ -161,6 +170,6 @@ export function toInstance(input: WeekInput): Instance {
     roles: business.roles.map((r) => r.id), leadRole: business.leadRole,
     business: { operatesOnWeeklyRestDay: business.operatesOnWeeklyRestDay },
     warnings: business.operatesOnWeeklyRestDay ? [{ code: 'OPERATES_ON_WEEKLY_REST_DAY', rule: 'A2P' }] : [],
-    shifts, demands, employees, history, locks,
+    shifts, demands, employees, history, ledgerWeeks: ledgerStarts.size, locks,
   };
 }

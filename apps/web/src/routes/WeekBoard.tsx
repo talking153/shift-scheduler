@@ -47,7 +47,28 @@ export default function WeekBoard() {
         {phase === 'error' && <p className="text-danger">{t('board.error')}</p>}
         {result && <p className="text-muted text-sm" data-testid="final" data-hash={result.hash ?? ''} data-draft-ms={Math.round(result.timings.draftMs)} data-final-ms={Math.round(result.timings.finalMs)}>
           {t('board.timings', { draft: (result.timings.draftMs / 1000).toFixed(1), final: (result.timings.finalMs / 1000).toFixed(1) })}</p>}
+        {result && result.fairness.length > 0 && <FairnessNotes lines={result.fairness} />}
       </section>
     </main>
+  );
+}
+
+/** OKR-3: whose fair share was reduced by their availability (the full per-person view comes with the E04 board). */
+function FairnessNotes({ lines }: { lines: SolveResult['fairness'] }) {
+  const { t } = useTranslation();
+  const reduced = lines.filter((l) => l.code === 'FAIR_SHARE_REDUCED_BY_AVAILABILITY');
+  return (
+    <section className="mt-6" data-testid="fairness" aria-labelledby="fairness-title">
+      <h2 id="fairness-title" className="font-display text-lg font-semibold">{t('board.fairness.title', { weeks: lines[0]!.weeks })}</h2>
+      {reduced.length === 0 ? <p className="text-muted">{t('board.fairness.none')}</p> : (
+        <ul className="mt-2 list-disc ps-5">
+          {reduced.map((l) => (
+            <li key={`${l.e}-${l.metric}`} data-testid="fairness-reduced">
+              {t(`board.fairness.${l.code}`, { name: l.name, worked: l.worked, share: l.share.toFixed(1), availableWeeks: l.availableWeeks, weeks: l.weeks, metric: t(`board.fairness.metric.${l.metric}`) })}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

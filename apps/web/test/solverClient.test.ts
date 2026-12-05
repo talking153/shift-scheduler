@@ -51,7 +51,7 @@ describe('solver client', () => {
     const w = FakeWorker.all[0]!;
     const id = w.sent.find((m) => m.type === 'solve').id;
     w.emit({ type: 'event', id, event: { type: 'draft', assignments: [], objective: 9 } });
-    w.emit({ type: 'final', id, winner: 'highs', reason: 'BETTER_OBJECTIVE', objective: 7, hash: 'abc' });
+    w.emit({ type: 'final', id, winner: 'highs', reason: 'BETTER_OBJECTIVE', objective: 7, hash: 'abc', fairness: [] });
     expect(await p).toMatchObject({ winner: 'highs', objective: 7, hash: 'abc' });
     await vi.advanceTimersByTimeAsync(400_000);
     expect(w.terminated).toBe(false);

@@ -2,7 +2,7 @@
 // Exact leg of the race (ADR-001 option 3): the shared model as a MILP in CPLEX LP format, solved from scratch by
 // single-threaded HiGHS WASM with a node budget. Ported from spikes/solver/src/solvers/highs.js (race mode only).
 import highsLoader from 'highs';
-import type { Model } from './model';
+import { fairParts, type Model } from './model';
 import type { ExactResult } from './race';
 import type { Assignment } from './validate';
 
@@ -74,21 +74,24 @@ export function buildLp(model: Model) {
     }
     obj.push(`${weight} mx${tag}`, `- ${weight} mn${tag}`);
   };
-  // 'share' (OKR-3 option A): z >= 100 |h_i + c_i - fte_i / F x (H + C)| over eligible i, in 1/100 shift.
+  // 'share' (OKR-3, availability-aware; same definition as fairnessValue in model.ts): for i in the fairness set,
+  // dev_i = h_i + c_i - owed_i - [i eligible this week] fte_i / F x C, with C = this week's shifts of eligible employees.
+  // z >= 100 |dev_i| (largest) and t_i >= 100 |dev_i| (total, weight shareSum).
   const share = (tag: string, elig: number[], set: number[], hist: number[], weight: number) => {
-    if (!elig.length) return;
-    const F = elig.reduce((t, e) => t + model.fte[e]!, 0), H = elig.reduce((t, e) => t + hist[e]!, 0);
+    const { set: fset, owed, mask } = fairParts(model, tag === 'W' ? 'W' : 'C');
+    const F = elig.reduce((t, e) => t + model.fte[e]!, 0);
     const vars = elig.flatMap((e) => set.flatMap((s) => y(e, s).map((v) => ({ e, v }))));
-    for (const i of elig) {
-      const k = model.fte[i]! / F;
+    if (!fset.length) return;
+    for (const i of fset) {
+      const k = mask[i] ? model.fte[i]! / F : 0;
       const lin = vars.map(({ e, v }) => ({ c: 100 * ((e === i ? 1 : 0) - k), v })).filter((t) => Math.abs(t.c) > 1e-12);
       const fmt = (sign: number) => lin.map(({ c, v }) => `${sign * c >= 0 ? '+' : '-'} ${Math.abs(c).toFixed(9)} ${v}`).join(' ');
-      const rhs = 100 * (hist[i]! - k * H);
+      const rhs = 100 * (hist[i]! - owed[i]!);
       rows.push(`${tag}sp_${i}: z${tag} ${fmt(-1)} >= ${rhs.toFixed(9)}`, `${tag}sn_${i}: z${tag} ${fmt(1)} >= ${(-rhs).toFixed(9)}`);
       if (model.shareSum > 0) rows.push(`${tag}tp_${i}: t${tag}_${i} ${fmt(-1)} >= ${rhs.toFixed(9)}`, `${tag}tn_${i}: t${tag}_${i} ${fmt(1)} >= ${(-rhs).toFixed(9)}`);
     }
     obj.push(`${weight} z${tag}`);
-    if (model.shareSum > 0) for (const i of elig) obj.push(`${weight * model.shareSum} t${tag}_${i}`);
+    if (model.shareSum > 0) for (const i of fset) obj.push(`${weight * model.shareSum} t${tag}_${i}`);
   };
   const fairTerm = model.fairness === 'share' ? share : fair;
   fairTerm('W', model.eligibleWeekend, model.weekend, model.histWeekend, W.fairWeekend);

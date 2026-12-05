@@ -19,7 +19,17 @@
       "HIGHS_ERROR": "The improver failed; the draft stays"
     },
     "error": "Building the schedule failed",
-    "timings": "Draft in {{draft}} s, final in {{final}} s"
+    "timings": "Draft in {{draft}} s, final in {{final}} s",
+    "fairness": {
+      "title": "Fairness over the last {{weeks}} weeks",
+      "none": "Everyone was available in every week of the window.",
+      "metric": {
+        "weekend": "weekend",
+        "closing": "closing"
+      },
+      "FAIR_SHARE": "{{name}}: {{worked}} {{metric}} shifts, fair share {{share}}",
+      "FAIR_SHARE_REDUCED_BY_AVAILABILITY": "{{name}}: {{worked}} {{metric}} shifts, fair share {{share}}, reduced because they were available for {{metric}} shifts in {{availableWeeks}} of {{weeks}} weeks"
+    }
   },
   "employee": {
     "title": "My availability"

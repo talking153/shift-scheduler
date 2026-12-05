@@ -1,7 +1,7 @@
 // Messages between the manager board and the solver worker (ADR-001 race, AD-3). Type-only: importing this file
 // pulls no code into any bundle.
 import type { WeekInput } from '@shift-scheduler/shared';
-import type { RaceEvent, RaceOptions } from '@shift-scheduler/engine';
+import type { FairnessLine, RaceEvent, RaceOptions } from '@shift-scheduler/engine';
 
 export type ToWorker =
   | { type: 'warmup' }
@@ -10,5 +10,5 @@ export type ToWorker =
 export type FromWorker =
   | { type: 'highs-ready' }
   | { type: 'event'; id: number; event: RaceEvent }
-  | { type: 'final'; id: number; winner: 'heuristic' | 'highs' | 'deep'; reason: string; objective: number; hash: string }
+  | { type: 'final'; id: number; winner: 'heuristic' | 'highs' | 'deep'; reason: string; objective: number; hash: string; fairness: (FairnessLine & { name: string })[] }
   | { type: 'error'; id: number; message: string };

@@ -19,7 +19,17 @@
       "HIGHS_ERROR": "מנוע השיפור נכשל; נשארה הטיוטה"
     },
     "error": "בניית הסידור נכשלה",
-    "timings": "טיוטה תוך {{draft}} שנ׳, סופי תוך {{final}} שנ׳"
+    "timings": "טיוטה תוך {{draft}} שנ׳, סופי תוך {{final}} שנ׳",
+    "fairness": {
+      "title": "הוגנות ב-{{weeks}} השבועות האחרונים",
+      "none": "כולם היו זמינים בכל שבועות החלון.",
+      "metric": {
+        "weekend": "סופ״ש",
+        "closing": "סגירה"
+      },
+      "FAIR_SHARE": "{{name}}: {{worked}} משמרות {{metric}}, החלק ההוגן {{share}}",
+      "FAIR_SHARE_REDUCED_BY_AVAILABILITY": "{{name}}: {{worked}} משמרות {{metric}}, החלק ההוגן {{share}}, מופחת בגלל זמינות למשמרות {{metric}} ב-{{availableWeeks}} מתוך {{weeks}} שבועות"
+    }
   },
   "employee": {
     "title": "הזמינות שלי"

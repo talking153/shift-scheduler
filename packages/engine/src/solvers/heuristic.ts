@@ -79,9 +79,8 @@ export function solveHeuristic(model: Model, { seed = 1, iterations = 150000 }: 
     if (avoid.has(e * K + s)) avoidHits--;
     if (prefer.has(e * K + s)) preferHits--;
   };
-  const spread = (elig, cnt, hist) => fairnessValue(model, elig, cnt, hist);
-  const cost = () => unfilledCost + W.fairWeekend * spread(model.eligibleWeekend, wk, model.histWeekend)
-    + W.fairClosing * spread(model.eligibleClosing, cl, model.histClosing)
+  const cost = () => unfilledCost + W.fairWeekend * fairnessValue(model, 'W', wk)
+    + W.fairClosing * fairnessValue(model, 'C', cl)
     + W.avoid * avoidHits + W.preferMissed * (model.preferPairs.length - preferHits);
 
   // ---- Locks (INV-9, story 1.9): placed first, never removed. A lock may break an adult rule (the manager overrode
@@ -194,10 +193,11 @@ export function solveHeuristic(model: Model, { seed = 1, iterations = 150000 }: 
         // fairness: move a weekend (or closing) assignment from an employee at that metric's maximum to one below it
         const useW = rand() < 0.5;
         const elig = useW ? model.eligibleWeekend : model.eligibleClosing, cnt = useW ? wk : cl, hist = useW ? model.histWeekend : model.histClosing, flag = useW ? isW : isC;
-        // 'spread': FTE-normalized count; 'share': count above the FTE-proportional fair share (both: give from the top).
+        const owed = useW ? model.owedWeekend : model.owedClosing;
+        // 'spread': FTE-normalized count; 'share': worked minus the availability-aware share owed (both: give from the top).
         let shareK = 0;
-        if (model.fairness === 'share') { let F = 0, T = 0; for (const x of elig) { F += model.fte[x]; T += hist[x] + cnt[x]; } shareK = F ? T / F : 0; }
-        const val = model.fairness === 'share' ? (x) => hist[x] + cnt[x] - model.fte[x] * shareK : (x) => model.coef[x] * (hist[x] + cnt[x]);
+        if (model.fairness === 'share') { let F = 0, T = 0; for (const x of elig) { F += model.fte[x]; T += cnt[x]; } shareK = F ? T / F : 0; }
+        const val = model.fairness === 'share' ? (x) => hist[x] + cnt[x] - owed[x] - model.fte[x] * shareK : (x) => model.coef[x] * (hist[x] + cnt[x]);
         const step = model.fairness === 'share' ? () => 1 : (x) => model.coef[x];
         let mx = -Infinity; for (const x of elig) if (val(x) > mx) mx = val(x);
         const top = elig.filter((x) => val(x) === mx && cnt[x] > 0);

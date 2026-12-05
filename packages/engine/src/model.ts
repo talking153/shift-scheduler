@@ -68,6 +68,11 @@ export interface Model {
   shareSum: number;
   eligibleWeekend: number[]; eligibleClosing: number[];
   histWeekend: number[]; histClosing: number[];
+  /** Availability-aware share owed in the prior ledger weeks, and who is in the fairness set (eligible this week or in
+   *  any prior window week). In the set but not eligible this week = a fixed deviation the solver can't change. */
+  owedWeekend: number[]; owedClosing: number[];
+  fairSetWeekend: number[]; fairSetClosing: number[];
+  eligMaskWeekend: number[]; eligMaskClosing: number[];
   preferPairs: [number, number][]; avoidPairs: [number, number][];
   locks: { e: number; d: number }[]; // accepted locks, fixed in every solver (INV-9)
   lockReport: LockReport;
@@ -76,19 +81,35 @@ export interface Model {
 
 export type FairnessMode = 'spread' | 'share';
 
-/** The fairness term over hist + counts among eligible employees, in 1/100 shift (shared by evaluator and solvers). */
-export function fairnessValue(model: Pick<Model, 'fairness' | 'coef' | 'fte' | 'shareSum'>, elig: readonly number[], counts: ArrayLike<number>, hist: readonly number[]): number {
+export type FairMetric = 'W' | 'C';
+export const fairParts = (model: Model, m: FairMetric) => m === 'W'
+  ? { elig: model.eligibleWeekend, set: model.fairSetWeekend, hist: model.histWeekend, owed: model.owedWeekend, mask: model.eligMaskWeekend }
+  : { elig: model.eligibleClosing, set: model.fairSetClosing, hist: model.histClosing, owed: model.owedClosing, mask: model.eligMaskClosing };
+
+/**
+ * The fairness term, in 1/100 shift (shared by the evaluator and both solvers: one definition, AD-5).
+ * 'share' (OKR-3, the project owner 2026-12-05): for everyone in the fairness set, deviation = (worked in the window) - (availability-
+ * aware share owed in the window); this week's owed share is FTE / (eligible FTE) x this week's shifts, for employees
+ * eligible this week only. Value = largest |deviation| + shareSum x total |deviation|.
+ */
+export function fairnessValue(model: Model, m: FairMetric, counts: ArrayLike<number>): number {
+  const { elig, set, hist, owed, mask } = fairParts(model, m);
+  if (model.fairness === 'share') {
+    let F = 0, T = 0;
+    for (const e of elig) { F += model.fte[e]!; T += counts[e]!; }
+    let worst = 0, sum = 0;
+    for (const e of set) {
+      const d = Math.abs(hist[e]! + counts[e]! - owed[e]! - (mask[e] ? (model.fte[e]! * T) / F : 0));
+      sum += d; if (d > worst) worst = d;
+    }
+    return 100 * (worst + model.shareSum * sum);
+  }
   if (!elig.length) return 0;
-  if (model.fairness === 'spread') {
+  {
     let mx = -Infinity, mn = Infinity;
     for (const e of elig) { const v = model.coef[e]! * (hist[e]! + counts[e]!); if (v > mx) mx = v; if (v < mn) mn = v; }
     return mx - mn;
   }
-  let F = 0, T = 0;
-  for (const e of elig) { F += model.fte[e]!; T += hist[e]! + counts[e]!; }
-  let worst = 0, sum = 0;
-  for (const e of elig) { const d = Math.abs(hist[e]! + counts[e]! - (model.fte[e]! * T) / F); sum += d; if (d > worst) worst = d; }
-  return 100 * (worst + model.shareSum * sum);
 }
 
 /** Engine default (story 1.8, OKR-3 option A): deviation from fair share + 0.1 x total deviation, chosen on the tuning
@@ -136,6 +157,10 @@ export function buildModel(inst: Instance, opts: { fairness?: FairnessMode; shar
     restDay: restDay(rules),
     legal, conflicts, windows, weekend, closing, coef, fte: employees.map((e) => e.fte), fairness: opts.fairness ?? FAIRNESS_DEFAULT.fairness, shareSum: opts.shareSum ?? FAIRNESS_DEFAULT.shareSum, eligibleWeekend, eligibleClosing,
     histWeekend: inst.history.map((h) => h.weekend), histClosing: inst.history.map((h) => h.closing),
+    owedWeekend: inst.history.map((h) => h.weekendOwed), owedClosing: inst.history.map((h) => h.closingOwed),
+    fairSetWeekend: employees.filter((e) => eligibleWeekend.includes(e.id) || inst.history[e.id]!.weekendWeeks > 0).map((e) => e.id),
+    fairSetClosing: employees.filter((e) => eligibleClosing.includes(e.id) || inst.history[e.id]!.closingWeeks > 0).map((e) => e.id),
+    eligMaskWeekend: employees.map((e) => (eligibleWeekend.includes(e.id) ? 1 : 0)), eligMaskClosing: employees.map((e) => (eligibleClosing.includes(e.id) ? 1 : 0)),
     preferPairs, avoidPairs, locks: lockReport.accepted.map((l) => ({ e: l.e, d: l.d })), lockReport, weights: opts.fairWeight ? { ...WEIGHTS, fairWeekend: opts.fairWeight, fairClosing: opts.fairWeight } : WEIGHTS,
   };
 }

@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 // Solver worker (ADR-001 race, AD-3). The heuristic draft is computed and posted before the HiGHS WASM is awaited;
 // HiGHS is loaded lazily, inside this worker only (AD-15).
-import { buildModel, runRace, scheduleHash, toInstance, type ExactSolver } from '@shift-scheduler/engine';
+import { buildModel, fairnessReport, runRace, scheduleHash, toInstance, type ExactSolver } from '@shift-scheduler/engine';
 import wasmUrl from 'highs/runtime?url';
 import type { FromWorker, ToWorker } from './protocol';
 
@@ -22,7 +22,8 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
     const inst = toInstance(msg.input);
     const model = buildModel(inst);
     const final = await runRace(inst, model, exact, (event) => post({ type: 'event', id: msg.id, event }), msg.options);
-    post({ type: 'final', id: msg.id, winner: final.winner, reason: final.reason, objective: final.objective, hash: scheduleHash(final.assignments) });
+    const fairness = fairnessReport(inst, model, final.assignments).map((l) => ({ ...l, name: inst.employees[l.e]!.name }));
+    post({ type: 'final', id: msg.id, winner: final.winner, reason: final.reason, objective: final.objective, hash: scheduleHash(final.assignments), fairness });
   } catch (err) {
     post({ type: 'error', id: msg.id, message: err instanceof Error ? err.message : String(err) });
   }
