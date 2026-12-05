@@ -3,6 +3,7 @@ import type { RaceEvent } from '@shift-scheduler/engine';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createSolverClient, type SolveResult } from '../worker/solverClient';
+import { fairnessRelation } from '../fairnessCopy';
 
 // Manager-only route: the one place that creates the solver worker (AD-15). E04 builds the real board; this
 // screen runs the race on the demo café and shows its states (AD-3): draft -> improving... -> improved / kept.
@@ -53,7 +54,8 @@ export default function WeekBoard() {
   );
 }
 
-/** OKR-3: whose fair share was reduced by their availability (the full per-person view comes with the E04 board). */
+/** OKR-3: whose fair share was reduced by their availability (the full per-person view comes with the E04 board).
+ *  Primary text in whole shifts; the exact (fractional) share and the availability reason go in the details. */
 function FairnessNotes({ lines }: { lines: SolveResult['fairness'] }) {
   const { t } = useTranslation();
   const reduced = lines.filter((l) => l.code === 'FAIR_SHARE_REDUCED_BY_AVAILABILITY');
@@ -62,11 +64,22 @@ function FairnessNotes({ lines }: { lines: SolveResult['fairness'] }) {
       <h2 id="fairness-title" className="font-display text-lg font-semibold">{t('board.fairness.title', { weeks: lines[0]!.weeks })}</h2>
       {reduced.length === 0 ? <p className="text-muted">{t('board.fairness.none')}</p> : (
         <ul className="mt-2 list-disc ps-5">
-          {reduced.map((l) => (
-            <li key={`${l.e}-${l.metric}`} data-testid="fairness-reduced">
-              {t(`board.fairness.${l.code}`, { name: l.name, worked: l.worked, share: l.share.toFixed(1), availableWeeks: l.availableWeeks, weeks: l.weeks, metric: t(`board.fairness.metric.${l.metric}`) })}
-            </li>
-          ))}
+          {reduced.map((l) => {
+            const metric = t(`board.fairness.metric.${l.metric}`);
+            const rel = fairnessRelation(l.deviation);
+            return (
+              <li key={`${l.e}-${l.metric}`} data-testid="fairness-reduced">
+                {t('board.fairness.line', { name: l.name, count: l.worked, metric })}
+                {' — '}
+                {rel.kind === 'about' ? t('board.fairness.about') : t(`board.fairness.${rel.kind}`, { count: rel.count })}
+                <details className="text-muted text-sm">
+                  <summary className="cursor-pointer">{t('board.fairness.details')}</summary>
+                  <p>{t('board.fairness.exact', { share: l.share.toFixed(1), metric, weeks: l.weeks })}</p>
+                  <p>{t(`board.fairness.${l.code}`, { metric, availableWeeks: l.availableWeeks, weeks: l.weeks })}</p>
+                </details>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

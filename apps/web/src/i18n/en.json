@@ -27,8 +27,17 @@
         "weekend": "weekend",
         "closing": "closing"
       },
-      "FAIR_SHARE": "{{name}}: {{worked}} {{metric}} shifts, fair share {{share}}",
-      "FAIR_SHARE_REDUCED_BY_AVAILABILITY": "{{name}}: {{worked}} {{metric}} shifts, fair share {{share}}, reduced because they were available for {{metric}} shifts in {{availableWeeks}} of {{weeks}} weeks"
+      "line_one": "{{name}}: 1 {{metric}} shift",
+      "line_other": "{{name}}: {{count}} {{metric}} shifts",
+      "about": "about their fair share",
+      "above_one": "1 above their fair share",
+      "above_other": "{{count}} above their fair share",
+      "below_one": "1 below their fair share",
+      "below_other": "{{count}} below their fair share",
+      "details": "Details",
+      "exact": "Exact fair share: {{share}} {{metric}} shifts over {{weeks}} weeks.",
+      "FAIR_SHARE": "Available for {{metric}} shifts in every week.",
+      "FAIR_SHARE_REDUCED_BY_AVAILABILITY": "Share reduced: available for {{metric}} shifts in {{availableWeeks}} of {{weeks}} weeks."
     }
   },
   "employee": {

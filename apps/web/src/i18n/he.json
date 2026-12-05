@@ -27,8 +27,20 @@
         "weekend": "סופ״ש",
         "closing": "סגירה"
       },
-      "FAIR_SHARE": "{{name}}: {{worked}} משמרות {{metric}}, החלק ההוגן {{share}}",
-      "FAIR_SHARE_REDUCED_BY_AVAILABILITY": "{{name}}: {{worked}} משמרות {{metric}}, החלק ההוגן {{share}}, מופחת בגלל זמינות למשמרות {{metric}} ב-{{availableWeeks}} מתוך {{weeks}} שבועות"
+      "line_one": "{{name}}: משמרת {{metric}} אחת",
+      "line_two": "{{name}}: {{count}} משמרות {{metric}}",
+      "line_other": "{{name}}: {{count}} משמרות {{metric}}",
+      "about": "בערך החלק ההוגן",
+      "above_one": "משמרת אחת מעל החלק ההוגן",
+      "above_two": "{{count}} משמרות מעל החלק ההוגן",
+      "above_other": "{{count}} משמרות מעל החלק ההוגן",
+      "below_one": "משמרת אחת מתחת לחלק ההוגן",
+      "below_two": "{{count}} משמרות מתחת לחלק ההוגן",
+      "below_other": "{{count}} משמרות מתחת לחלק ההוגן",
+      "details": "פרטים",
+      "exact": "החלק ההוגן המדויק: {{share}} משמרות {{metric}} ב-{{weeks}} שבועות.",
+      "FAIR_SHARE": "זמינות למשמרות {{metric}} בכל השבועות.",
+      "FAIR_SHARE_REDUCED_BY_AVAILABILITY": "החלק מופחת: זמינות למשמרות {{metric}} ב-{{availableWeeks}} מתוך {{weeks}} שבועות."
     }
   },
   "employee": {
