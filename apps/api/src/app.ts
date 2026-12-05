@@ -1,13 +1,23 @@
-// Express app factory (AD-13). Routes are added per epic; the scaffold exposes only a health check.
+// Express app factory (AD-13). Routes: health, and the E02 setup routes under /api/v1.
+import { randomBytes } from 'node:crypto';
 import express from 'express';
 import { ruleSetIlV1 } from '@shift-scheduler/shared';
+import { errorHandler } from './errors.ts';
+import { memoryRepo, type Repo } from './repo.ts';
+import { setupRouter } from './setupRoutes.ts';
 
-export function createApp() {
+export interface AppOptions { repo?: Repo; secret?: string; secureCookie?: boolean }
+
+export function createApp(opts: AppOptions = {}) {
+  const repo = opts.repo ?? memoryRepo();
+  const secret = opts.secret ?? process.env.SESSION_SECRET ?? randomBytes(32).toString('hex'); // dev: sessions end with the process
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '256kb' }));
   app.get('/api/v1/health', (_req, res) => {
     res.json({ ok: true, ruleSet: ruleSetIlV1.id });
   });
+  app.use('/api/v1', setupRouter(repo, secret, opts.secureCookie ?? process.env.NODE_ENV === 'production'));
+  app.use(errorHandler);
   return app;
 }

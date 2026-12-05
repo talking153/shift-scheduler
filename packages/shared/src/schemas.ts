@@ -91,6 +91,7 @@ export const ShiftTemplate = z.object({
   requiresLead: z.boolean(),
   staffing: z.record(Id, z.number().int().min(0).max(20)), // role -> people, excluding the lead
   closing: z.boolean(), // counts toward OKR-3 closing balance
+  breakMin: z.number().int().min(0).max(240).optional(), // display-only (E02): the solver does not schedule breaks
 }).strict().superRefine((t, ctx) => {
   if (t.end <= t.start) ctx.addIssue({ code: 'custom', path: ['end'], message: 'end must be after start' });
   if (t.end - t.start > DAY_MIN) ctx.addIssue({ code: 'custom', path: ['end'], message: 'a shift is at most 24 h' });

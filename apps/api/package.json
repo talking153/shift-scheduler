@@ -8,6 +8,15 @@
     "start": "node --experimental-strip-types src/server.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
-  "dependencies": { "@shift-scheduler/shared": "0.0.0", "express": "5.3.0" },
-  "devDependencies": { "supertest": "7.3.2", "@types/express": "5.0.6", "@types/supertest": "7.2.1", "@types/node": "26.6.11" }
+  "dependencies": {
+    "@shift-scheduler/shared": "0.0.0",
+    "express": "5.3.0",
+    "mongodb": "7.10.0"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.11",
+    "@types/supertest": "7.2.1",
+    "supertest": "7.3.2"
+  }
 }
