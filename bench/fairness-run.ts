@@ -7,9 +7,29 @@
 import type { WeekInput } from '@shift-scheduler/shared';
 import { solveExact } from '../packages/engine/src/highs-entry';
 import { buildModel, runRace, toInstance, validate, type RaceOptions } from '../packages/engine/src/index';
+import { FAIRNESS_DEFAULT, type FairnessMode } from '../packages/engine/src/model';
+
+/** Engine fairness term for the benchmark (env FAIRNESS overrides, for comparisons on the tuning set). */
+export const FAIRNESS = (process.env.FAIRNESS ?? FAIRNESS_DEFAULT.fairness) as FairnessMode;
+export const SHARE_SUM = Number(process.env.SHARE_SUM ?? (FAIRNESS === 'share' ? FAIRNESS_DEFAULT.shareSum : 0));
 import { sequenceWeeks } from './fairness-sequences';
 
-export async function runSequence(seed: number, { raceOpts = () => ({}), ledger = true }: { raceOpts?: (week: number) => RaceOptions; ledger?: boolean } = {}) {
+/** Old OKR-3 metric (PRD v1): max - min of FTE-normalized counts among eligible employees. Kept for transparency. */
+export function spreadMetric(cnt: number[], elig: Set<number>, fte: number[]) {
+  const v = [...elig].map((i) => cnt[i]! / fte[i]!);
+  return v.length ? +(Math.max(...v) - Math.min(...v)).toFixed(3) : 0;
+}
+/**
+ * OKR-3 metric (option A, the project owner 2026-12-05): the largest deviation, in whole shifts, of any eligible employee's count from
+ * their FTE-proportional fair share. Fair share_i = (FTE_i / sum of eligible FTE) x (shifts worked by eligible employees).
+ */
+export function shareDevMetric(cnt: number[], elig: Set<number>, fte: number[]) {
+  const E = [...elig];
+  const total = E.reduce((t, i) => t + cnt[i]!, 0), F = E.reduce((t, i) => t + fte[i]!, 0);
+  return E.length ? +Math.max(...E.map((i) => Math.abs(cnt[i]! - (total * fte[i]!) / F))).toFixed(3) : 0;
+}
+
+export async function runSequence(seed: number, { raceOpts = () => ({}), ledger = true, fairness = FAIRNESS }: { raceOpts?: (week: number) => RaceOptions; ledger?: boolean; fairness?: FairnessMode } = {}) {
   const weeks = sequenceWeeks(seed);
   const history: WeekInput['history'] = [];
   const emp = weeks[0]!.employees;
@@ -20,7 +40,7 @@ export async function runSequence(seed: number, { raceOpts = () => ({}), ledger 
   for (const w of weeks) {
     const input: WeekInput = { ...w, history: ledger ? [...history] : [] }; // ledger=false: baseline without the fairness ledger
     const inst = toInstance(input);
-    const model = buildModel(inst);
+    const model = buildModel(inst, { fairness, shareSum: SHARE_SUM });
     const final = await runRace(inst, model, solveExact, () => {}, raceOpts(weeks.indexOf(w)));
     // Engine indices follow the employee list (all active here); keep the mapping explicit anyway.
     const idx = inst.employees.map((e) => emp.findIndex((x) => x.id === e.key));
@@ -38,12 +58,10 @@ export async function runSequence(seed: number, { raceOpts = () => ({}), ledger 
     emp.forEach((x, i) => { wk[i] += cw[i]; cl[i] += cc[i]; history.push({ employeeId: x.id, weekStart: w.week.weekStart, weekend: cw[i], closing: cc[i] }); });
     perWeek.push({ week: w.week.weekStart, winner: final.winner, objective: final.objective });
   }
-  const spread = (cnt: number[], elig: Set<number>) => {
-    const v = [...elig].map((i) => cnt[i]! / emp[i]!.fte);
-    return v.length ? +(Math.max(...v) - Math.min(...v)).toFixed(3) : 0;
-  };
+  const fte = emp.map((x) => x.fte);
   return {
-    seed, weekendSpread: spread(wk, eligW), closingSpread: spread(cl, eligC),
+    seed, weekendSpread: spreadMetric(wk, eligW, fte), closingSpread: spreadMetric(cl, eligC, fte),
+    weekendShareDev: shareDevMetric(wk, eligW, fte), closingShareDev: shareDevMetric(cl, eligC, fte),
     preferHonored: +(preferHit / Math.max(1, prefer)).toFixed(3), avoidRespected: +(avoidHit / Math.max(1, avoid)).toFixed(3),
     eligibleWeekend: eligW.size, eligibleClosing: eligC.size, violations, unfilled, perWeek,
     counts: emp.map((x, i) => ({ id: x.id, fte: x.fte, weekend: wk[i], closing: cl[i], eligW: eligW.has(i), eligC: eligC.has(i) })),

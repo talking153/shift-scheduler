@@ -7,7 +7,7 @@
 // @ts-nocheck (line 1): type checking is off inside this file only: the hot loop indexes typed arrays thousands of times per iteration and
 // strict index checks would mean ~150 non-null assertions. The exported signature below is still typed for callers,
 // and correctness is pinned by the parity test (bit-exact vs the spike) and the property tests (zero violations).
-import type { Model } from '../model';
+import { fairnessValue, type Model } from '../model';
 import type { Assignment } from '../validate';
 import { mulberry32, randInt } from '../rng';
 
@@ -79,11 +79,7 @@ export function solveHeuristic(model: Model, { seed = 1, iterations = 150000 }: 
     if (avoid.has(e * K + s)) avoidHits--;
     if (prefer.has(e * K + s)) preferHits--;
   };
-  const spread = (elig, cnt, hist) => {
-    let mx = -Infinity, mn = Infinity;
-    for (const e of elig) { const v = model.coef[e] * (hist[e] + cnt[e]); if (v > mx) mx = v; if (v < mn) mn = v; }
-    return elig.length ? mx - mn : 0;
-  };
+  const spread = (elig, cnt, hist) => fairnessValue(model, elig, cnt, hist);
   const cost = () => unfilledCost + W.fairWeekend * spread(model.eligibleWeekend, wk, model.histWeekend)
     + W.fairClosing * spread(model.eligibleClosing, cl, model.histClosing)
     + W.avoid * avoidHits + W.preferMissed * (model.preferPairs.length - preferHits);
@@ -198,14 +194,18 @@ export function solveHeuristic(model: Model, { seed = 1, iterations = 150000 }: 
         // fairness: move a weekend (or closing) assignment from an employee at that metric's maximum to one below it
         const useW = rand() < 0.5;
         const elig = useW ? model.eligibleWeekend : model.eligibleClosing, cnt = useW ? wk : cl, hist = useW ? model.histWeekend : model.histClosing, flag = useW ? isW : isC;
-        const val = (x) => model.coef[x] * (hist[x] + cnt[x]);
+        // 'spread': FTE-normalized count; 'share': count above the FTE-proportional fair share (both: give from the top).
+        let shareK = 0;
+        if (model.fairness === 'share') { let F = 0, T = 0; for (const x of elig) { F += model.fte[x]; T += hist[x] + cnt[x]; } shareK = F ? T / F : 0; }
+        const val = model.fairness === 'share' ? (x) => hist[x] + cnt[x] - model.fte[x] * shareK : (x) => model.coef[x] * (hist[x] + cnt[x]);
+        const step = model.fairness === 'share' ? () => 1 : (x) => model.coef[x];
         let mx = -Infinity; for (const x of elig) if (val(x) > mx) mx = val(x);
         const top = elig.filter((x) => val(x) === mx && cnt[x] > 0);
         if (top.length) {
           const e1 = top[randInt(rand, top.length)];
           const mine = empList[e1].filter((s) => flag[s]);
           const d1 = empShift[e1][mine[randInt(rand, mine.length)]];
-          const cands = legalByDemand[d1].filter((x) => x !== e1 && val(x) + model.coef[x] <= mx);
+          const cands = legalByDemand[d1].filter((x) => x !== e1 && val(x) + step(x) <= mx);
           if (cands.length) moved = place(cands[randInt(rand, cands.length)], d1, e1, flag);
         }
       } else if (k < 0.75) {

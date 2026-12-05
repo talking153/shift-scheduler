@@ -19,7 +19,8 @@
     "dev:api": "npm run dev -w @shift-scheduler/api",
     "bench:gate": "vitest run --config bench/vitest.config.ts bench/quality.gate.ts",
     "bench:fairness": "vitest run -c bench/vitest.config.ts bench/fairness.gate.ts",
-    "bench:fairness-oracle": "vitest run -c bench/vitest.config.ts bench/fairness-oracle.gate.ts"
+    "bench:fairness-oracle": "vitest run -c bench/vitest.config.ts bench/fairness-oracle.gate.ts",
+    "bench:reference": "vitest run -c bench/vitest.config.ts bench/reference.gate.ts"
   },
   "devDependencies": {
     "typescript": "7.0.2",

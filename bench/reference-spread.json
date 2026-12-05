@@ -1,0 +1,15 @@
+{
+  "generatedFrom": "spikes/solver/results/hybrid-results.json bestBound (ADR-001 benchmark, re-run 2026-12-04 after the Friday short-shift change): the best bound any exact run reported per held-out week",
+  "bestBound": {
+    "standard-s500": 309600,
+    "standard-s501": 211800,
+    "standard-s502": 13660,
+    "standard-s503": 409460,
+    "standard-s504": 114080,
+    "standard-s505": 361800,
+    "standard-s506": 708300,
+    "standard-s507": 108600,
+    "tight-s500": 1014800,
+    "tight-s501": 414200
+  }
+}

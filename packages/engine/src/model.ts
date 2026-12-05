@@ -60,7 +60,12 @@ export interface Model {
   legal: [number, number][]; // [employee, demand]
   conflicts: [number, number][]; // shift pairs
   windows: { start: number; shifts: number[] }[]; // candidate weekly-rest windows
-  weekend: number[]; closing: number[]; coef: number[];
+  weekend: number[]; closing: number[]; coef: number[]; fte: number[];
+  /** Fairness term: 'spread' = max - min of FTE-normalized counts (ADR-001 spike); 'share' = largest deviation from the
+   *  FTE-proportional fair share over the ledger window (OKR-3 option A). Both in 1/100 shift, so the weights carry over. */
+  fairness: FairnessMode;
+  /** 'share' only: weight of the total deviation next to the largest one (gives every employee a gradient; the max alone plateaus). */
+  shareSum: number;
   eligibleWeekend: number[]; eligibleClosing: number[];
   histWeekend: number[]; histClosing: number[];
   preferPairs: [number, number][]; avoidPairs: [number, number][];
@@ -69,7 +74,28 @@ export interface Model {
   weights: Weights;
 }
 
-export function buildModel(inst: Instance): Model {
+export type FairnessMode = 'spread' | 'share';
+
+/** The fairness term over hist + counts among eligible employees, in 1/100 shift (shared by evaluator and solvers). */
+export function fairnessValue(model: Pick<Model, 'fairness' | 'coef' | 'fte' | 'shareSum'>, elig: readonly number[], counts: ArrayLike<number>, hist: readonly number[]): number {
+  if (!elig.length) return 0;
+  if (model.fairness === 'spread') {
+    let mx = -Infinity, mn = Infinity;
+    for (const e of elig) { const v = model.coef[e]! * (hist[e]! + counts[e]!); if (v > mx) mx = v; if (v < mn) mn = v; }
+    return mx - mn;
+  }
+  let F = 0, T = 0;
+  for (const e of elig) { F += model.fte[e]!; T += hist[e]! + counts[e]!; }
+  let worst = 0, sum = 0;
+  for (const e of elig) { const d = Math.abs(hist[e]! + counts[e]! - (model.fte[e]! * T) / F); sum += d; if (d > worst) worst = d; }
+  return 100 * (worst + model.shareSum * sum);
+}
+
+/** Engine default (story 1.8, OKR-3 option A): deviation from fair share + 0.1 x total deviation, chosen on the tuning
+ *  sequences only. 'spread' remains for parity with the ADR-001 spike. */
+export const FAIRNESS_DEFAULT = { fairness: 'share' as FairnessMode, shareSum: 0.1 };
+
+export function buildModel(inst: Instance, opts: { fairness?: FairnessMode; shareSum?: number } = {}): Model {
   const { shifts, demands, employees, rules } = inst;
   const lockReport = checkLocks(inst);
   const legal: [number, number][] = [];
@@ -108,7 +134,7 @@ export function buildModel(inst: Instance): Model {
     dayMaxMin: employees.map((e) => (e.age < 18 ? rules.minorMaxDayMin : rules.adultMaxDayMin)),
     eveMaxMin: employees.map((e) => (e.age < 18 ? rules.minorDayBeforeRestMaxMin : rules.adultEveOfRestMaxMin)),
     restDay: restDay(rules),
-    legal, conflicts, windows, weekend, closing, coef, eligibleWeekend, eligibleClosing,
+    legal, conflicts, windows, weekend, closing, coef, fte: employees.map((e) => e.fte), fairness: opts.fairness ?? FAIRNESS_DEFAULT.fairness, shareSum: opts.shareSum ?? FAIRNESS_DEFAULT.shareSum, eligibleWeekend, eligibleClosing,
     histWeekend: inst.history.map((h) => h.weekend), histClosing: inst.history.map((h) => h.closing),
     preferPairs, avoidPairs, locks: lockReport.accepted.map((l) => ({ e: l.e, d: l.d })), lockReport, weights: WEIGHTS,
   };

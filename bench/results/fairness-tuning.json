@@ -1,13 +1,15 @@
 {
-  "date": "2026-12-04T22:18:43.758Z",
+  "date": "2026-12-04T23:59:31.672Z",
   "set": "tuning",
   "passable": 2,
   "rows": [
     {
       "seed": 801,
-      "weekendSpread": 3.333,
+      "weekendSpread": 2.333,
       "closingSpread": 1,
-      "preferHonored": 0.685,
+      "weekendShareDev": 1.4,
+      "closingShareDev": 0.548,
+      "preferHonored": 0.68,
       "avoidRespected": 0.994,
       "eligibleWeekend": 25,
       "eligibleClosing": 21,
@@ -17,22 +19,22 @@
         {
           "week": "2027-05-30",
           "winner": "highs",
-          "objective": 208800
+          "objective": 227589.95433789954
         },
         {
           "week": "2027-06-06",
           "winner": "highs",
-          "objective": 9700
+          "objective": 52247.27697961911
         },
         {
           "week": "2027-06-13",
-          "winner": "deep",
-          "objective": 211800
+          "winner": "highs",
+          "objective": 275241.54189232236
         },
         {
           "week": "2027-06-20",
-          "winner": "highs",
-          "objective": 162590
+          "winner": "heuristic",
+          "objective": 226021.66874221666
         }
       ],
       "counts": [
@@ -40,7 +42,7 @@
           "id": "e0",
           "fte": 1,
           "weekend": 4,
-          "closing": 5,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
@@ -63,16 +65,16 @@
         {
           "id": "e3",
           "fte": 1,
-          "weekend": 4,
-          "closing": 5,
+          "weekend": 5,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e4",
           "fte": 1,
-          "weekend": 5,
-          "closing": 4,
+          "weekend": 4,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
@@ -96,20 +98,12 @@
           "id": "e7",
           "fte": 1,
           "weekend": 4,
-          "closing": 4,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e8",
-          "fte": 0.75,
-          "weekend": 3,
-          "closing": 3,
-          "eligW": true,
-          "eligC": true
-        },
-        {
-          "id": "e9",
           "fte": 0.75,
           "weekend": 4,
           "closing": 3,
@@ -117,9 +111,17 @@
           "eligC": true
         },
         {
-          "id": "e10",
+          "id": "e9",
           "fte": 0.75,
           "weekend": 3,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e10",
+          "fte": 0.75,
+          "weekend": 4,
           "closing": 3,
           "eligW": true,
           "eligC": true
@@ -135,7 +137,7 @@
         {
           "id": "e12",
           "fte": 0.5,
-          "weekend": 1,
+          "weekend": 2,
           "closing": 2,
           "eligW": true,
           "eligC": true
@@ -151,7 +153,7 @@
         {
           "id": "e14",
           "fte": 1,
-          "weekend": 5,
+          "weekend": 4,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -183,7 +185,7 @@
         {
           "id": "e18",
           "fte": 0.75,
-          "weekend": 4,
+          "weekend": 3,
           "closing": 3,
           "eligW": true,
           "eligC": true
@@ -281,8 +283,10 @@
     {
       "seed": 802,
       "weekendSpread": 3.667,
-      "closingSpread": 2,
-      "preferHonored": 0.659,
+      "closingSpread": 2.667,
+      "weekendShareDev": 1.79,
+      "closingShareDev": 1.348,
+      "preferHonored": 0.598,
       "avoidRespected": 0.976,
       "eligibleWeekend": 25,
       "eligibleClosing": 21,
@@ -292,22 +296,22 @@
         {
           "week": "2027-07-04",
           "winner": "highs",
-          "objective": 508200
+          "objective": 535854.0110226576
         },
         {
           "week": "2027-07-11",
           "winner": "highs",
-          "objective": 614700
+          "objective": 657707.4534161491
         },
         {
           "week": "2027-07-18",
           "winner": "highs",
-          "objective": 229500
+          "objective": 288290.8831908832
         },
         {
           "week": "2027-07-25",
           "winner": "highs",
-          "objective": 120780
+          "objective": 190071.81964573267
         }
       ],
       "counts": [
@@ -322,15 +326,15 @@
         {
           "id": "e1",
           "fte": 1,
-          "weekend": 3,
-          "closing": 6,
+          "weekend": 4,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e2",
           "fte": 0.75,
-          "weekend": 3,
+          "weekend": 5,
           "closing": 4,
           "eligW": true,
           "eligC": true
@@ -338,7 +342,7 @@
         {
           "id": "e3",
           "fte": 1,
-          "weekend": 5,
+          "weekend": 6,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -346,8 +350,8 @@
         {
           "id": "e4",
           "fte": 0.75,
-          "weekend": 5,
-          "closing": 4,
+          "weekend": 4,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
@@ -370,7 +374,7 @@
         {
           "id": "e7",
           "fte": 0.5,
-          "weekend": 3,
+          "weekend": 2,
           "closing": 2,
           "eligW": true,
           "eligC": true
@@ -379,31 +383,31 @@
           "id": "e8",
           "fte": 0.75,
           "weekend": 0,
-          "closing": 4,
+          "closing": 3,
           "eligW": false,
           "eligC": true
         },
         {
           "id": "e9",
           "fte": 0.75,
-          "weekend": 3,
-          "closing": 4,
+          "weekend": 4,
+          "closing": 3,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e10",
           "fte": 0.75,
-          "weekend": 5,
-          "closing": 4,
+          "weekend": 4,
+          "closing": 3,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e11",
           "fte": 1,
-          "weekend": 3,
-          "closing": 4,
+          "weekend": 4,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
@@ -411,23 +415,23 @@
           "id": "e12",
           "fte": 1,
           "weekend": 5,
-          "closing": 6,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e13",
           "fte": 1,
-          "weekend": 3,
-          "closing": 4,
+          "weekend": 4,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e14",
           "fte": 0.75,
-          "weekend": 5,
-          "closing": 4,
+          "weekend": 4,
+          "closing": 3,
           "eligW": true,
           "eligC": true
         },
@@ -443,14 +447,14 @@
           "id": "e16",
           "fte": 1,
           "weekend": 4,
-          "closing": 4,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e17",
           "fte": 0.75,
-          "weekend": 5,
+          "weekend": 4,
           "closing": 3,
           "eligW": true,
           "eligC": true
@@ -459,14 +463,14 @@
           "id": "e18",
           "fte": 1,
           "weekend": 6,
-          "closing": 4,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e19",
           "fte": 1,
-          "weekend": 6,
+          "weekend": 5,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -474,15 +478,15 @@
         {
           "id": "e20",
           "fte": 1,
-          "weekend": 6,
-          "closing": 4,
+          "weekend": 5,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e21",
           "fte": 1,
-          "weekend": 3,
+          "weekend": 4,
           "closing": 0,
           "eligW": true,
           "eligC": false
@@ -506,7 +510,7 @@
         {
           "id": "e24",
           "fte": 0.5,
-          "weekend": 3,
+          "weekend": 2,
           "closing": 0,
           "eligW": true,
           "eligC": false
@@ -514,7 +518,7 @@
         {
           "id": "e25",
           "fte": 0.75,
-          "weekend": 3,
+          "weekend": 4,
           "closing": 0,
           "eligW": true,
           "eligC": false
@@ -522,7 +526,7 @@
         {
           "id": "e26",
           "fte": 0.5,
-          "weekend": 3,
+          "weekend": 2,
           "closing": 0,
           "eligW": true,
           "eligC": false
@@ -557,8 +561,10 @@
       "seed": 803,
       "weekendSpread": 3,
       "closingSpread": 2.333,
-      "preferHonored": 0.738,
-      "avoidRespected": 0.994,
+      "weekendShareDev": 1.404,
+      "closingShareDev": 1.556,
+      "preferHonored": 0.707,
+      "avoidRespected": 0.989,
       "eligibleWeekend": 25,
       "eligibleClosing": 21,
       "violations": 0,
@@ -567,29 +573,29 @@
         {
           "week": "2027-08-08",
           "winner": "highs",
-          "objective": 110600
+          "objective": 137544.11764705883
         },
         {
           "week": "2027-08-15",
           "winner": "highs",
-          "objective": 110200
+          "objective": 158622.47191011236
         },
         {
           "week": "2027-08-22",
           "winner": "highs",
-          "objective": 262800
+          "objective": 310581.6666666667
         },
         {
           "week": "2027-08-29",
-          "winner": "heuristic",
-          "objective": 115490
+          "winner": "highs",
+          "objective": 185111.76470588232
         }
       ],
       "counts": [
         {
           "id": "e0",
           "fte": 1,
-          "weekend": 5,
+          "weekend": 4,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -606,14 +612,14 @@
           "id": "e2",
           "fte": 0.75,
           "weekend": 4,
-          "closing": 4,
+          "closing": 3,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e3",
           "fte": 1,
-          "weekend": 6,
+          "weekend": 5,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -621,7 +627,7 @@
         {
           "id": "e4",
           "fte": 1,
-          "weekend": 3,
+          "weekend": 4,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -630,7 +636,7 @@
           "id": "e5",
           "fte": 0.75,
           "weekend": 4,
-          "closing": 3,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
@@ -645,8 +651,8 @@
         {
           "id": "e7",
           "fte": 1,
-          "weekend": 6,
-          "closing": 5,
+          "weekend": 5,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
@@ -654,7 +660,7 @@
           "id": "e8",
           "fte": 1,
           "weekend": 5,
-          "closing": 4,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
@@ -669,7 +675,7 @@
         {
           "id": "e10",
           "fte": 0.5,
-          "weekend": 2,
+          "weekend": 3,
           "closing": 2,
           "eligW": true,
           "eligC": true
@@ -678,7 +684,7 @@
           "id": "e11",
           "fte": 0.75,
           "weekend": 4,
-          "closing": 4,
+          "closing": 3,
           "eligW": true,
           "eligC": true
         },
@@ -702,14 +708,14 @@
           "id": "e14",
           "fte": 0.75,
           "weekend": 4,
-          "closing": 4,
+          "closing": 3,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e15",
           "fte": 0.75,
-          "weekend": 3,
+          "weekend": 4,
           "closing": 3,
           "eligW": true,
           "eligC": true
@@ -717,7 +723,7 @@
         {
           "id": "e16",
           "fte": 0.5,
-          "weekend": 3,
+          "weekend": 2,
           "closing": 2,
           "eligW": true,
           "eligC": true
@@ -733,15 +739,15 @@
         {
           "id": "e18",
           "fte": 1,
-          "weekend": 3,
-          "closing": 4,
+          "weekend": 5,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e19",
           "fte": 1,
-          "weekend": 4,
+          "weekend": 3,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -830,10 +836,12 @@
     },
     {
       "seed": 804,
-      "weekendSpread": 4,
+      "weekendSpread": 3,
       "closingSpread": 2,
-      "preferHonored": 0.629,
-      "avoidRespected": 0.962,
+      "weekendShareDev": 1.627,
+      "closingShareDev": 0.941,
+      "preferHonored": 0.553,
+      "avoidRespected": 0.951,
       "eligibleWeekend": 25,
       "eligibleClosing": 21,
       "violations": 0,
@@ -841,23 +849,23 @@
       "perWeek": [
         {
           "week": "2027-09-12",
-          "winner": "highs",
-          "objective": 110700
+          "winner": "heuristic",
+          "objective": 135709.90320178703
         },
         {
           "week": "2027-09-19",
           "winner": "highs",
-          "objective": 414200
+          "objective": 458702.9411764706
         },
         {
           "week": "2027-09-26",
           "winner": "highs",
-          "objective": 219200
+          "objective": 275120.4334365325
         },
         {
           "week": "2027-10-03",
-          "winner": "heuristic",
-          "objective": 222230
+          "winner": "highs",
+          "objective": 274338.495904691
         }
       ],
       "counts": [
@@ -872,7 +880,7 @@
         {
           "id": "e1",
           "fte": 0.75,
-          "weekend": 3,
+          "weekend": 4,
           "closing": 4,
           "eligW": true,
           "eligC": true
@@ -888,8 +896,8 @@
         {
           "id": "e3",
           "fte": 1,
-          "weekend": 6,
-          "closing": 6,
+          "weekend": 5,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
@@ -905,7 +913,7 @@
           "id": "e5",
           "fte": 0.75,
           "weekend": 4,
-          "closing": 3,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
@@ -920,7 +928,7 @@
         {
           "id": "e7",
           "fte": 1,
-          "weekend": 2,
+          "weekend": 4,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -928,7 +936,7 @@
         {
           "id": "e8",
           "fte": 1,
-          "weekend": 2,
+          "weekend": 3,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -936,7 +944,7 @@
         {
           "id": "e9",
           "fte": 1,
-          "weekend": 5,
+          "weekend": 4,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -969,7 +977,7 @@
           "id": "e13",
           "fte": 1,
           "weekend": 3,
-          "closing": 4,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
@@ -984,8 +992,8 @@
         {
           "id": "e15",
           "fte": 1,
-          "weekend": 6,
-          "closing": 6,
+          "weekend": 5,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
@@ -1008,15 +1016,15 @@
         {
           "id": "e18",
           "fte": 1,
-          "weekend": 6,
-          "closing": 4,
+          "weekend": 5,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e19",
           "fte": 0.5,
-          "weekend": 3,
+          "weekend": 2,
           "closing": 2,
           "eligW": true,
           "eligC": true
@@ -1024,8 +1032,8 @@
         {
           "id": "e20",
           "fte": 0.75,
-          "weekend": 3,
-          "closing": 3,
+          "weekend": 4,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
@@ -1072,7 +1080,7 @@
         {
           "id": "e26",
           "fte": 1,
-          "weekend": 4,
+          "weekend": 3,
           "closing": 0,
           "eligW": true,
           "eligC": false
@@ -1080,7 +1088,7 @@
         {
           "id": "e27",
           "fte": 0.75,
-          "weekend": 3,
+          "weekend": 4,
           "closing": 0,
           "eligW": true,
           "eligC": false
@@ -1107,8 +1115,10 @@
       "seed": 805,
       "weekendSpread": 1.333,
       "closingSpread": 1.333,
-      "preferHonored": 0.68,
-      "avoidRespected": 0.971,
+      "weekendShareDev": 0.723,
+      "closingShareDev": 0.732,
+      "preferHonored": 0.645,
+      "avoidRespected": 0.965,
       "eligibleWeekend": 25,
       "eligibleClosing": 21,
       "violations": 0,
@@ -1117,37 +1127,37 @@
         {
           "week": "2027-10-17",
           "winner": "highs",
-          "objective": 210500
+          "objective": 231184.85915492958
         },
         {
           "week": "2027-10-24",
           "winner": "highs",
-          "objective": 15670
+          "objective": 59596.26950894557
         },
         {
           "week": "2027-10-31",
-          "winner": "highs",
-          "objective": 212500
+          "winner": "deep",
+          "objective": 262755.856658941
         },
         {
           "week": "2027-11-07",
           "winner": "highs",
-          "objective": 12520
+          "objective": 67163.58391311727
         }
       ],
       "counts": [
         {
           "id": "e0",
           "fte": 1,
-          "weekend": 4,
-          "closing": 4,
+          "weekend": 5,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e1",
           "fte": 0.75,
-          "weekend": 4,
+          "weekend": 3,
           "closing": 4,
           "eligW": true,
           "eligC": true
@@ -1164,7 +1174,7 @@
           "id": "e3",
           "fte": 0.75,
           "weekend": 4,
-          "closing": 4,
+          "closing": 3,
           "eligW": true,
           "eligC": true
         },
@@ -1195,8 +1205,8 @@
         {
           "id": "e7",
           "fte": 1,
-          "weekend": 5,
-          "closing": 4,
+          "weekend": 4,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
@@ -1212,14 +1222,14 @@
           "id": "e9",
           "fte": 1,
           "weekend": 4,
-          "closing": 5,
+          "closing": 4,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e10",
           "fte": 1,
-          "weekend": 4,
+          "weekend": 5,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -1244,7 +1254,7 @@
           "id": "e13",
           "fte": 0.75,
           "weekend": 4,
-          "closing": 4,
+          "closing": 3,
           "eligW": true,
           "eligC": true
         },
@@ -1260,14 +1270,14 @@
           "id": "e15",
           "fte": 0.75,
           "weekend": 4,
-          "closing": 4,
+          "closing": 3,
           "eligW": true,
           "eligC": true
         },
         {
           "id": "e16",
           "fte": 1,
-          "weekend": 5,
+          "weekend": 4,
           "closing": 5,
           "eligW": true,
           "eligC": true
@@ -1275,7 +1285,7 @@
         {
           "id": "e17",
           "fte": 1,
-          "weekend": 4,
+          "weekend": 5,
           "closing": 4,
           "eligW": true,
           "eligC": true
@@ -1292,7 +1302,7 @@
           "id": "e19",
           "fte": 1,
           "weekend": 5,
-          "closing": 4,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
@@ -1300,7 +1310,7 @@
           "id": "e20",
           "fte": 1,
           "weekend": 5,
-          "closing": 4,
+          "closing": 5,
           "eligW": true,
           "eligC": true
         },
@@ -1315,7 +1325,7 @@
         {
           "id": "e22",
           "fte": 0.75,
-          "weekend": 4,
+          "weekend": 3,
           "closing": 0,
           "eligW": true,
           "eligC": false
@@ -1323,7 +1333,7 @@
         {
           "id": "e23",
           "fte": 1,
-          "weekend": 4,
+          "weekend": 5,
           "closing": 0,
           "eligW": true,
           "eligC": false

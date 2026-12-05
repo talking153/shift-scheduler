@@ -1,10 +1,10 @@
 ---
 title: "Shift Scheduler v1 — Initiative PRD"
 template: prd
-version: 1.4.0
+version: 1.5.0
 status: final
 created: "2026-12-03"
-updated: "2026-12-03"
+updated: "2026-12-05"
 sources:
   - "../../brief-shift-scheduler/brief-shift-scheduler.md"
   - "../../research-shift-scheduling-competitors/research-shift-scheduling-competitors.md"
@@ -47,7 +47,7 @@ The manager of a small Israeli café (5–40 employees, single branch) turns Wha
 |---|---|---|---|---|---|---|---|
 | **OKR-1 — Solve time** | Wall time to build 30 employees × 3 shifts × 7 days, incl. explanations | — | ≤ 10 s | ≤ 5 s | ≤ 1 s | Gate for E01: benchmark script in CI, every PR. Once the project owner approves deploy, a timed call on the deployed free-tier backend is read too, and the bands apply to it from then on | E01 |
 | **OKR-2 — Correctness evidence** (the proof method for INV-1) | Random instances checked by an independent validator with zero hard-constraint violations | — | 1,000 per CI run | 10,000 nightly | 100,000 one-off benchmark (+ named edge-case suite) | Property-based tests: CI per PR, nightly job, one-off benchmark | E01 |
-| **OKR-3 — Fairness spread** | Over 4 simulated weeks: max − min of normalized weekend-shift counts, and separately of closing-shift counts. *Weekend shift* = starts Friday ≥ 14:00 or on Saturday (business setting; this is the default). *Eligible* is per metric: only employees available for at least one weekend (resp. closing) shift in the period count, so Shabbat-observant employees don't skew it. *Normalized count* = shifts ÷ FTE share. *Preferences* = share of "prefer" marks honored and share of "prefer not" marks respected, each reported | — | ≤ 2 | ≤ 1 | ≤ 1, with both preference shares ≥ 80% | Multi-week simulation test; every PR | E01 |
+| **OKR-3 — Fairness (deviation from fair share)** *(redefined 2026-12-05, see note below)* | Over 4 simulated weeks, per metric (weekend shifts, closing shifts): the largest deviation, **in whole shifts**, of any eligible employee's count from their FTE-proportional fair share. *Fair share* = (employee's FTE ÷ total FTE of eligible employees) × shifts worked by eligible employees. *Weekend shift* = starts Friday ≥ 14:00 or on Saturday (business setting; this is the default). *Eligible* is per metric: only employees available for at least one weekend (resp. closing) shift in the period count, so Shabbat-observant employees don't skew it. *Preferences* = share of "prefer" marks honored and share of "prefer not" marks respected, each reported. The v1.4 spread metric (max − min of shifts ÷ FTE) is still reported for transparency | — | ≤ 2 shifts | ≤ 1.5 shifts | Within 0.5 shift of the perfect-foresight oracle on the same sequence | Multi-week simulation on frozen 4-week sequences (tuning and held-out reported separately); every PR | E01 |
 | **OKR-7 — Solution quality** | Optimality gap on the 30×3×7 benchmark: (objective − best bound) / objective | — | ≤ 10% | ≤ 5% | Proven optimal | Benchmark script reports the gap; every PR. If the chosen approach cannot report a bound, the E01 ADR defines how quality is measured instead | E01 |
 
 **Objective 2 — A cold visitor gets it in two minutes** (judge: portfolio reader)
@@ -57,6 +57,8 @@ The manager of a small Israeli café (5–40 employees, single branch) turns Wha
 | **OKR-4 — Time to first schedule** | Landing → built schedule on screen, cold visitor | — | ≤ 2 min | ≤ 60 s | ≤ 30 s | Moderated tests with 5 people + client timing event; before the case study | E06, E04 |
 | **OKR-5 — Value understood** | Testers who can say, unprompted, why one assignment was made and why one shift is unfilled | — | 3 / 5 | 4 / 5 | 5 / 5 | Same moderated tests; before the case study | E04, E01 |
 | **OKR-6 — Employee submission time** | Open link → constraints submitted, on a mid-range phone | — | ≤ 60 s | ≤ 45 s | ≤ 30 s | Moderated tests + client timing event; before the case study | E03 |
+
+*OKR-3 was redefined on 2026-12-05 (the project owner), **after** seeing E01 results, which is recorded here on purpose. The v1.4 metric, max − min of FTE-normalized counts, turned out to be ill-posed: shifts are whole, so one weekend shift moves a 0.5-FTE employee by 2 normalized units, and a joint 4-week solver with perfect knowledge of future availability (the oracle in `bench/fairness-oracle.gate.ts`) still missed ≤ 2 on 3 of 5 tuning sequences, so no scheduler could meet it. Deviation from the FTE-proportional fair share, in whole shifts, is what an employee actually experiences ("I did 2 more weekends than my share"). It is still legitimate because the change fixes the measure, not the bar: the target stays "no one is more than 2 shifts off", the Excellent band is tied to the best any method can reach, and it is evaluated on a NEW held-out set frozen before any tuning for it (the first held-out set had been run once, untuned, and is kept as a reference only).*
 
 *OKR-7 was added after OKR-4–6; ids are stable, not ordered. OKR-4/5/6 are read in moderated tests, not production telemetry, until a real café uses the product.*
 

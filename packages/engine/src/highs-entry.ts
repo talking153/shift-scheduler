@@ -74,8 +74,25 @@ export function buildLp(model: Model) {
     }
     obj.push(`${weight} mx${tag}`, `- ${weight} mn${tag}`);
   };
-  fair('W', model.eligibleWeekend, model.weekend, model.histWeekend, W.fairWeekend);
-  fair('C', model.eligibleClosing, model.closing, model.histClosing, W.fairClosing);
+  // 'share' (OKR-3 option A): z >= 100 |h_i + c_i - fte_i / F x (H + C)| over eligible i, in 1/100 shift.
+  const share = (tag: string, elig: number[], set: number[], hist: number[], weight: number) => {
+    if (!elig.length) return;
+    const F = elig.reduce((t, e) => t + model.fte[e]!, 0), H = elig.reduce((t, e) => t + hist[e]!, 0);
+    const vars = elig.flatMap((e) => set.flatMap((s) => y(e, s).map((v) => ({ e, v }))));
+    for (const i of elig) {
+      const k = model.fte[i]! / F;
+      const lin = vars.map(({ e, v }) => ({ c: 100 * ((e === i ? 1 : 0) - k), v })).filter((t) => Math.abs(t.c) > 1e-12);
+      const fmt = (sign: number) => lin.map(({ c, v }) => `${sign * c >= 0 ? '+' : '-'} ${Math.abs(c).toFixed(9)} ${v}`).join(' ');
+      const rhs = 100 * (hist[i]! - k * H);
+      rows.push(`${tag}sp_${i}: z${tag} ${fmt(-1)} >= ${rhs.toFixed(9)}`, `${tag}sn_${i}: z${tag} ${fmt(1)} >= ${(-rhs).toFixed(9)}`);
+      if (model.shareSum > 0) rows.push(`${tag}tp_${i}: t${tag}_${i} ${fmt(-1)} >= ${rhs.toFixed(9)}`, `${tag}tn_${i}: t${tag}_${i} ${fmt(1)} >= ${(-rhs).toFixed(9)}`);
+    }
+    obj.push(`${weight} z${tag}`);
+    if (model.shareSum > 0) for (const i of elig) obj.push(`${weight * model.shareSum} t${tag}_${i}`);
+  };
+  const fairTerm = model.fairness === 'share' ? share : fair;
+  fairTerm('W', model.eligibleWeekend, model.weekend, model.histWeekend, W.fairWeekend);
+  fairTerm('C', model.eligibleClosing, model.closing, model.histClosing, W.fairClosing);
   for (const [e, s] of model.avoidPairs) for (const v of y(e, s)) obj.push(`${W.avoid} ${v}`);
   for (const [e, s] of model.preferPairs) for (const v of y(e, s)) obj.push(`- ${W.preferMissed} ${v}`);
   const constant = W.preferMissed * model.preferPairs.length;
@@ -95,9 +112,11 @@ export async function solveExact(model: Model, { seed = 1, nodeLimit = 50, timeL
     mod.run();
     const code = mod.getModelStatus();
     const status = (Object.keys(ms).find((k) => ms[k] === code) ?? String(code)).toUpperCase();
-    const sol = mod.getSolution();
+    // With no incumbent yet (e.g. the time limit hit first) getSolution throws; that is "no schedule", not an error.
+    let sol: { colValue?: number[] } = {};
+    try { sol = mod.getSolution(); } catch { if (!/TIME|INTERRUPT|LIMIT/.test(status)) throw new Error(`HiGHS returned no solution (${status})`); }
     const assignments: Assignment[] = [];
-    if (sol.colValue) for (const x of xs) if (sol.colValue[mod.getColByName(x.name)] > 0.5) assignments.push({ e: x.e, s: x.s, role: model.demands[x.d]!.role });
+    if (sol.colValue) for (const x of xs) if (sol.colValue[mod.getColByName(x.name)]! > 0.5) assignments.push({ e: x.e, s: x.s, role: model.demands[x.d]!.role });
     return {
       assignments, status,
       objective: mod.getObjectiveValue() + constant,

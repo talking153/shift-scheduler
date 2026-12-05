@@ -14,7 +14,7 @@ describe('benchmark weeks as stored data', () => {
     for (const w of benchmarkWeeks()) {
       const parsed = WeekInput.safeParse(w.input);
       expect(parsed.success, `${w.id}: ${parsed.success ? '' : parsed.error.issues[0]?.message}`).toBe(true);
-      const ours = buildModel(toInstance(w.input)) as any;
+      const ours = buildModel(toInstance(w.input), { fairness: 'spread' }) as any;
       const theirs = spikeModel(w.spike);
       for (const k of KEYS) expect(ours[k], `${w.id}.${k}`).toEqual(theirs[k]);
     }

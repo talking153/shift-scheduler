@@ -6,7 +6,7 @@ import { buildModel as spikeModel, generateInstance } from '../../../spikes/solv
 // @ts-ignore
 import { solveHighs as spikeHighs } from '../../../spikes/solver/src/solvers/highs.js';
 import { solveExact } from '../src/highs-entry';
-import { buildModel, diffAssignments, evaluate, pickFinal, runRace, toInstance, validate, type RaceEvent } from '../src/index';
+import { buildModel, diffAssignments, evaluate, pickFinal, runRace, solveHeuristic, toInstance, validate, type RaceEvent } from '../src/index';
 import { fromSpike, smallCafe } from './fixtures';
 
 const canon = (a: { e: number; s: number; role: string }[]) => createHash('sha256').update(JSON.stringify(a.map((x) => `${x.e}|${x.s}|${x.role}`).sort())).digest('hex');
@@ -14,7 +14,7 @@ const canon = (a: { e: number; s: number; role: string }[]) => createHash('sha25
 describe('exact solver (HiGHS) port', () => {
   it('returns the spike HiGHS schedule for the same model and node budget', async () => {
     const inst = generateInstance({ seed: 2 });
-    const ours = await solveExact(buildModel(fromSpike(inst)), { nodeLimit: 20, timeLimitSec: 120 });
+    const ours = await solveExact(buildModel(fromSpike(inst), { fairness: 'spread' }), { nodeLimit: 20, timeLimitSec: 120 });
     const theirs = await spikeHighs(spikeModel(inst), { nodeLimit: 20, timeLimitSec: 120 });
     expect(canon(ours.assignments)).toBe(canon(theirs.assignments));
     expect(ours.objective).toBeCloseTo(theirs.objective, 6);
@@ -116,4 +116,27 @@ describe('diffAssignments', () => {
     expect(diffAssignments(a, b)).toEqual([{ shift: 0, role: 'waiter', from: 1, to: 3 }, { shift: 2, role: 'cook', from: null, to: 4 }]);
     expect(diffAssignments(b, b)).toEqual([]);
   });
+});
+
+describe('share fairness term (story 1.8, OKR-3 option A)', () => {
+  // A week with a non-empty ledger, so the rolling 4-week share matters.
+  const hist = Array.from({ length: 30 }, (_, i) => ({ weekend: i % 4, closing: (i * 7) % 3 }));
+  const inst = fromSpike(generateInstance({ seed: 2, history: hist }));
+  const model = buildModel(inst);
+
+  it('is the engine default and uses the ledger', () => {
+    expect(model.fairness).toBe('share');
+    expect(model.histWeekend.some((h) => h > 0)).toBe(true);
+  });
+
+  it('heuristic and HiGHS report the evaluator objective (the LP is tight at its optimum)', async () => {
+    const h = solveHeuristic(model, { seed: 1, iterations: 20000 });
+    expect(h.objective).toBeCloseTo(evaluate(model, h.assignments).objective, 6);
+    const x = await solveExact(model, { nodeLimit: 50, timeLimitSec: 120 });
+    const ev = evaluate(model, x.assignments).objective;
+    expect(x.objective).toBeGreaterThanOrEqual(ev - 1e-3); // helper variables may be loose (above) before the optimum, never below
+    expect(x.bound).toBeLessThanOrEqual(ev + 1e-3);
+    if (x.status === 'OPTIMAL') expect(x.objective).toBeCloseTo(ev, 3);
+    expect(validate(inst, x.assignments)).toEqual([]);
+  }, 180_000);
 });

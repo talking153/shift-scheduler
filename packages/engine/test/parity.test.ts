@@ -30,7 +30,7 @@ const codes = (v: { code: string; e?: unknown }[], inst: any) => v.filter((x) =>
 describe('engine = spike on spike instances', () => {
   it('builds the same constraint model', () => {
     for (const inst of weeks) {
-      const a = buildModel(fromSpike(inst)) as any;
+      const a = buildModel(fromSpike(inst), { fairness: 'spread' }) as any;
       const b = spikeModel(inst);
       for (const k of MODEL_KEYS) expect(a[k], `${inst.id}.${k}`).toEqual(b[k]);
     }
@@ -41,7 +41,7 @@ describe('engine = spike on spike instances', () => {
       const m = spikeModel(inst);
       const r = solveHeuristic(m, { seed: 1, iterations: 20000 });
       const ei = fromSpike(inst);
-      const em = buildModel(ei);
+      const em = buildModel(ei, { fairness: 'spread' });
       expect(validate(ei, r.assignments), inst.id).toEqual([]);
       expect(spikeValidate(inst, r.assignments)).toEqual([]);
       expect(evaluate(em, r.assignments).objective, inst.id).toBe(spikeEvaluate(m, r.assignments).objective);

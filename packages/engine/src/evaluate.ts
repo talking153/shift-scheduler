@@ -1,5 +1,5 @@
 // Shared objective and OKR-3 fairness metrics. Every solver's output is scored here, so numbers are comparable.
-import type { Model } from './model';
+import { fairnessValue, type Model } from './model';
 import type { Assignment } from './validate';
 
 export interface Evaluation {
@@ -39,11 +39,7 @@ export function evaluate(model: Model, assignments: readonly Assignment[]): Eval
     cost += miss * d.weight;
     if (lead) costUnfilledLead += miss * d.weight; else costUnfilled += miss * d.weight;
   }
-  const spread = (elig: number[], counts: number[], hist: number[]) => {
-    if (!elig.length) return 0;
-    const vals = elig.map((e) => model.coef[e]! * (hist[e]! + counts[e]!));
-    return Math.max(...vals) - Math.min(...vals);
-  };
+  const spread = (elig: number[], counts: number[], hist: number[]) => fairnessValue(model, elig, counts, hist);
   const fw = spread(model.eligibleWeekend, wk, model.histWeekend);
   const fc = spread(model.eligibleClosing, cl, model.histClosing);
   cost += W.fairWeekend * fw + W.fairClosing * fc;

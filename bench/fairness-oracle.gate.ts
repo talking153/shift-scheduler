@@ -1,18 +1,22 @@
 // OKR-3 oracle (story 1.8 diagnostic): `npm run bench:fairness-oracle`. Solves all 4 weeks of a sequence as ONE MILP
 // with perfect knowledge of every week's availability (no real scheduler has that), with the same objective weights,
 // and the fairness terms on the 4-week totals. Its weekend / closing spreads are the best any week-by-week method can
-// hope for under these weights: a lower bound for the ledger. Tuning sequences only (held-out stays for the gate).
+// hope for under these weights: a lower bound for the ledger. ORACLE_METRIC=share (default) optimizes the OKR-3 option-A
+// metric (deviation from fair share); =spread the old one. ORACLE_SET=heldout gives the reference for the Excellent band.
 import fs from 'node:fs';
 import { it } from 'vitest';
 import { buildLp, loadHighs } from '../packages/engine/src/highs-entry';
 import { buildModel, toInstance } from '../packages/engine/src/index';
-import { TUNING_SEQUENCES, sequenceWeeks } from './fairness-sequences';
-const summarize = (out: any) => Object.fromEntries(Object.entries(out).map(([k, r]: [string, any]) => [k, { status: r.status, objective: r.obj, bound: r.bound,
-  weekendSpread: +((r.mxJW - r.mnJW) / 100).toFixed(2), closingSpread: +((r.mxJC - r.mnJC) / 100).toFixed(2) }]));
+import { HELDOUT_SEQUENCES, TUNING_SEQUENCES, sequenceWeeks } from './fairness-sequences';
+import { shareDevMetric, spreadMetric } from './fairness-run';
+const summarize = (out: any) => Object.fromEntries(Object.entries(out).map(([k, r]: [string, any]) => [k, { metric: r.metric, status: r.status, objective: Math.round(r.obj), bound: Math.round(r.bound),
+  weekendShareDev: r.weekendShareDev, closingShareDev: r.closingShareDev, weekendSpread: r.weekendSpread, closingSpread: r.closingSpread }]));
+const METRIC = (process.env.ORACLE_METRIC ?? 'share') as 'share' | 'spread';
 const KW = new Set(['Minimize', 'Subject', 'To', 'Bounds', 'General', 'Binary', 'End', 'obj']);
-it('joint 4-week oracle (tuning sequences)', async () => {
+const ORACLE_SET = (process.env.ORACLE_SET ?? 'tuning') as 'tuning' | 'heldout';
+it(`joint 4-week oracle (${ORACLE_SET} sequences)`, async () => {
   const out: any = {};
-  for (const seed of (process.env.ORACLE_SEEDS ?? TUNING_SEQUENCES.join(',')).split(',').map(Number)) {
+  for (const seed of (process.env.ORACLE_SEEDS ?? (ORACLE_SET === 'tuning' ? TUNING_SEQUENCES : HELDOUT_SEQUENCES).join(',')).split(',').map(Number)) {
     const weeks = sequenceWeeks(seed);
     const models = weeks.map((w) => buildModel(toInstance({ ...w, history: [] })));
     const obj: string[] = [], rows: string[] = [], bounds: string[] = [], gens: string[] = [], bins: string[] = [];
@@ -31,6 +35,7 @@ it('joint 4-week oracle (tuning sequences)', async () => {
       for (const x of xs) xsAll.push({ w, e: x.e, s: x.s, name: `w${w}_${x.name}` });
     });
     const coef = models[0]!.coef;
+    const fte = weeks[0]!.employees.map((e) => e.fte);
     for (const [tag, key, elig] of [['JW', 'weekend', 'eligibleWeekend'], ['JC', 'closing', 'eligibleClosing']] as const) {
       const E = new Set<number>(); models.forEach((m) => (m as any)[elig].forEach((e: number) => E.add(e)));
       const sets = models.map((m) => new Set((m as any)[key] as number[]));
@@ -39,6 +44,21 @@ it('joint 4-week oracle (tuning sequences)', async () => {
         rows.push(`${tag}mx_${e}: mx${tag}${terms.length ? ' - ' + terms.join(' - ') : ''} >= 0`, `${tag}mn_${e}: mn${tag}${terms.length ? ' - ' + terms.join(' - ') : ''} <= 0`);
       }
       obj.push(`30 mx${tag} - 30 mn${tag}`);
+    }
+    if (METRIC === 'share') {
+      // Replace the spread term by the OKR-3 option-A metric: z >= |count_i - FTE_i / F x total| over eligible i, 3,000 per shift.
+      obj.splice(obj.length - 2, 2);
+      for (const [tag, key, elig] of [['SW', 'weekend', 'eligibleWeekend'], ['SC', 'closing', 'eligibleClosing']] as const) {
+        const E = new Set<number>(); models.forEach((m) => (m as any)[elig].forEach((e: number) => E.add(e)));
+        const sets = models.map((m) => new Set((m as any)[key] as number[]));
+        const vars = xsAll.filter((x) => E.has(x.e) && sets[x.w]!.has(x.s));
+        const F = [...E].reduce((t, e) => t + fte[e]!, 0);
+        for (const i of E) {
+          const terms = vars.map((x) => { const c = (x.e === i ? 1 : 0) - fte[i]! / F; return `${c >= 0 ? '+' : '-'} ${Math.abs(c).toFixed(8)} ${x.name}`; }).join(' ');
+          rows.push(`${tag}p_${i}: z${tag} ${terms.replace(/\+ /g, '#').replace(/- /g, '+ ').replace(/#/g, '- ')} >= 0`, `${tag}n_${i}: z${tag} ${terms} >= 0`);
+        }
+        obj.push(`3000 z${tag}`);
+      }
     }
     // drop the weekly fairness rows (tagged Wmx_/Wmn_/Cmx_/Cmn_ after renaming)
     const keep = rows.filter((r) => !/^w\d+_[WC]m[xn]_\d+:/.test(r));
@@ -49,10 +69,17 @@ it('joint 4-week oracle (tuning sequences)', async () => {
       mod.run();
       const sol = mod.getSolution();
       const on = xsAll.filter((x) => sol.colValue && sol.colValue[mod.getColByName(x.name)] > 0.5);
-      return { status: mod.getModelStatus(), obj: mod.getObjectiveValue(), bound: Number(mod.info.get('mip_dual_bound')), mxJW: sol.colValue?.[mod.getColByName('mxJW')], mnJW: sol.colValue?.[mod.getColByName('mnJW')], mxJC: sol.colValue?.[mod.getColByName('mxJC')], mnJC: sol.colValue?.[mod.getColByName('mnJC')], assigned: on.length };
+      const cnt = (key: 'weekend' | 'closing', elig: 'eligibleWeekend' | 'eligibleClosing') => {
+        const E = new Set<number>(); models.forEach((m) => (m as any)[elig].forEach((e: number) => E.add(e)));
+        const sets = models.map((m) => new Set((m as any)[key] as number[]));
+        const c = fte.map(() => 0); for (const x of on) if (sets[x.w]!.has(x.s)) c[x.e]!++;
+        return { spread: spreadMetric(c, E, fte), shareDev: shareDevMetric(c, E, fte) };
+      };
+      const mW = cnt('weekend', 'eligibleWeekend'), mC = cnt('closing', 'eligibleClosing');
+      return { metric: METRIC, weekendSpread: mW.spread, closingSpread: mC.spread, weekendShareDev: mW.shareDev, closingShareDev: mC.shareDev, status: mod.getModelStatus(), obj: mod.getObjectiveValue(), bound: Number(mod.info.get('mip_dual_bound')), mxJW: sol.colValue?.[mod.getColByName('mxJW')], mnJW: sol.colValue?.[mod.getColByName('mnJW')], mxJC: sol.colValue?.[mod.getColByName('mxJC')], mnJC: sol.colValue?.[mod.getColByName('mnJC')], assigned: on.length };
     });
     out[seed] = res;
     fs.mkdirSync(new URL('./results/', import.meta.url), { recursive: true });
-    fs.writeFileSync(new URL('./results/fairness-oracle-latest.json', import.meta.url), JSON.stringify(summarize(out), null, 2) + '\n');
+    fs.writeFileSync(new URL(`./results/fairness-oracle-${ORACLE_SET}.json`, import.meta.url), JSON.stringify(summarize(out), null, 2) + '\n');
   }
 }, 3600000);

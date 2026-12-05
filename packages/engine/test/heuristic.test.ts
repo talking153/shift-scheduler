@@ -16,7 +16,7 @@ const hash = (asg: { e: number; s: number; role: string }[]) =>
 describe('heuristic (story 1.4)', () => {
   it('returns the spike heuristic schedule exactly (same seed, same budget)', () => {
     for (const inst of [generateInstance({ seed: 1 }), generateInstance({ seed: 7 }), generateInstance({ seed: 2, variant: 'tight' })]) {
-      const ours = solveHeuristic(buildModel(fromSpike(inst)), { seed: 3, iterations: 30000 });
+      const ours = solveHeuristic(buildModel(fromSpike(inst), { fairness: 'spread' }), { seed: 3, iterations: 30000 });
       const theirs = spikeHeuristic(spikeModel(inst), { seed: 3, iterations: 30000 });
       expect(ours.assignments, inst.id).toEqual(theirs.assignments);
       expect(ours.objective).toBe(theirs.objective);
