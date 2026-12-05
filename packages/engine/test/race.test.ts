@@ -122,11 +122,16 @@ describe('share fairness term (story 1.8, OKR-3 option A)', () => {
   // A week with a non-empty ledger, so the rolling 4-week share matters.
   const hist = Array.from({ length: 30 }, (_, i) => ({ weekend: i % 4, closing: (i * 7) % 3 }));
   const inst = fromSpike(generateInstance({ seed: 2, history: hist }));
+  // Availability-aware ledger: owed differs from worked, and everyone was eligible in a prior week (so anyone not
+  // eligible this week is still in the fairness set, with a fixed deviation the solver can't change).
+  inst.history = inst.history.map((h, i) => ({ ...h, weekendOwed: h.weekend + ((i % 3) - 1) * 0.7, closingOwed: Math.max(0, h.closing + ((i % 5) - 2) * 0.4), weekendWeeks: 1 + (i % 3), closingWeeks: 1 + (i % 2) }));
   const model = buildModel(inst);
 
-  it('is the engine default and uses the ledger', () => {
+  it('is the engine default and uses the availability-aware ledger', () => {
     expect(model.fairness).toBe('share');
     expect(model.histWeekend.some((h) => h > 0)).toBe(true);
+    expect(model.owedWeekend.some((o, i) => Math.abs(o - model.histWeekend[i]!) > 0.1)).toBe(true);
+    expect(model.fairSetWeekend.length).toBeGreaterThan(model.eligibleWeekend.length); // someone in the set but not eligible this week
   });
 
   it('heuristic and HiGHS report the evaluator objective (the LP is tight at its optimum)', async () => {
