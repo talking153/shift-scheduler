@@ -10,11 +10,13 @@ import { DemoLanding } from './routes/DemoLanding';
 // Route chunks (AD-15): the manager board is the only route that may reach the solver worker, and only
 // through its own lazy chunk. Employee routes and the landing never import it.
 const WeekBoard = lazy(() => import('./routes/WeekBoard'));
+const ManagerSetup = lazy(() => import('./routes/ManagerSetup'));
 const EmployeeAvailability = lazy(() => import('./routes/EmployeeAvailability'));
 
 const router = createBrowserRouter([
   { path: '/', element: <DemoLanding /> },
   { path: '/manager/week', element: <Suspense><WeekBoard /></Suspense> },
+  { path: '/manager/setup', element: <Suspense><ManagerSetup /></Suspense> },
   { path: '/e/:token', element: <Suspense><EmployeeAvailability /></Suspense> },
 ]);
 

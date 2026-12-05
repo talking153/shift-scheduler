@@ -1,7 +1,8 @@
 {
   "landing": {
     "title": "Automatic shift scheduling for a café",
-    "toBoard": "Go to the week board"
+    "toBoard": "Go to the week board",
+    "toSetup": "Set up the café"
   },
   "board": {
     "title": "Week board",
@@ -42,5 +43,143 @@
   },
   "employee": {
     "title": "My availability"
+  },
+  "setup": {
+    "title": "Café setup",
+    "langToggle": "עברית",
+    "loading": "Loading…",
+    "loadFailed": "Loading the setup failed",
+    "welcome": {
+      "title": "Start a café",
+      "intro": "Set everything up from scratch: roles, employees, shifts and rules. Or load a demo café and change it.",
+      "blank": "Start a blank café",
+      "demo": "Load the demo café"
+    },
+    "demoAgain": "Load the demo café",
+    "confirmDemo": "Load the demo café? This creates a new café and replaces the current setup.",
+    "toBoard": "Go to the week board",
+    "tabs": {
+      "business": "Business",
+      "roles": "Roles",
+      "employees": "Employees",
+      "templates": "Shifts",
+      "rules": "Rules"
+    },
+    "save": "Save",
+    "saved": "Saved",
+    "add": "Add",
+    "edit": "Edit",
+    "remove": "Delete",
+    "cancel": "Cancel",
+    "yes": "Yes",
+    "close": "Close",
+    "invalidField": "Invalid value",
+    "fixFields": "Fix the marked fields",
+    "business": {
+      "name": "Business name",
+      "location": "Location",
+      "locationName": "Place name",
+      "lat": "Latitude",
+      "lon": "Longitude",
+      "locationHelp": "The location sets sunset and dusk times for every week.",
+      "lead": "Shift lead role",
+      "leadHelp": "A shift that needs a lead is only filled by someone with this role."
+    },
+    "roles": {
+      "title": "Roles in the business",
+      "heLabel": "Hebrew name",
+      "enLabel": "English name",
+      "add": "New role",
+      "isLead": "Shift lead role",
+      "empty": "No roles"
+    },
+    "employees": {
+      "title": "Employees",
+      "empty": "No employees yet. Add the first one.",
+      "add": "New employee",
+      "name": "Name",
+      "roles": "Roles",
+      "noRoles": "Define a role before adding employees",
+      "fte": "FTE",
+      "fteHelp": "Between 0.1 and 1. Used to share weekends and closings fairly.",
+      "birthDate": "Birthdate",
+      "age": "Age {{age}}",
+      "maxWeekH": "Max hours per week (optional)",
+      "active": "Active",
+      "inactive": "Inactive",
+      "whatIsThis": "What is this?",
+      "confirmDelete": "Remove this employee?"
+    },
+    "templates": {
+      "title": "Shifts",
+      "empty": "No shifts yet. Add the first one.",
+      "add": "New shift",
+      "labelHe": "Hebrew name",
+      "labelEn": "English name",
+      "days": "Days",
+      "start": "Start",
+      "end": "End",
+      "endsNext": "Ends the next day",
+      "requiresLead": "Needs a shift lead",
+      "closing": "Closing shift",
+      "closingHelp": "Counted in the fair balance of closing shifts.",
+      "break": "Break (minutes)",
+      "breakHelp": "Display only. The automatic scheduler does not place breaks.",
+      "staffing": "People needed per role",
+      "staffingHelp": "Not counting the lead.",
+      "breakShort": "{{min}} min break",
+      "confirmDelete": "Remove this shift?"
+    },
+    "rules": {
+      "title": "Work rules",
+      "intro": "Rules are loaded as data, each with its source. Rules for adults can be switched off if the business needs it.",
+      "enabled": "On",
+      "locked": "Locked"
+    },
+    "cite": {
+      "rule": "Rule",
+      "source": "Source",
+      "verified": "verified",
+      "single-source": "single source",
+      "unverified": "unverified",
+      "disputed": "disputed"
+    }
+  },
+  "errors": {
+    "NO_SESSION": "There is no active café. Start again.",
+    "INVALID_BODY": "Some values are invalid",
+    "NOT_FOUND": "Item not found",
+    "UNKNOWN_ROLE": "That role does not exist",
+    "ROLE_IN_USE": "The role is in use: {{employees}} employees and {{templates}} shifts",
+    "ROLE_IS_LEAD": "This is the shift lead role. Pick another lead role first.",
+    "MINOR_RULE_LOCKED": "This rule is locked",
+    "UNKNOWN_RULE": "That rule does not exist",
+    "INTERNAL": "Something went wrong. Try again."
+  },
+  "law": {
+    "disclaimer": "Defaults based on public sources, not legal advice.",
+    "restDayLabel": "The business operates on the weekly rest day (Saturday)",
+    "restDayWarning": "The business is set to operate on the weekly rest day. This requires a permit whose scope is unverified. Adults only; minors never.",
+    "compulsoryEducationLabel": "Subject to compulsory education",
+    "compulsoryEducationHint": "Changes the night window for ages {{ageFrom}}–{{ageTo}}: when ticked they do not work between {{onFrom}} and {{onTo}}, when not ticked between {{offFrom}} and {{offTo}}.",
+    "minorLocked": "Rules that protect minors are locked and cannot be switched off.",
+    "rule": {
+      "A1": "At least {{minRestBetweenDaysH}} hours of rest between workdays",
+      "A2": "A weekly rest of {{weeklyRestH}} consecutive hours",
+      "A2P": "Work on the weekly rest day with a permit, paid at {{minPayPct}}% or more",
+      "A4": "On the eve of the rest day: at most {{eveMaxH}} working hours",
+      "A6": "At most {{maxDayH}} hours a day",
+      "A7": "At most {{maxOvertimeWeekH}} overtime hours a week",
+      "A9": "A regular week: {{normalWeekH}} hours",
+      "A11": "Night work: at most {{nightWorkerWeekCapH}} hours a week",
+      "Y2": "Minors: at most {{maxDayH}} hours a day (up to {{maxDayH5DayWeek16to18}} for older teens in a five-day week) and {{maxWeekH}} a week, no overtime",
+      "Y3": "Minors, eve of the rest day: at most {{eveMaxH}} working hours",
+      "Y4": "Under age {{ageBelow}}: no work between {{nightFrom}} and {{nightTo}}",
+      "Y5": "From age {{ageFrom}} up to under {{ageBelow}}, not in compulsory education: no work between {{nightFrom}} and {{nightTo}}",
+      "Y7": "Minors: a weekly rest of {{weeklyRestH}} hours, no permit possible",
+      "Y10": "Minors: at least {{minRestBetweenDaysH}} hours of rest between workdays",
+      "Y11": "Minors: no work on the rest day or on holidays",
+      "Y12": "From age {{ageFrom}} up to under {{ageBelow}}, in compulsory education: no work between {{nightFrom}} and {{nightTo}}"
+    }
   }
 }

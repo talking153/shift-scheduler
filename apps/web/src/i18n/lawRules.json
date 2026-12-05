@@ -1,0 +1,23 @@
+{
+  "disclaimer": [
+    "*"
+  ],
+  "restDayLabel": [
+    "A2P"
+  ],
+  "restDayWarning": [
+    "A2P",
+    "Y7"
+  ],
+  "compulsoryEducationLabel": [
+    "Y12",
+    "Y5"
+  ],
+  "compulsoryEducationHint": [
+    "Y12",
+    "Y5"
+  ],
+  "minorLocked": [
+    "*"
+  ]
+}
