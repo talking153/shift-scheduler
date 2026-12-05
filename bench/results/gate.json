@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-05T00:15:12.861Z",
+  "date": "2026-12-05T10:28:22.842Z",
   "options": {
     "iterations": 1000000,
     "nodeLimit": 50,
@@ -15,8 +15,8 @@
   "rows": [
     {
       "week": "standard-s500",
-      "firstMs": 495,
-      "finalMs": 7657,
+      "firstMs": 492,
+      "finalMs": 7908,
       "winner": "highs",
       "objective": 308239.9157007376,
       "bound": 308210.223,
@@ -29,8 +29,8 @@
     },
     {
       "week": "standard-s501",
-      "firstMs": 669,
-      "finalMs": 5051,
+      "firstMs": 699,
+      "finalMs": 4871,
       "winner": "highs",
       "objective": 210992.85714285713,
       "bound": 210983.547,
@@ -43,8 +43,8 @@
     },
     {
       "week": "standard-s502",
-      "firstMs": 623,
-      "finalMs": 7256,
+      "firstMs": 477,
+      "finalMs": 6815,
       "winner": "deep",
       "objective": 14258.591549295776,
       "bound": 12729.859,
@@ -57,8 +57,8 @@
     },
     {
       "week": "standard-s503",
-      "firstMs": 542,
-      "finalMs": 7135,
+      "firstMs": 537,
+      "finalMs": 6874,
       "winner": "heuristic",
       "objective": 415141.4285714286,
       "bound": 412942.333,
@@ -71,8 +71,8 @@
     },
     {
       "week": "standard-s504",
-      "firstMs": 627,
-      "finalMs": 9061,
+      "firstMs": 629,
+      "finalMs": 8922,
       "winner": "highs",
       "objective": 111539.05131874872,
       "bound": 111529.43,
@@ -85,8 +85,8 @@
     },
     {
       "week": "standard-s505",
-      "firstMs": 703,
-      "finalMs": 6605,
+      "firstMs": 681,
+      "finalMs": 6447,
       "winner": "highs",
       "objective": 358298.03921568627,
       "bound": 358263.457,
@@ -99,8 +99,8 @@
     },
     {
       "week": "standard-s506",
-      "firstMs": 523,
-      "finalMs": 4174,
+      "firstMs": 515,
+      "finalMs": 4114,
       "winner": "highs",
       "objective": 707206.8493150685,
       "bound": 707157.833,
@@ -113,8 +113,8 @@
     },
     {
       "week": "standard-s507",
-      "firstMs": 645,
-      "finalMs": 3217,
+      "firstMs": 648,
+      "finalMs": 3193,
       "winner": "highs",
       "objective": 108721.41201640222,
       "bound": 108716.259,
@@ -127,8 +127,8 @@
     },
     {
       "week": "tight-s500",
-      "firstMs": 627,
-      "finalMs": 6641,
+      "firstMs": 602,
+      "finalMs": 6464,
       "winner": "highs",
       "objective": 1011252.3076923077,
       "bound": 1011152.182,
@@ -141,8 +141,8 @@
     },
     {
       "week": "tight-s501",
-      "firstMs": 636,
-      "finalMs": 7743,
+      "firstMs": 631,
+      "finalMs": 7248,
       "winner": "highs",
       "objective": 412393.3333333333,
       "bound": 412353.611,

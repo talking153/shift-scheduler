@@ -241,7 +241,12 @@ time after seeing results (recorded in the PRD, v1.5 and v1.6).
    improve with no new failure). On the final metric the tuning sequences pass 14/15 (820: weekend 2.14; the
    perfect-foresight oracle reaches 1.15). α = 0.05 and 0.3 pass 15/15 only by fixing 820: without it, 0.05 makes the
    worst weekend worse (1.48 → 1.53) and 0.3 leaves both medians unchanged. Sweep: `bench/results/fairness-alpha-sweep.json`.
-4. **OKR-7 references recomputed** for the new objective (`npm run bench:reference`); gate result below.
+4. **OKR-7 references recomputed** for the new objective (`npm run bench:reference`, all 10 held-out weeks proven
+   OPTIMAL). Gate: **OKR-7 9/10** (s502 still misses, 10.7%), first result max **0.70 s**, final max **8.9 s**, zero
+   violations, honesty 100%. A first gate run on a loaded machine failed OKR-1 (final up to 13.4 s, first up to 0.98 s;
+   kept as `bench/results/gate-run1-loaded-2026-12-05.json`). Same winners and objectives in both runs; the pre-change
+   heuristic timed side by side was as slow then (within 3%), so the miss was load, not the new fairness term. OKR-1
+   has little headroom on this laptop (draft 0.70 of 1 s); E06's real-phone test is where it is decided.
 5. **Held-out v3** (721–730, frozen before the change) is run exactly once; result below. No tuning or metric change
    after it.
 
