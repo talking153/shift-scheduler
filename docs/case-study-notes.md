@@ -122,3 +122,19 @@ links to the evidence. Numbers come from generated result files, never typed fro
   the unchanged engine. Changing the metric again is the project owner's decision.
 - **Lesson.** Five tuning sequences were enough to fit a weight, not to see the failure modes; size the tuning set
   before trusting it, and keep a fresh held-out set ready for the next round.
+
+### OKR-3, second and final metric change: the fair share follows availability (the project owner, 2026-12-05)
+
+- **Decision.** The project owner adopted the availability-aware share: each week's weekend / closing shifts are owed only by the
+  employees who could legally work one that week, in proportion to FTE. It is the second change to OKR-3, again made
+  after seeing results, and recorded as such in the PRD (v1.6) and ADR-001.
+- **Why it is not moving the goalposts.** The bar stays ≤ 2 shifts. The old definition charged a full-timer who was
+  available for weekends in 1 of 4 weeks a full 4-week share; not even perfect foresight could pay it (817: 3.56). And
+  the change came with a condition that makes it hard to game: **one definition everywhere.** The solver objective
+  (heuristic, LP, evaluator), the ledger stored after each week, the benchmark gate and the explanation the manager sees
+  all compute the same number, checked by a test (`packages/engine/test/fairness.test.ts`) and, in every benchmark run,
+  by an independent recomputation that flags any mismatch as a bug.
+- **Held-out discipline.** Held-out v3 (721–730) was frozen before this change and is run exactly once. Whatever it
+  shows is reported; no further tuning or metric change in v1. A failure becomes "not met in v1" and a v2 item.
+- **Product side effect.** The board now says why a share is smaller ("available for weekends in 2 of 4 weeks"), which
+  is the sentence a manager needs when an employee asks why someone else did fewer weekends.

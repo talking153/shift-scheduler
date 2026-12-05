@@ -1,12 +1,13 @@
 // OKR-3 runner (story 1.8), shared by the gate and diagnostics. Kept apart from fairness.gate.ts so importing it never
 // collects the held-out gate (that happened once: see docs/case-study-notes.md).
 // Each sequence is solved week by week with the full race; each week's weekend / closing counts go into the ledger
-// (WeekInput.history) for the next week, so the solver balances the rolling 4-week totals. Measured as the PRD defines
-// OKR-3, over the 4 weeks: spread = max - min of (shifts / FTE share) among ELIGIBLE employees, per metric; eligible =
-// legally available for at least one such shift in the 4 weeks; preference shares = "prefer" honored, "prefer not" respected.
+// (WeekInput.history, written by the engine's own ledgerEntries) for the next week, so the solver balances the rolling
+// 4-week totals. OKR-3 (FINAL, the project owner 2026-12-05) is the engine's windowDeviation over the 4 weeks: the largest |worked - owed|
+// with the availability-aware owed share (one definition everywhere: objective, ledger, report, gate). The runner also
+// recomputes it independently (weekendAvailDev) and reports the two older metrics, for transparency only.
 import type { WeekInput } from '@shift-scheduler/shared';
 import { solveExact } from '../packages/engine/src/highs-entry';
-import { buildModel, runRace, toInstance, validate, type RaceOptions } from '../packages/engine/src/index';
+import { buildModel, ledgerEntries, runRace, toInstance, validate, windowDeviation, type LedgerEntry, type RaceOptions } from '../packages/engine/src/index';
 import { FAIRNESS_DEFAULT, type FairnessMode } from '../packages/engine/src/model';
 
 /** Engine fairness term for the benchmark (env FAIRNESS overrides, for comparisons on the tuning set). */
@@ -20,7 +21,7 @@ export function spreadMetric(cnt: number[], elig: Set<number>, fte: number[]) {
   return v.length ? +(Math.max(...v) - Math.min(...v)).toFixed(3) : 0;
 }
 /**
- * OKR-3 metric (option A, the project owner 2026-12-05): the largest deviation, in whole shifts, of any eligible employee's count from
+ * Second metric (option A, first version, superseded 2026-12-05; reported only): the largest deviation, in whole shifts, of any eligible employee's count from
  * their FTE-proportional fair share. Fair share_i = (FTE_i / sum of eligible FTE) x (shifts worked by eligible employees).
  */
 export function shareDevMetric(cnt: number[], elig: Set<number>, fte: number[]) {
@@ -31,7 +32,7 @@ export function shareDevMetric(cnt: number[], elig: Set<number>, fte: number[]) 
 
 export async function runSequence(seed: number, { raceOpts = () => ({}), ledger = true, fairness = FAIRNESS }: { raceOpts?: (week: number) => RaceOptions; ledger?: boolean; fairness?: FairnessMode } = {}) {
   const weeks = sequenceWeeks(seed);
-  const history: WeekInput['history'] = [];
+  const history: LedgerEntry[] = [];
   const emp = weeks[0]!.employees;
   const wk = new Array(emp.length).fill(0), cl = new Array(emp.length).fill(0);
   const eligW = new Set<number>(), eligC = new Set<number>();
@@ -39,7 +40,7 @@ export async function runSequence(seed: number, { raceOpts = () => ({}), ledger 
   let prefer = 0, preferHit = 0, avoid = 0, avoidHit = 0, violations = 0, unfilled = 0;
   const perWeek: Record<string, unknown>[] = [];
   for (const w of weeks) {
-    const input: WeekInput = { ...w, history: ledger ? [...history] : [] }; // ledger=false: baseline without the fairness ledger
+    const input: WeekInput = { ...w, history: ledger ? history.map((x) => ({ ...x })) : [] }; // ledger=false: baseline without the fairness ledger
     const inst = toInstance(input);
     const model = buildModel(inst, { fairness, shareSum: SHARE_SUM, ...(process.env.FAIR_WEIGHT ? { fairWeight: Number(process.env.FAIR_WEIGHT) } : {}) });
     const final = await runRace(inst, model, solveExact, () => {}, raceOpts(weeks.indexOf(w)));
@@ -61,16 +62,21 @@ export async function runSequence(seed: number, { raceOpts = () => ({}), ledger 
     violations += validate(inst, final.assignments).length;
     const filled = final.assignments.length, needed = model.demands.reduce((t, d) => t + d.count, 0);
     unfilled += needed - filled;
-    emp.forEach((x, i) => { wk[i] += cw[i]; cl[i] += cc[i]; history.push({ employeeId: x.id, weekStart: w.week.weekStart, weekend: cw[i], closing: cc[i] }); });
+    emp.forEach((_, i) => { wk[i] += cw[i]; cl[i] += cc[i]; });
+    history.push(...ledgerEntries(inst, model, final.assignments));
     perWeek.push({ week: w.week.weekStart, winner: final.winner, objective: final.objective });
   }
   const fte = emp.map((x) => x.fte);
+  const dev = windowDeviation(history); // the gated OKR-3 metric, as the engine defines it
+  const weekendAvailDev = +Math.max(0, ...[...eligW].map((i) => Math.abs(wk[i]! - owedW[i]!))).toFixed(3);
+  const closingAvailDev = +Math.max(0, ...[...eligC].map((i) => Math.abs(cl[i]! - owedC[i]!))).toFixed(3);
+  // Engine vs independent recomputation: any difference is a bug, not a quality miss (stop and ask).
+  const metricMismatch = Math.abs(dev.weekend - weekendAvailDev) > 2e-3 || Math.abs(dev.closing - closingAvailDev) > 2e-3;
   return {
-    seed, weekendSpread: spreadMetric(wk, eligW, fte), closingSpread: spreadMetric(cl, eligC, fte),
-    weekendShareDev: shareDevMetric(wk, eligW, fte), closingShareDev: shareDevMetric(cl, eligC, fte),
-    // Reported only: share owed per week the employee was eligible (sum over weeks of FTE fraction x that week's shifts).
-    weekendAvailDev: +Math.max(0, ...[...eligW].map((i) => Math.abs(wk[i]! - owedW[i]!))).toFixed(3),
-    closingAvailDev: +Math.max(0, ...[...eligC].map((i) => Math.abs(cl[i]! - owedC[i]!))).toFixed(3),
+    seed, weekendDev: +dev.weekend.toFixed(3), closingDev: +dev.closing.toFixed(3), metricMismatch,
+    weekendSpread: spreadMetric(wk, eligW, fte), closingSpread: spreadMetric(cl, eligC, fte),
+    weekendShareDevEligOnly: shareDevMetric(wk, eligW, fte), closingShareDevEligOnly: shareDevMetric(cl, eligC, fte),
+    weekendAvailDev, closingAvailDev,
     preferHonored: +(preferHit / Math.max(1, prefer)).toFixed(3), avoidRespected: +(avoidHit / Math.max(1, avoid)).toFixed(3),
     eligibleWeekend: eligW.size, eligibleClosing: eligC.size, violations, unfilled, perWeek,
     counts: emp.map((x, i) => ({ id: x.id, fte: x.fte, weekend: wk[i], closing: cl[i], eligW: eligW.has(i), eligC: eligC.has(i) })),
