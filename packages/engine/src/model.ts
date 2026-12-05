@@ -6,7 +6,7 @@ import { checkLocks, type LockReport } from './locks';
 
 // Objective weights (integers; minimize). Fairness spread is in 1/100 of an FTE-normalized shift.
 export const WEIGHTS = { unfilled: 100000, unfilledLead: 150000, fairWeekend: 30, fairClosing: 30, avoid: 500, preferMissed: 200 } as const;
-export type Weights = typeof WEIGHTS;
+export type Weights = { -readonly [K in keyof typeof WEIGHTS]: number };
 
 export interface Block { code: BlockCode; rule?: string; [k: string]: unknown }
 
@@ -95,7 +95,7 @@ export function fairnessValue(model: Pick<Model, 'fairness' | 'coef' | 'fte' | '
  *  sequences only. 'spread' remains for parity with the ADR-001 spike. */
 export const FAIRNESS_DEFAULT = { fairness: 'share' as FairnessMode, shareSum: 0.1 };
 
-export function buildModel(inst: Instance, opts: { fairness?: FairnessMode; shareSum?: number } = {}): Model {
+export function buildModel(inst: Instance, opts: { fairness?: FairnessMode; shareSum?: number; fairWeight?: number } = {}): Model {
   const { shifts, demands, employees, rules } = inst;
   const lockReport = checkLocks(inst);
   const legal: [number, number][] = [];
@@ -136,6 +136,6 @@ export function buildModel(inst: Instance, opts: { fairness?: FairnessMode; shar
     restDay: restDay(rules),
     legal, conflicts, windows, weekend, closing, coef, fte: employees.map((e) => e.fte), fairness: opts.fairness ?? FAIRNESS_DEFAULT.fairness, shareSum: opts.shareSum ?? FAIRNESS_DEFAULT.shareSum, eligibleWeekend, eligibleClosing,
     histWeekend: inst.history.map((h) => h.weekend), histClosing: inst.history.map((h) => h.closing),
-    preferPairs, avoidPairs, locks: lockReport.accepted.map((l) => ({ e: l.e, d: l.d })), lockReport, weights: WEIGHTS,
+    preferPairs, avoidPairs, locks: lockReport.accepted.map((l) => ({ e: l.e, d: l.d })), lockReport, weights: opts.fairWeight ? { ...WEIGHTS, fairWeekend: opts.fairWeight, fairClosing: opts.fairWeight } : WEIGHTS,
   };
 }

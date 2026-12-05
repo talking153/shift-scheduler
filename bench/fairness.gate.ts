@@ -4,15 +4,15 @@
 // perfect-foresight oracle on the same sequence (bench/results/fairness-oracle.json). The old spread metric is reported too.
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { EXPOSED_HELDOUT_SEQUENCES, HELDOUT_SEQUENCES, TUNING_SEQUENCES } from './fairness-sequences';
+import { EXPOSED_HELDOUT_SEQUENCES, HELDOUT_SEQUENCES, HELDOUT_V3_SEQUENCES, TUNING_EXTRA_SEQUENCES, TUNING_SEQUENCES } from './fairness-sequences';
 import { runSequence } from './fairness-run';
 
-const SET = (process.env.FAIR_SET ?? 'heldout') as 'tuning' | 'heldout' | 'exposed';
+const SET = (process.env.FAIR_SET ?? 'heldout') as 'tuning' | 'tuning-extra' | 'heldout' | 'heldout-v3' | 'exposed';
 const PASSABLE = 2;
 
 describe(`OKR-3 fairness over 4 weeks (${SET})`, () => {
   it(`weekend and closing deviation from fair share <= ${PASSABLE} shifts on every ${SET} sequence`, async () => {
-    const seeds = SET === 'tuning' ? TUNING_SEQUENCES : SET === 'exposed' ? EXPOSED_HELDOUT_SEQUENCES : HELDOUT_SEQUENCES;
+    const seeds = { tuning: TUNING_SEQUENCES, 'tuning-extra': TUNING_EXTRA_SEQUENCES, heldout: HELDOUT_SEQUENCES, 'heldout-v3': HELDOUT_V3_SEQUENCES, exposed: EXPOSED_HELDOUT_SEQUENCES }[SET];
     const rows = [];
     for (const s of seeds) rows.push(await runSequence(s));
     fs.mkdirSync(new URL('./results/', import.meta.url), { recursive: true });

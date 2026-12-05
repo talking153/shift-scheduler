@@ -1,0 +1,18 @@
+{
+  "815": {
+    "status": 7,
+    "weekendShareDev": 1.308,
+    "closingShareDev": 0.635
+  },
+  "816": {
+    "status": 13,
+    "weekendShareDev": 1.429,
+    "closingShareDev": 0.507
+  },
+  "817": {
+    "status": 7,
+    "weekendShareDev": 3.558,
+    "closingShareDev": 0.507
+  },
+  "note": "ORACLE_TIME=300, metric share; status 7 optimal, 13 time limit"
+}

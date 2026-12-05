@@ -107,3 +107,18 @@ links to the evidence. Numbers come from generated result files, never typed fro
   held-out.
 - **Lesson.** Before tuning against a target, compute what a perfect-information solver can reach; it separates
   "the method is weak" from "the target can't be met as defined".
+
+### OKR-3 option A: passed tuning, failed held-out, and the tuning set was too small to say why
+
+- **What happened.** The fair-share term (largest deviation + 0.1 × total deviation) passed all 5 tuning sequences;
+  held-out v2, run once, failed on 2 of 5 (weekend 2.36, 2.23; the oracle reaches 1.36, 1.23).
+- **What we did.** Did not look inside the failing held-out sequences. Froze held-out v3 (10 sequences) first, added 10
+  tuning sequences, and found the same failure there (815, 816, 817). Fairness weight ×2 / ×3.3 and α 0.3 changed
+  nothing (12/15 every time).
+- **Cause.** Availability. On 817 a full-timer is legally available for weekend shifts in one week of four; their
+  4-week fair share (4.6) is out of reach for any scheduler (oracle: 3.56). On 815/816 the oracle wins only by knowing
+  future availability (load someone early because they'll be away later), which a weekly scheduler can't know.
+- **Measured, not adopted:** a share owed only for the weeks a person is eligible passes 15/15 tuning sequences with
+  the unchanged engine. Changing the metric again is the project owner's decision.
+- **Lesson.** Five tuning sequences were enough to fit a weight, not to see the failure modes; size the tuning set
+  before trusting it, and keep a fresh held-out set ready for the next round.
