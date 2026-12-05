@@ -1,0 +1,122 @@
+{
+  "721": {
+    "metric": "avail",
+    "status": 13,
+    "objective": 1478774,
+    "bound": 1478449,
+    "weekendDev": 1.491,
+    "closingDev": 0.6,
+    "weekendShareDevEligOnly": 2.769,
+    "closingShareDevEligOnly": 0.6,
+    "weekendSpread": 6.667,
+    "closingSpread": 2
+  },
+  "722": {
+    "metric": "avail",
+    "status": 13,
+    "objective": 380841,
+    "bound": 380458,
+    "weekendDev": 0.98,
+    "closingDev": 0.6,
+    "weekendShareDevEligOnly": 1.506,
+    "closingShareDevEligOnly": 0.6,
+    "weekendSpread": 3.333,
+    "closingSpread": 2
+  },
+  "723": {
+    "metric": "avail",
+    "status": 7,
+    "objective": 276246,
+    "bound": 276219,
+    "weekendDev": 0.735,
+    "closingDev": 0.514,
+    "weekendShareDevEligOnly": 1.448,
+    "closingShareDevEligOnly": 0.514,
+    "weekendSpread": 3.333,
+    "closingSpread": 1
+  },
+  "724": {
+    "metric": "avail",
+    "status": 7,
+    "objective": 929424,
+    "bound": 929331,
+    "weekendDev": 0.72,
+    "closingDev": 0.621,
+    "weekendShareDevEligOnly": 1.512,
+    "closingShareDevEligOnly": 0.754,
+    "weekendSpread": 3,
+    "closingSpread": 2
+  },
+  "725": {
+    "metric": "avail",
+    "status": 13,
+    "objective": 529854,
+    "bound": 529310,
+    "weekendDev": 0.869,
+    "closingDev": 0.515,
+    "weekendShareDevEligOnly": 1.139,
+    "closingShareDevEligOnly": 0.515,
+    "weekendSpread": 2,
+    "closingSpread": 2
+  },
+  "726": {
+    "metric": "avail",
+    "status": 13,
+    "objective": 830381,
+    "bound": 829124,
+    "weekendDev": 1.219,
+    "closingDev": 0.608,
+    "weekendShareDevEligOnly": 1.675,
+    "closingShareDevEligOnly": 0.634,
+    "weekendSpread": 3.667,
+    "closingSpread": 2
+  },
+  "727": {
+    "metric": "avail",
+    "status": 13,
+    "objective": 285366,
+    "bound": 284542,
+    "weekendDev": 1.161,
+    "closingDev": 1.294,
+    "weekendShareDevEligOnly": 1.878,
+    "closingShareDevEligOnly": 1.294,
+    "weekendSpread": 4,
+    "closingSpread": 2.667
+  },
+  "728": {
+    "metric": "avail",
+    "status": 13,
+    "objective": 81781,
+    "bound": 79935,
+    "weekendDev": 1.046,
+    "closingDev": 1.348,
+    "weekendShareDevEligOnly": 1.714,
+    "closingShareDevEligOnly": 1.348,
+    "weekendSpread": 3.333,
+    "closingSpread": 2.667
+  },
+  "729": {
+    "metric": "avail",
+    "status": 13,
+    "objective": 1379819,
+    "bound": 1379490,
+    "weekendDev": 0.833,
+    "closingDev": 0.507,
+    "weekendShareDevEligOnly": 1.634,
+    "closingShareDevEligOnly": 0.507,
+    "weekendSpread": 2.333,
+    "closingSpread": 1.333
+  },
+  "730": {
+    "metric": "avail",
+    "status": 13,
+    "objective": 527932,
+    "bound": 526851,
+    "weekendDev": 0.808,
+    "closingDev": 0.569,
+    "weekendShareDevEligOnly": 2.667,
+    "closingShareDevEligOnly": 0.686,
+    "weekendSpread": 4,
+    "closingSpread": 1.333
+  }
+}

@@ -1,0 +1,2827 @@
+{
+  "date": "2026-12-05T11:20:17.927Z",
+  "set": "heldout-v3",
+  "passable": 2,
+  "rows": [
+    {
+      "seed": 721,
+      "weekendDev": 1.437,
+      "closingDev": 0.8,
+      "metricMismatch": false,
+      "weekendSpread": 3.333,
+      "closingSpread": 2,
+      "weekendShareDevEligOnly": 1.974,
+      "closingShareDevEligOnly": 0.8,
+      "weekendAvailDev": 1.437,
+      "closingAvailDev": 0.8,
+      "preferHonored": 0.7,
+      "avoidRespected": 0.984,
+      "eligibleWeekend": 25,
+      "eligibleClosing": 21,
+      "violations": 0,
+      "unfilled": 15,
+      "perWeek": [
+        {
+          "week": "2027-02-07",
+          "winner": "highs",
+          "objective": 214900.54054054053
+        },
+        {
+          "week": "2027-02-14",
+          "winner": "highs",
+          "objective": 514297.0232204035
+        },
+        {
+          "week": "2027-02-21",
+          "winner": "highs",
+          "objective": 313141.1288369035
+        },
+        {
+          "week": "2027-02-28",
+          "winner": "highs",
+          "objective": 514753.5882617573
+        }
+      ],
+      "counts": [
+        {
+          "id": "e0",
+          "fte": 1,
+          "weekend": 6,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e1",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e2",
+          "fte": 1,
+          "weekend": 6,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e3",
+          "fte": 1,
+          "weekend": 6,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e4",
+          "fte": 1,
+          "weekend": 6,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e5",
+          "fte": 1,
+          "weekend": 3,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e6",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e7",
+          "fte": 0.5,
+          "weekend": 2,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e8",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e9",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e10",
+          "fte": 1,
+          "weekend": 0,
+          "closing": 5,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e11",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e12",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e13",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e14",
+          "fte": 1,
+          "weekend": 3,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e15",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e16",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e17",
+          "fte": 0.75,
+          "weekend": 0,
+          "closing": 3,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e18",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e19",
+          "fte": 1,
+          "weekend": 6,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e20",
+          "fte": 0.75,
+          "weekend": 0,
+          "closing": 3,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e21",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e22",
+          "fte": 0.75,
+          "weekend": 2,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e23",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e24",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e25",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e26",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e27",
+          "fte": 0.5,
+          "weekend": 2,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e28",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e29",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        }
+      ]
+    },
+    {
+      "seed": 722,
+      "weekendDev": 1.265,
+      "closingDev": 0.6,
+      "metricMismatch": false,
+      "weekendSpread": 3.667,
+      "closingSpread": 2,
+      "weekendShareDevEligOnly": 1.675,
+      "closingShareDevEligOnly": 0.6,
+      "weekendAvailDev": 1.265,
+      "closingAvailDev": 0.6,
+      "preferHonored": 0.685,
+      "avoidRespected": 0.978,
+      "eligibleWeekend": 25,
+      "eligibleClosing": 21,
+      "violations": 0,
+      "unfilled": 4,
+      "perWeek": [
+        {
+          "week": "2027-03-14",
+          "winner": "highs",
+          "objective": 9590
+        },
+        {
+          "week": "2027-03-21",
+          "winner": "highs",
+          "objective": 313077.1830985916
+        },
+        {
+          "week": "2027-03-28",
+          "winner": "heuristic",
+          "objective": 114414.26056338029
+        },
+        {
+          "week": "2027-04-04",
+          "winner": "highs",
+          "objective": 13350.74074074074
+        }
+      ],
+      "counts": [
+        {
+          "id": "e0",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e1",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e2",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e3",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e4",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e5",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e6",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e7",
+          "fte": 0.5,
+          "weekend": 2,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e8",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e9",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e10",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 2,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e11",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e12",
+          "fte": 0.5,
+          "weekend": 2,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e13",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e14",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e15",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e16",
+          "fte": 1,
+          "weekend": 3,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e17",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e18",
+          "fte": 0.75,
+          "weekend": 0,
+          "closing": 3,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e19",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e20",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e21",
+          "fte": 0.75,
+          "weekend": 5,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e22",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e23",
+          "fte": 1,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e24",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e25",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e26",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e27",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e28",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e29",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        }
+      ]
+    },
+    {
+      "seed": 723,
+      "weekendDev": 0.735,
+      "closingDev": 0.595,
+      "metricMismatch": false,
+      "weekendSpread": 3.333,
+      "closingSpread": 1.333,
+      "weekendShareDevEligOnly": 1.598,
+      "closingShareDevEligOnly": 0.595,
+      "weekendAvailDev": 0.735,
+      "closingAvailDev": 0.595,
+      "preferHonored": 0.742,
+      "avoidRespected": 0.979,
+      "eligibleWeekend": 25,
+      "eligibleClosing": 21,
+      "violations": 0,
+      "unfilled": 3,
+      "perWeek": [
+        {
+          "week": "2027-04-18",
+          "winner": "highs",
+          "objective": 12236.679536679538
+        },
+        {
+          "week": "2027-04-25",
+          "winner": "highs",
+          "objective": 111724.72205424012
+        },
+        {
+          "week": "2027-05-02",
+          "winner": "heuristic",
+          "objective": 111229.8553286505
+        },
+        {
+          "week": "2027-05-09",
+          "winner": "highs",
+          "objective": 113528.8754806204
+        }
+      ],
+      "counts": [
+        {
+          "id": "e0",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e1",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e2",
+          "fte": 0.5,
+          "weekend": 2,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e3",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e4",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e5",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e6",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e7",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e8",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e9",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e10",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e11",
+          "fte": 1,
+          "weekend": 0,
+          "closing": 4,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e12",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e13",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e14",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e15",
+          "fte": 1,
+          "weekend": 3,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e16",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e17",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e18",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e19",
+          "fte": 0.5,
+          "weekend": 2,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e20",
+          "fte": 0.75,
+          "weekend": 0,
+          "closing": 3,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e21",
+          "fte": 0.75,
+          "weekend": 2,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e22",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e23",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e24",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e25",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e26",
+          "fte": 1,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e27",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e28",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e29",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        }
+      ]
+    },
+    {
+      "seed": 724,
+      "weekendDev": 0.72,
+      "closingDev": 0.887,
+      "metricMismatch": false,
+      "weekendSpread": 4,
+      "closingSpread": 3,
+      "weekendShareDevEligOnly": 2.512,
+      "closingShareDevEligOnly": 1.812,
+      "weekendAvailDev": 0.72,
+      "closingAvailDev": 0.887,
+      "preferHonored": 0.73,
+      "avoidRespected": 0.983,
+      "eligibleWeekend": 25,
+      "eligibleClosing": 21,
+      "violations": 0,
+      "unfilled": 9,
+      "perWeek": [
+        {
+          "week": "2027-05-23",
+          "winner": "highs",
+          "objective": 209703.84226491407
+        },
+        {
+          "week": "2027-05-30",
+          "winner": "highs",
+          "objective": 13337.443055600346
+        },
+        {
+          "week": "2027-06-06",
+          "winner": "deep",
+          "objective": 565389.2356544691
+        },
+        {
+          "week": "2027-06-13",
+          "winner": "highs",
+          "objective": 212913.34642931318
+        }
+      ],
+      "counts": [
+        {
+          "id": "e0",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e1",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e2",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e3",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 3,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e4",
+          "fte": 0.5,
+          "weekend": 2,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e5",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e6",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e7",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e8",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e9",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e10",
+          "fte": 0.75,
+          "weekend": 0,
+          "closing": 4,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e11",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e12",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e13",
+          "fte": 0.5,
+          "weekend": 2,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e14",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e15",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e16",
+          "fte": 1,
+          "weekend": 2,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e17",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e18",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e19",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e20",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e21",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e22",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e23",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e24",
+          "fte": 1,
+          "weekend": 3,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e25",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e26",
+          "fte": 0.75,
+          "weekend": 2,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e27",
+          "fte": 0.75,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e28",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e29",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        }
+      ]
+    },
+    {
+      "seed": 725,
+      "weekendDev": 1.131,
+      "closingDev": 0.97,
+      "metricMismatch": false,
+      "weekendSpread": 3,
+      "closingSpread": 2,
+      "weekendShareDevEligOnly": 1.861,
+      "closingShareDevEligOnly": 0.97,
+      "weekendAvailDev": 1.131,
+      "closingAvailDev": 0.97,
+      "preferHonored": 0.686,
+      "avoidRespected": 0.964,
+      "eligibleWeekend": 25,
+      "eligibleClosing": 21,
+      "violations": 0,
+      "unfilled": 5,
+      "perWeek": [
+        {
+          "week": "2027-06-27",
+          "winner": "heuristic",
+          "objective": 9380.51948051948
+        },
+        {
+          "week": "2027-07-04",
+          "winner": "highs",
+          "objective": 461570.3557312253
+        },
+        {
+          "week": "2027-07-11",
+          "winner": "deep",
+          "objective": 115045.05928853755
+        },
+        {
+          "week": "2027-07-18",
+          "winner": "highs",
+          "objective": 13196.878064727036
+        }
+      ],
+      "counts": [
+        {
+          "id": "e0",
+          "fte": 0.5,
+          "weekend": 2,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e1",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e2",
+          "fte": 1,
+          "weekend": 3,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e3",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e4",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e5",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e6",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e7",
+          "fte": 1,
+          "weekend": 0,
+          "closing": 4,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e8",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e9",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e10",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e11",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e12",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e13",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e14",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e15",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e16",
+          "fte": 1,
+          "weekend": 0,
+          "closing": 5,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e17",
+          "fte": 1,
+          "weekend": 6,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e18",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e19",
+          "fte": 0.5,
+          "weekend": 2,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e20",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e21",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e22",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e23",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e24",
+          "fte": 1,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e25",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e26",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e27",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e28",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e29",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        }
+      ]
+    },
+    {
+      "seed": 726,
+      "weekendDev": 1.453,
+      "closingDev": 0.785,
+      "metricMismatch": false,
+      "weekendSpread": 5,
+      "closingSpread": 2,
+      "weekendShareDevEligOnly": 1.723,
+      "closingShareDevEligOnly": 0.732,
+      "weekendAvailDev": 1.453,
+      "closingAvailDev": 0.785,
+      "preferHonored": 0.732,
+      "avoidRespected": 0.976,
+      "eligibleWeekend": 25,
+      "eligibleClosing": 21,
+      "violations": 0,
+      "unfilled": 8,
+      "perWeek": [
+        {
+          "week": "2027-08-01",
+          "winner": "highs",
+          "objective": 212309.48475664112
+        },
+        {
+          "week": "2027-08-08",
+          "winner": "highs",
+          "objective": 11737.053894476314
+        },
+        {
+          "week": "2027-08-15",
+          "winner": "highs",
+          "objective": 363656.48380229255
+        },
+        {
+          "week": "2027-08-22",
+          "winner": "highs",
+          "objective": 314575.4887208583
+        }
+      ],
+      "counts": [
+        {
+          "id": "e0",
+          "fte": 0.5,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e1",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e2",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e3",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e4",
+          "fte": 1,
+          "weekend": 6,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e5",
+          "fte": 0.5,
+          "weekend": 2,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e6",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e7",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e8",
+          "fte": 1,
+          "weekend": 0,
+          "closing": 5,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e9",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e10",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e11",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e12",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e13",
+          "fte": 0.5,
+          "weekend": 2,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e14",
+          "fte": 0.75,
+          "weekend": 0,
+          "closing": 3,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e15",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e16",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e17",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e18",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e19",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e20",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e21",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e22",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e23",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e24",
+          "fte": 1,
+          "weekend": 3,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e25",
+          "fte": 0.5,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e26",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e27",
+          "fte": 1,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e28",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e29",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        }
+      ]
+    },
+    {
+      "seed": 727,
+      "weekendDev": 1.828,
+      "closingDev": 1.294,
+      "metricMismatch": false,
+      "weekendSpread": 6,
+      "closingSpread": 2.667,
+      "weekendShareDevEligOnly": 2.878,
+      "closingShareDevEligOnly": 1.294,
+      "weekendAvailDev": 1.828,
+      "closingAvailDev": 1.294,
+      "preferHonored": 0.673,
+      "avoidRespected": 0.969,
+      "eligibleWeekend": 25,
+      "eligibleClosing": 21,
+      "violations": 0,
+      "unfilled": 3,
+      "perWeek": [
+        {
+          "week": "2027-09-05",
+          "winner": "highs",
+          "objective": 9887.804878048779
+        },
+        {
+          "week": "2027-09-12",
+          "winner": "heuristic",
+          "objective": 314582.4485891918
+        },
+        {
+          "week": "2027-09-19",
+          "winner": "highs",
+          "objective": 18349.736967957913
+        },
+        {
+          "week": "2027-09-26",
+          "winner": "highs",
+          "objective": 20738.833094213292
+        }
+      ],
+      "counts": [
+        {
+          "id": "e0",
+          "fte": 0.5,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e1",
+          "fte": 0.75,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e2",
+          "fte": 1,
+          "weekend": 6,
+          "closing": 6,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e3",
+          "fte": 0.5,
+          "weekend": 2,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e4",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 3,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e5",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e6",
+          "fte": 1,
+          "weekend": 0,
+          "closing": 6,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e7",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e8",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e9",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e10",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e11",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e12",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e13",
+          "fte": 1,
+          "weekend": 0,
+          "closing": 4,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e14",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e15",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e16",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e17",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e18",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e19",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e20",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e21",
+          "fte": 0.75,
+          "weekend": 2,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e22",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e23",
+          "fte": 1,
+          "weekend": 2,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e24",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e25",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e26",
+          "fte": 0.5,
+          "weekend": 2,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e27",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e28",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e29",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        }
+      ]
+    },
+    {
+      "seed": 728,
+      "weekendDev": 1.046,
+      "closingDev": 1.348,
+      "metricMismatch": false,
+      "weekendSpread": 3.333,
+      "closingSpread": 2.667,
+      "weekendShareDevEligOnly": 1.536,
+      "closingShareDevEligOnly": 1.348,
+      "weekendAvailDev": 1.046,
+      "closingAvailDev": 1.348,
+      "preferHonored": 0.669,
+      "avoidRespected": 0.974,
+      "eligibleWeekend": 25,
+      "eligibleClosing": 21,
+      "violations": 0,
+      "unfilled": 1,
+      "perWeek": [
+        {
+          "week": "2027-10-10",
+          "winner": "highs",
+          "objective": 9724.618859401467
+        },
+        {
+          "week": "2027-10-17",
+          "winner": "deep",
+          "objective": 13519.796879713498
+        },
+        {
+          "week": "2027-10-24",
+          "winner": "highs",
+          "objective": 115211.82831462761
+        },
+        {
+          "week": "2027-10-31",
+          "winner": "highs",
+          "objective": 16355.499147577768
+        }
+      ],
+      "counts": [
+        {
+          "id": "e0",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e1",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e2",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e3",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e4",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e5",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e6",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e7",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e8",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e9",
+          "fte": 0.75,
+          "weekend": 0,
+          "closing": 4,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e10",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e11",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e12",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e13",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e14",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e15",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e16",
+          "fte": 0.75,
+          "weekend": 0,
+          "closing": 3,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e17",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e18",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e19",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e20",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e21",
+          "fte": 0.75,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e22",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e23",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e24",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e25",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e26",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e27",
+          "fte": 0.75,
+          "weekend": 2,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e28",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e29",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        }
+      ]
+    },
+    {
+      "seed": 729,
+      "weekendDev": 1.26,
+      "closingDev": 0.549,
+      "metricMismatch": false,
+      "weekendSpread": 3.667,
+      "closingSpread": 1.333,
+      "weekendShareDevEligOnly": 1.78,
+      "closingShareDevEligOnly": 0.549,
+      "weekendAvailDev": 1.26,
+      "closingAvailDev": 0.549,
+      "preferHonored": 0.699,
+      "avoidRespected": 0.978,
+      "eligibleWeekend": 25,
+      "eligibleClosing": 21,
+      "violations": 0,
+      "unfilled": 13,
+      "perWeek": [
+        {
+          "week": "2027-11-14",
+          "winner": "deep",
+          "objective": 207853.32501337136
+        },
+        {
+          "week": "2027-11-21",
+          "winner": "highs",
+          "objective": 310285.16187787004
+        },
+        {
+          "week": "2027-11-28",
+          "winner": "highs",
+          "objective": 463789.97669838695
+        },
+        {
+          "week": "2027-12-05",
+          "winner": "highs",
+          "objective": 464133.93566383154
+        }
+      ],
+      "counts": [
+        {
+          "id": "e0",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e1",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e2",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e3",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e4",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e5",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e6",
+          "fte": 0.75,
+          "weekend": 0,
+          "closing": 4,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e7",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e8",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e9",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e10",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e11",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e12",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e13",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e14",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e15",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e16",
+          "fte": 1,
+          "weekend": 3,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e17",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e18",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 2,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e19",
+          "fte": 1,
+          "weekend": 3,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e20",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e21",
+          "fte": 0.75,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e22",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e23",
+          "fte": 0.75,
+          "weekend": 5,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e24",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e25",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e26",
+          "fte": 0.75,
+          "weekend": 5,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e27",
+          "fte": 0.5,
+          "weekend": 2,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e28",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e29",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        }
+      ]
+    },
+    {
+      "seed": 730,
+      "weekendDev": 1.078,
+      "closingDev": 0.655,
+      "metricMismatch": false,
+      "weekendSpread": 4,
+      "closingSpread": 3,
+      "weekendShareDevEligOnly": 2.667,
+      "closingShareDevEligOnly": 1.8,
+      "weekendAvailDev": 1.078,
+      "closingAvailDev": 0.655,
+      "preferHonored": 0.686,
+      "avoidRespected": 0.993,
+      "eligibleWeekend": 25,
+      "eligibleClosing": 21,
+      "violations": 0,
+      "unfilled": 5,
+      "perWeek": [
+        {
+          "week": "2027-01-17",
+          "winner": "highs",
+          "objective": 458167.12328767125
+        },
+        {
+          "week": "2027-01-24",
+          "winner": "highs",
+          "objective": 9149.931506849316
+        },
+        {
+          "week": "2027-01-31",
+          "winner": "heuristic",
+          "objective": 113166.94415173867
+        },
+        {
+          "week": "2027-02-07",
+          "winner": "highs",
+          "objective": 12287.414503304915
+        }
+      ],
+      "counts": [
+        {
+          "id": "e0",
+          "fte": 1,
+          "weekend": 0,
+          "closing": 5,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e1",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e2",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e3",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e4",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e5",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e6",
+          "fte": 0.75,
+          "weekend": 0,
+          "closing": 4,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e7",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e8",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e9",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 3,
+          "eligW": false,
+          "eligC": true
+        },
+        {
+          "id": "e10",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e11",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e12",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e13",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e14",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e15",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e16",
+          "fte": 0.5,
+          "weekend": 3,
+          "closing": 2,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e17",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e18",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 5,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e19",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 4,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e20",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 3,
+          "eligW": true,
+          "eligC": true
+        },
+        {
+          "id": "e21",
+          "fte": 1,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e22",
+          "fte": 1,
+          "weekend": 5,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e23",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e24",
+          "fte": 1,
+          "weekend": 2,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e25",
+          "fte": 0.75,
+          "weekend": 3,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e26",
+          "fte": 0.75,
+          "weekend": 4,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e27",
+          "fte": 0.5,
+          "weekend": 2,
+          "closing": 0,
+          "eligW": true,
+          "eligC": false
+        },
+        {
+          "id": "e28",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        },
+        {
+          "id": "e29",
+          "fte": 0.5,
+          "weekend": 0,
+          "closing": 0,
+          "eligW": false,
+          "eligC": false
+        }
+      ]
+    }
+  ]
+}

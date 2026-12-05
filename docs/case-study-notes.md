@@ -138,3 +138,9 @@ links to the evidence. Numbers come from generated result files, never typed fro
   shows is reported; no further tuning or metric change in v1. A failure becomes "not met in v1" and a v2 item.
 - **Product side effect.** The board now says why a share is smaller ("available for weekends in 2 of 4 weeks"), which
   is the sentence a manager needs when an employee asks why someone else did fewer weekends.
+- **Result.** Held-out v3, run once: Passable on all 10 sequences (worst weekend 1.83), Good on 9, within half a shift
+  of the oracle's best schedule on 9. The v1.5 metric would have failed 3 of the same 10. Tuning stayed at 14/15:
+  α was not re-tuned to rescue 820, because no α improved the median and worst case at the same time (the project owner's rule).
+- **Lesson.** When the metric is wrong, no amount of tuning fixes it; when it is right and the solver optimizes exactly
+  that number, the held-out result follows. Making "one definition everywhere" a test, not a promise, is what makes an
+  after-results metric change defensible.

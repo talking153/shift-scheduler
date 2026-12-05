@@ -247,8 +247,9 @@ time after seeing results (recorded in the PRD, v1.5 and v1.6).
    kept as `bench/results/gate-run1-loaded-2026-12-05.json`). Same winners and objectives in both runs; the pre-change
    heuristic timed side by side was as slow then (within 3%), so the miss was load, not the new fairness term. OKR-1
    has little headroom on this laptop (draft 0.70 of 1 s); E06's real-phone test is where it is decided.
-5. **Held-out v3** (721–730, frozen before the change) is run exactly once; result below. No tuning or metric change
-   after it.
+5. **Held-out v3** (721–730, frozen before the change), run exactly once: **Passable on 10/10** (weekend 0.72–1.83,
+   closing 0.55–1.35), Good 9/10, Excellent 9/10 against the oracle's best schedule; zero violations; engine and
+   independent recomputation agree on every sequence. No tuning or metric change after it. Details: `bench/RESULTS.md`.
 
 ## Links
 
