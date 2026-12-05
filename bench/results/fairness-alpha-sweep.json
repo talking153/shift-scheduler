@@ -1,0 +1,375 @@
+{
+  "date": "2026-12-05",
+  "rule": "the project owner: change alpha only if median and worst-case deviation over all 15 tuning sequences improve with no new failure",
+  "rows": {
+    "0": {
+      "801": {
+        "weekendDev": 1.533,
+        "closingDev": 0.548,
+        "preferHonored": 0.702,
+        "avoidRespected": 1
+      },
+      "802": {
+        "weekendDev": 1.143,
+        "closingDev": 1.056,
+        "preferHonored": 0.682,
+        "avoidRespected": 0.976
+      },
+      "803": {
+        "weekendDev": 1.656,
+        "closingDev": 0.551,
+        "preferHonored": 0.744,
+        "avoidRespected": 0.994
+      },
+      "804": {
+        "weekendDev": 1.629,
+        "closingDev": 1.059,
+        "preferHonored": 0.635,
+        "avoidRespected": 0.967
+      },
+      "805": {
+        "weekendDev": 1.285,
+        "closingDev": 0.676,
+        "preferHonored": 0.704,
+        "avoidRespected": 0.982
+      },
+      "811": {
+        "weekendDev": 0.732,
+        "closingDev": 0.579,
+        "preferHonored": 0.691,
+        "avoidRespected": 0.989
+      },
+      "812": {
+        "weekendDev": 1.389,
+        "closingDev": 0.732,
+        "preferHonored": 0.677,
+        "avoidRespected": 0.988
+      },
+      "813": {
+        "weekendDev": 1.143,
+        "closingDev": 0.766,
+        "preferHonored": 0.707,
+        "avoidRespected": 0.978
+      },
+      "814": {
+        "weekendDev": 0.864,
+        "closingDev": 0.87,
+        "preferHonored": 0.665,
+        "avoidRespected": 0.958
+      },
+      "815": {
+        "weekendDev": 1.701,
+        "closingDev": 0.757,
+        "preferHonored": 0.727,
+        "avoidRespected": 0.985
+      },
+      "816": {
+        "weekendDev": 1.006,
+        "closingDev": 0.603,
+        "preferHonored": 0.688,
+        "avoidRespected": 0.995
+      },
+      "817": {
+        "weekendDev": 1.418,
+        "closingDev": 0.676,
+        "preferHonored": 0.796,
+        "avoidRespected": 1
+      },
+      "818": {
+        "weekendDev": 0.59,
+        "closingDev": 0.603,
+        "preferHonored": 0.72,
+        "avoidRespected": 0.994
+      },
+      "819": {
+        "weekendDev": 1.059,
+        "closingDev": 1.565,
+        "preferHonored": 0.64,
+        "avoidRespected": 0.982
+      },
+      "820": {
+        "weekendDev": 2.138,
+        "closingDev": 0.87,
+        "preferHonored": 0.613,
+        "avoidRespected": 0.944
+      }
+    },
+    "0.05": {
+      "801": {
+        "weekendDev": 1.533,
+        "closingDev": 0.589,
+        "preferHonored": 0.724,
+        "avoidRespected": 0.994
+      },
+      "802": {
+        "weekendDev": 1.2,
+        "closingDev": 1.056,
+        "preferHonored": 0.67,
+        "avoidRespected": 0.976
+      },
+      "803": {
+        "weekendDev": 1.477,
+        "closingDev": 0.532,
+        "preferHonored": 0.732,
+        "avoidRespected": 0.989
+      },
+      "804": {
+        "weekendDev": 1.105,
+        "closingDev": 0.765,
+        "preferHonored": 0.597,
+        "avoidRespected": 0.956
+      },
+      "805": {
+        "weekendDev": 1.271,
+        "closingDev": 0.676,
+        "preferHonored": 0.698,
+        "avoidRespected": 0.982
+      },
+      "811": {
+        "weekendDev": 0.732,
+        "closingDev": 0.579,
+        "preferHonored": 0.708,
+        "avoidRespected": 0.994
+      },
+      "812": {
+        "weekendDev": 1.173,
+        "closingDev": 0.676,
+        "preferHonored": 0.684,
+        "avoidRespected": 0.988
+      },
+      "813": {
+        "weekendDev": 1.143,
+        "closingDev": 0.766,
+        "preferHonored": 0.724,
+        "avoidRespected": 0.984
+      },
+      "814": {
+        "weekendDev": 1.136,
+        "closingDev": 0.812,
+        "preferHonored": 0.659,
+        "avoidRespected": 0.964
+      },
+      "815": {
+        "weekendDev": 1.415,
+        "closingDev": 0.757,
+        "preferHonored": 0.721,
+        "avoidRespected": 0.985
+      },
+      "816": {
+        "weekendDev": 0.994,
+        "closingDev": 0.603,
+        "preferHonored": 0.677,
+        "avoidRespected": 0.995
+      },
+      "817": {
+        "weekendDev": 1.418,
+        "closingDev": 0.676,
+        "preferHonored": 0.777,
+        "avoidRespected": 1
+      },
+      "818": {
+        "weekendDev": 0.59,
+        "closingDev": 0.589,
+        "preferHonored": 0.704,
+        "avoidRespected": 0.994
+      },
+      "819": {
+        "weekendDev": 1.059,
+        "closingDev": 1.565,
+        "preferHonored": 0.646,
+        "avoidRespected": 0.982
+      },
+      "820": {
+        "weekendDev": 1.146,
+        "closingDev": 0.87,
+        "preferHonored": 0.626,
+        "avoidRespected": 0.937
+      }
+    },
+    "0.1": {
+      "801": {
+        "weekendDev": 1.364,
+        "closingDev": 0.589,
+        "preferHonored": 0.713,
+        "avoidRespected": 0.994
+      },
+      "802": {
+        "weekendDev": 1.25,
+        "closingDev": 1.056,
+        "preferHonored": 0.637,
+        "avoidRespected": 0.97
+      },
+      "803": {
+        "weekendDev": 1.477,
+        "closingDev": 0.532,
+        "preferHonored": 0.732,
+        "avoidRespected": 0.989
+      },
+      "804": {
+        "weekendDev": 1.105,
+        "closingDev": 0.941,
+        "preferHonored": 0.566,
+        "avoidRespected": 0.956
+      },
+      "805": {
+        "weekendDev": 1.271,
+        "closingDev": 0.676,
+        "preferHonored": 0.686,
+        "avoidRespected": 0.982
+      },
+      "811": {
+        "weekendDev": 0.687,
+        "closingDev": 0.579,
+        "preferHonored": 0.697,
+        "avoidRespected": 0.994
+      },
+      "812": {
+        "weekendDev": 1.157,
+        "closingDev": 0.676,
+        "preferHonored": 0.652,
+        "avoidRespected": 1
+      },
+      "813": {
+        "weekendDev": 1.143,
+        "closingDev": 0.74,
+        "preferHonored": 0.69,
+        "avoidRespected": 0.989
+      },
+      "814": {
+        "weekendDev": 1.136,
+        "closingDev": 0.87,
+        "preferHonored": 0.653,
+        "avoidRespected": 0.958
+      },
+      "815": {
+        "weekendDev": 1.415,
+        "closingDev": 0.757,
+        "preferHonored": 0.703,
+        "avoidRespected": 0.979
+      },
+      "816": {
+        "weekendDev": 1.006,
+        "closingDev": 0.548,
+        "preferHonored": 0.661,
+        "avoidRespected": 0.995
+      },
+      "817": {
+        "weekendDev": 1.418,
+        "closingDev": 0.676,
+        "preferHonored": 0.758,
+        "avoidRespected": 1
+      },
+      "818": {
+        "weekendDev": 0.59,
+        "closingDev": 0.589,
+        "preferHonored": 0.715,
+        "avoidRespected": 0.989
+      },
+      "819": {
+        "weekendDev": 1.059,
+        "closingDev": 1.565,
+        "preferHonored": 0.646,
+        "avoidRespected": 0.976
+      },
+      "820": {
+        "weekendDev": 2.138,
+        "closingDev": 1.13,
+        "preferHonored": 0.583,
+        "avoidRespected": 0.937
+      }
+    },
+    "0.3": {
+      "801": {
+        "weekendDev": 1.364,
+        "closingDev": 0.589,
+        "preferHonored": 0.685,
+        "avoidRespected": 0.994
+      },
+      "802": {
+        "weekendDev": 1.143,
+        "closingDev": 1.056,
+        "preferHonored": 0.62,
+        "avoidRespected": 0.964
+      },
+      "803": {
+        "weekendDev": 1.477,
+        "closingDev": 0.551,
+        "preferHonored": 0.713,
+        "avoidRespected": 0.989
+      },
+      "804": {
+        "weekendDev": 1.105,
+        "closingDev": 0.941,
+        "preferHonored": 0.572,
+        "avoidRespected": 0.962
+      },
+      "805": {
+        "weekendDev": 1.271,
+        "closingDev": 0.676,
+        "preferHonored": 0.657,
+        "avoidRespected": 0.982
+      },
+      "811": {
+        "weekendDev": 0.577,
+        "closingDev": 0.579,
+        "preferHonored": 0.685,
+        "avoidRespected": 0.983
+      },
+      "812": {
+        "weekendDev": 1.157,
+        "closingDev": 0.549,
+        "preferHonored": 0.613,
+        "avoidRespected": 0.982
+      },
+      "813": {
+        "weekendDev": 1.143,
+        "closingDev": 0.844,
+        "preferHonored": 0.695,
+        "avoidRespected": 0.962
+      },
+      "814": {
+        "weekendDev": 0.864,
+        "closingDev": 0.812,
+        "preferHonored": 0.624,
+        "avoidRespected": 0.964
+      },
+      "815": {
+        "weekendDev": 1.723,
+        "closingDev": 0.784,
+        "preferHonored": 0.685,
+        "avoidRespected": 0.974
+      },
+      "816": {
+        "weekendDev": 1.058,
+        "closingDev": 0.507,
+        "preferHonored": 0.651,
+        "avoidRespected": 0.984
+      },
+      "817": {
+        "weekendDev": 1.418,
+        "closingDev": 0.676,
+        "preferHonored": 0.732,
+        "avoidRespected": 1
+      },
+      "818": {
+        "weekendDev": 0.615,
+        "closingDev": 0.589,
+        "preferHonored": 0.694,
+        "avoidRespected": 0.983
+      },
+      "819": {
+        "weekendDev": 1.341,
+        "closingDev": 1.13,
+        "preferHonored": 0.591,
+        "avoidRespected": 0.976
+      },
+      "820": {
+        "weekendDev": 1.431,
+        "closingDev": 0.87,
+        "preferHonored": 0.564,
+        "avoidRespected": 0.944
+      }
+    }
+  },
+  "decision": "Keep 0.1: 0.05 and 0.3 pass 15/15 only by fixing 820; excluding 820 the worst weekend gets worse at 0.05 (801: 1.477 -> 1.533) and 0.3 leaves the medians unchanged while worsening 815/816."
+}

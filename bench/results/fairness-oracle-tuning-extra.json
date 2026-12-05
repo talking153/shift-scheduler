@@ -1,0 +1,15 @@
+{
+  "820": {
+    "metric": "avail",
+    "status": 13,
+    "objective": 285296,
+    "bound": 284453,
+    "weekendDev": 1.146,
+    "closingDev": 0.652,
+    "weekendShareDevEligOnly": 1.762,
+    "closingShareDevEligOnly": 0.652,
+    "weekendSpread": 4,
+    "closingSpread": 2
+  },
+  "note": "Only 820 computed (ORACLE_TIME=300), to check the one tuning miss on the final metric."
+}
