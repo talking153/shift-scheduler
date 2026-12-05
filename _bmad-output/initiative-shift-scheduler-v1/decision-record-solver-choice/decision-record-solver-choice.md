@@ -217,7 +217,7 @@ Measured by the CI gate (`npm run bench:gate`, `bench/results/gate.json`) on the
    - Held-out gate result: **OKR-7 9/10** (s503 now 2.6%, won by the deep run; s502 still misses at 3,020 points),
      first result max **0.74 s**, final max **6.3 s**, zero violations, honesty 100%, INV-8 identical ×5.
    - The gate fails as it should with the budget cut (`GATE_ITERS=1000 GATE_NODES=1`: 8/10).
-   - DEFAULT — pending the project owner: this is an engineering change inside option 3, not a new option.
+   - Approved by the project owner (2026-12-05): an engineering change inside option 3, not a new option.
 
 
 1. ~~The explanation polish is not built yet.~~ Built (story 1.7); honesty = 100% on all 10 held-out weeks in the CI gate.

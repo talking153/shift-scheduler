@@ -7,6 +7,8 @@
 //   INV-1  zero validator violations; explanations honest on every week (R3, honesty = 100%)
 // Budgets can be lowered with env vars (GATE_ITERS, GATE_NODES) to check that the gate does fail.
 // Run it alone: other CPU work on the machine skews the OKR-1 times.
+// Timing mode (the project owner 2026-12-05): CI never gates on absolute wall-clock. With CI set (or GATE_TIMING=report) the OKR-1
+// times are reported only, and a 5x safety threshold catches a hang. GATE_TIMING=strict (the local default) gates.
 import fs from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { describe, expect, it } from 'vitest';
@@ -16,7 +18,9 @@ import { benchmarkWeeks } from './spike-weeks';
 
 const REF = JSON.parse(fs.readFileSync(new URL('./reference.json', import.meta.url), 'utf8')) as { bestBound: Record<string, number> };
 const OPTS = { iterations: Number(process.env.GATE_ITERS ?? 1_000_000), nodeLimit: Number(process.env.GATE_NODES ?? 50), timeLimitSec: 300 };
-const GATES = { firstMs: 1000, finalMs: 10_000, rel: 0.05, absFloor: 1000, passWeeks: 9 };
+const TIMING = process.env.GATE_TIMING ?? (process.env.CI ? 'report' : 'strict');
+const SLACK = TIMING === 'strict' ? 1 : 5;
+const GATES = { firstMs: 1000 * SLACK, finalMs: 10_000 * SLACK, rel: 0.05, absFloor: 1000, passWeeks: 9, timing: TIMING };
 
 describe('E01 quality gate (held-out)', () => {
   const weeks = benchmarkWeeks().filter((w) => w.set === 'heldout');

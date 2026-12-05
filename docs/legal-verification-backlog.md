@@ -7,7 +7,7 @@ text (Nevo / Knesset / the Ministry of Labor). Each one is enforced with the def
 
 | Rule | What is enforced (default) | Confidence | Open question | Decided |
 |---|---|---|---|---|
-| **A4** eve of the weekly rest day | Adults ≤ 7 h on the Friday, as a **hard cap** | unverified | Is 7 h a hard cap, or only the regular-hours threshold after which overtime pay applies (HWR s.2, s.16)? If only a threshold, the engine is stricter than the law; it would then become a soft cost or an overtime warning. Also: does it apply to adults whose weekly rest is not Shabbat (permit businesses)? | Project owner 2026-12-05: enforce on Friday for adults; verify |
+| **A4** eve of the weekly rest day | Adults ≤ 7 h on the Friday, as a **hard cap** | unverified | Is 7 h a hard cap, or only the regular-hours threshold after which overtime pay applies (HWR s.2, s.16)? If only a threshold, the engine is stricter than the law; it would then become a soft cost or an overtime warning. Also: does it apply to adults whose weekly rest is not Shabbat (permit businesses)? | Project owner 2026-12-05 (confirmed): enforce on Friday for adults, flagged "unverified: hard cap vs. regular-hours threshold"; verify |
 | **A2P** work on the weekly rest day | Warning when the business operates on Shabbat; pay ≥ 150% | unverified | Which ministerial permit a café holds and what it covers (HWR s.9, s.12) | Project owner 2026-12-04 |
 | **A6** daily maximum | Adults ≤ 12 h/day incl. overtime | single-source | Confirm against the law text | — |
 | **A7** weekly overtime | Adults ≤ 16 h overtime/week | single-source | Confirm against the law text | — |

@@ -224,6 +224,10 @@ Dependencies point inward: `apps/*` → `packages/engine` → `packages/shared`.
   - fast-check property tests: the engine output always passes the validator. Per PR: OKR-2 = 1,000 instances; nightly: 10,000.
   - Playwright end-to-end for UJ-1, UJ-2 and UJ-3, in Hebrew RTL and English LTR, on a desktop and a mobile viewport.
   - The OKR-1/OKR-7 benchmark runs on the frozen held-out set (from the spike) in CI.
+  - **CI never gates on absolute wall-clock time (the project owner, 2026-12-05).** Timings swing up to 45% under load and shared
+    runners are noisier. CI gates on quality and correctness: OKR-7 gap, violations (INV-1), determinism (INV-8),
+    explanation honesty, the bundle check. OKR-1 timings are reported as a metric next to the run; at most a generous
+    safety threshold (5x the target) catches a hang. The OKR-1 verdict is the real-phone test in E06.
   - Every commit must pass the tests.
 
 ### AD-15 — HiGHS is lazy and manager-only
