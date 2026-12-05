@@ -45,7 +45,7 @@ test('every rule has a plain-language line in both languages, and its numbers co
 
 test('legal wording only under law.*; no section numbers anywhere in the web UI', () => {
   for (const [lang, dict] of Object.entries(langs)) {
-    for (const ns of ['setup', 'errors', 'landing']) {
+    for (const ns of ['setup', 'errors', 'landing', 'employee', 'links']) {
       for (const [key, value] of flat(dict[ns])) assert.doesNotMatch(value, LEGAL_TERMS, `${lang}: ${ns}.${key} reads as a legal claim; move it under law with a rule id`);
     }
     for (const [key, value] of flat(dict)) assert.doesNotMatch(value, SECTION_REF, `${lang}: ${key} has a section reference`);

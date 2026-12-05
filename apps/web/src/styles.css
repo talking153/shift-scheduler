@@ -9,6 +9,8 @@
   --color-primary: var(--primary);
   --color-on-primary: var(--on-primary);
   --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-on-success: var(--on-success);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
 }

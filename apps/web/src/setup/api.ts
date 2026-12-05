@@ -1,10 +1,20 @@
 // Typed client for the E02 setup API (AD-13). The session is the httpOnly `sid` cookie; nothing here sends a businessId.
-import type { Business, Employee, RuleSet, ShiftTemplate } from '@shift-scheduler/shared';
+import type { Availability, Business, Employee, RuleSet, ShiftTemplate } from '@shift-scheduler/shared';
 
 export interface SetupData { business: Business; employees: Employee[]; templates: ShiftTemplate[]; ruleSet: RuleSet }
 export type EmployeeBody = Omit<Employee, 'id'>;
 export type TemplateBody = Omit<ShiftTemplate, 'id'>;
 export type BusinessPatchBody = Partial<Pick<Business, 'name' | 'location' | 'operatesOnWeeklyRestDay' | 'leadRole'>>;
+
+export type LinkState = 'accepting' | 'readonly' | 'expired' | 'revoked';
+/** What the token link shows the employee: nothing beyond the first name, the week and the shifts. */
+export interface LinkView {
+  state: LinkState; weekStart: string; employee: { name: string }; business: { name: string };
+  templates: { id: string; label: { he: string; en: string }; days: number[]; start: number; end: number }[];
+  availability: Availability | null;
+}
+export interface AvailabilityBody { unavailable: Availability['unavailable']; prefer: string[]; avoid: string[]; note?: string }
+export interface LinkStatus { employeeId: string; state: LinkState; submitted: boolean }
 
 /** An API error envelope `{ error: { code, params } }`; the UI renders `errors.<code>` through i18n. */
 export class ApiFailure extends Error {
@@ -43,4 +53,11 @@ export const api = {
   putTemplate: (id: string, b: TemplateBody) => call<ShiftTemplate>('PUT', `/templates/${id}`, b),
   deleteTemplate: (id: string) => call('DELETE', `/templates/${id}`),
   setRule: (id: string, enabled: boolean) => call('PUT', `/rules/${id}`, { enabled }),
+  // E03: employee token routes (no session) and the manager's link management
+  link: (token: string) => call<LinkView>('GET', `/link/${encodeURIComponent(token)}`),
+  submitAvailability: (token: string, body: AvailabilityBody) => call<Availability>('PUT', `/link/${encodeURIComponent(token)}/availability`, body),
+  issueLinks: (week: string, employeeId?: string) => call<{ links: { employeeId: string; token: string }[] }>('POST', `/weeks/${week}/links`, employeeId ? { employeeId } : {}),
+  linkStatus: (week: string) => call<{ links: LinkStatus[] }>('GET', `/weeks/${week}/links`),
+  revokeLink: (week: string, employeeId: string) => call('DELETE', `/weeks/${week}/links/${employeeId}`),
+  closeWeek: (week: string) => call<{ closed: number }>('POST', `/weeks/${week}/links/close`, {}),
 };

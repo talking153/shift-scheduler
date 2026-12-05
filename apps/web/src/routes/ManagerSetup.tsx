@@ -37,6 +37,7 @@ export default function ManagerSetup() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <a className="min-h-11 content-center underline" href={`?lang=${other}`} lang={other}>{t('setup.langToggle')}</a>
+          {state === 'ready' && <Link className={`${btnCls} content-center`} to="/manager/links">{t('landing.toLinks')}</Link>}
           {state === 'ready' && <Link className={`${btnCls} content-center`} to="/manager/week">{t('setup.toBoard')}</Link>}
         </div>
       </header>

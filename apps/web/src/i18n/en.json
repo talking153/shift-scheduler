@@ -2,7 +2,8 @@
   "landing": {
     "title": "Automatic shift scheduling for a café",
     "toBoard": "Go to the week board",
-    "toSetup": "Set up the café"
+    "toSetup": "Set up the café",
+    "toLinks": "Employee availability links"
   },
   "board": {
     "title": "Week board",
@@ -42,7 +43,25 @@
     }
   },
   "employee": {
-    "title": "My availability"
+    "title": "My availability",
+    "hello": "Hi {{name}}",
+    "week": "Week of {{from}} to {{to}}",
+    "intro": "For each shift pick: can, prefer or can't. A shift you leave alone counts as \"can\".",
+    "can": "Can",
+    "prefer": "Prefer",
+    "no": "Can't",
+    "noteLabel": "Note to the manager (optional)",
+    "send": "Send",
+    "update": "Update",
+    "sending": "Sending…",
+    "sent": "Sent. You can update it until collection closes.",
+    "loading": "Loading…",
+    "invalid": "This link is not valid or was cancelled. Ask your manager for a new one.",
+    "closed": "Collecting availability for this week is closed.",
+    "expired": "This week is already over.",
+    "failed": "Sending failed. Try again.",
+    "dayAria": "{{day}}, {{date}}",
+    "shiftAria": "{{label}} {{time}}"
   },
   "setup": {
     "title": "Café setup",
@@ -154,7 +173,10 @@
     "ROLE_IS_LEAD": "This is the shift lead role. Pick another lead role first.",
     "MINOR_RULE_LOCKED": "This rule is locked",
     "UNKNOWN_RULE": "That rule does not exist",
-    "INTERNAL": "Something went wrong. Try again."
+    "INTERNAL": "Something went wrong. Try again.",
+    "LINK_INVALID": "This link is not valid or was cancelled",
+    "LINK_CLOSED": "Collecting availability is closed",
+    "BAD_WEEK": "Pick the date of a Sunday"
   },
   "law": {
     "disclaimer": "Defaults based on public sources, not legal advice.",
@@ -181,5 +203,30 @@
       "Y11": "Minors: no work on the rest day or on holidays",
       "Y12": "From age {{ageFrom}} up to under {{ageBelow}}, in compulsory education: no work between {{nightFrom}} and {{nightTo}}"
     }
+  },
+  "links": {
+    "title": "Employee links",
+    "back": "Back to setup",
+    "week": "Week (date of the Sunday)",
+    "issueAll": "Create links for all employees",
+    "reissue": "New link",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "whatsapp": "Share on WhatsApp",
+    "revoke": "Cancel link",
+    "close": "Close availability collection",
+    "refresh": "Refresh",
+    "status": {
+      "none": "No link sent",
+      "accepting": "Waiting for availability",
+      "submitted": "Availability sent",
+      "readonly": "Collection closed",
+      "expired": "Week is over"
+    },
+    "once": "Links are shown once. After a refresh you can create a new link, which cancels the old one.",
+    "waText": "Hi {{name}}, please fill in your availability for the week starting {{week}} here: {{url}}",
+    "empty": "No active employees. Add employees in setup.",
+    "notSunday": "The date must be a Sunday",
+    "closedCount": "{{count}} links closed"
   }
 }
