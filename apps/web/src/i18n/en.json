@@ -176,7 +176,10 @@
     "INTERNAL": "Something went wrong. Try again.",
     "LINK_INVALID": "This link is not valid or was cancelled",
     "LINK_CLOSED": "Collecting availability is closed",
-    "BAD_WEEK": "Pick the date of a Sunday"
+    "BAD_WEEK": "Pick the date of a Sunday",
+    "SETUP_INCOMPLETE": "To build a schedule, add at least one employee and one shift in setup",
+    "VIOLATES_RULES": "Not saved: the change breaks a rule that cannot be overridden",
+    "NEEDS_OVERRIDE": "The change breaks a rule and was not confirmed as an exception"
   },
   "law": {
     "disclaimer": "Defaults based on public sources, not legal advice.",

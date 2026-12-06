@@ -2,7 +2,7 @@
 // documents are stored as `{ businessId, ...item }` and read back without `_id` / `businessId`.
 import { MongoClient, type Collection, type Db } from 'mongodb';
 import type { Availability, Business, Employee, ShiftTemplate } from '@shift-scheduler/shared';
-import type { LinkRecord, Repo, ResolvedLink, Scoped } from './repo.ts';
+import type { LinkRecord, Repo, ResolvedLink, Scoped, StoredWeek } from './repo.ts';
 
 const HIDE = { projection: { _id: 0, businessId: 0 } } as const;
 
@@ -29,6 +29,7 @@ export async function mongoRepo(uri: string, dbName = 'shift_scheduler'): Promis
   const toggles = db.collection('ruleToggles');
   const links = db.collection('constraintLinks');
   const avail = db.collection('availability');
+  const weeks = db.collection('weeks');
   await Promise.all([
     businesses.createIndex({ businessId: 1 }, { unique: true }),
     employees.createIndex({ businessId: 1, id: 1 }, { unique: true }),
@@ -37,6 +38,7 @@ export async function mongoRepo(uri: string, dbName = 'shift_scheduler'): Promis
     links.createIndex({ tokenHash: 1 }, { unique: true }),
     links.createIndex({ businessId: 1, weekStart: 1, employeeId: 1 }),
     avail.createIndex({ businessId: 1, weekStart: 1, employeeId: 1 }, { unique: true }),
+    weeks.createIndex({ businessId: 1, weekStart: 1 }, { unique: true }),
   ]);
   return {
     db,
@@ -62,6 +64,10 @@ export async function mongoRepo(uri: string, dbName = 'shift_scheduler'): Promis
       async get(bid, employeeId, weekStart) { return (await avail.findOne({ businessId: bid, employeeId, weekStart }, HIDE)) as unknown as Availability | null; },
       async put(bid, a) { await avail.replaceOne({ businessId: bid, employeeId: a.employeeId, weekStart: a.weekStart }, { ...a, businessId: bid }, { upsert: true }); },
       async list(bid, weekStart) { return (await avail.find({ businessId: bid, weekStart }, HIDE).toArray()) as unknown as Availability[]; },
+    },
+    weeks: {
+      async get(bid, weekStart) { return (await weeks.findOne({ businessId: bid, weekStart }, HIDE)) as unknown as StoredWeek | null; },
+      async put(bid, w) { await weeks.replaceOne({ businessId: bid, weekStart: w.weekStart }, { ...w, businessId: bid }, { upsert: true }); },
     },
   };
 }

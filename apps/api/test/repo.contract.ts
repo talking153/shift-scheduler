@@ -74,5 +74,20 @@ export function repoContract(name: string, make: () => Promise<Repo>) {
       expect(await repo.availability.list(a.id, w)).toHaveLength(1);
       expect(await repo.availability.list(b.id, w)).toEqual([]);
     });
+    it('stores a week per business and replaces it on save', async () => {
+      const repo = await make();
+      const tag = `${Date.now()}${Math.random()}`;
+      const a = blankBusiness(`wa-${tag}`, 'A');
+      const b = blankBusiness(`wb-${tag}`, 'B');
+      await repo.createBusiness(a);
+      await repo.createBusiness(b);
+      const w = '2026-12-06';
+      const wk = { weekStart: w, status: 'draft' as const, assignments: [{ shift: '0:t1', role: 'waiter', employeeId: 'e1', locked: false }], overrides: [], updatedAt: '2026-12-03T10:00:00.000Z' };
+      expect(await repo.weeks.get(a.id, w)).toBeNull();
+      await repo.weeks.put(a.id, wk);
+      await repo.weeks.put(a.id, { ...wk, assignments: [], updatedAt: '2026-12-04T10:00:00.000Z' }); // replaces
+      expect((await repo.weeks.get(a.id, w))!.assignments).toEqual([]);
+      expect(await repo.weeks.get(b.id, w)).toBeNull();
+    });
   });
 }
