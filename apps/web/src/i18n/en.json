@@ -316,7 +316,9 @@
     "BAD_WEEK": "Pick the date of a Sunday",
     "SETUP_INCOMPLETE": "To build a schedule, add at least one employee and one shift in setup",
     "VIOLATES_RULES": "Not saved: the change breaks a rule that cannot be overridden",
-    "NEEDS_OVERRIDE": "The change breaks a rule and was not confirmed as an exception"
+    "NEEDS_OVERRIDE": "The change breaks a rule and was not confirmed as an exception",
+    "EMPTY_WEEK": "The week has no assignments yet, so there is nothing to publish",
+    "NO_CHANGES": "This board is identical to the published version, so there is nothing new to publish"
   },
   "law": {
     "disclaimer": "Defaults based on public sources, not legal advice.",

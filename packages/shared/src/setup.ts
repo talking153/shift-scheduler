@@ -6,7 +6,7 @@ import { ruleSetIlV1 } from './rules';
 
 /** AD-13: `{ error: { code, params } }`; the client maps `code` to the i18n key `errors.<code>`. */
 export const API_ERROR_CODES = [
-  'NO_SESSION', 'INVALID_BODY', 'NOT_FOUND', 'UNKNOWN_ROLE', 'ROLE_IN_USE', 'ROLE_IS_LEAD', 'MINOR_RULE_LOCKED', 'UNKNOWN_RULE', 'LINK_INVALID', 'LINK_CLOSED', 'BAD_WEEK', 'SETUP_INCOMPLETE', 'VIOLATES_RULES', 'NEEDS_OVERRIDE', 'INTERNAL',
+  'NO_SESSION', 'INVALID_BODY', 'NOT_FOUND', 'UNKNOWN_ROLE', 'ROLE_IN_USE', 'ROLE_IS_LEAD', 'MINOR_RULE_LOCKED', 'UNKNOWN_RULE', 'LINK_INVALID', 'LINK_CLOSED', 'BAD_WEEK', 'EMPTY_WEEK', 'NO_CHANGES', 'SETUP_INCOMPLETE', 'VIOLATES_RULES', 'NEEDS_OVERRIDE', 'INTERNAL',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

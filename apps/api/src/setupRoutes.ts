@@ -11,6 +11,7 @@ import { ApiError, issuesOf, parseBody } from './errors.ts';
 import type { Repo, Scoped } from './repo.ts';
 import { managerLinkRouter, type Clock } from './linkRoutes.ts';
 import { boardRouter } from './boardRoutes.ts';
+import { publishRouter } from './publishRoutes.ts';
 import { readSession, setSession } from './session.ts';
 
 const newId = (prefix: string) => `${prefix}-${randomBytes(4).toString('hex')}`;
@@ -54,6 +55,7 @@ export function setupRouter(repo: Repo, secret: string, secureCookie: boolean, n
   router.use(session);
   router.use(managerLinkRouter(repo, bidOf, now));
   router.use(boardRouter(repo, bidOf, now));
+  router.use(publishRouter(repo, bidOf, now));
 
   const load = async (req: Request) => (await repo.getBusiness(bidOf(req)))!;
 

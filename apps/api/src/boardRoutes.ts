@@ -11,27 +11,46 @@ import type { Override, Repo } from './repo.ts';
 import { ruleSetFor } from './setupRoutes.ts';
 
 const isSunday = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && new Date(`${date}T00:00:00Z`).getUTCDay() === 0;
-const week = (req: Request) => { const w = String(req.params.weekStart); if (!isSunday(w)) throw new ApiError(400, 'BAD_WEEK'); return w; };
-const akey = (a: { shift: string; role: string; employeeId: string }) => `${a.shift}|${a.role}|${a.employeeId}`;
+export const week = (req: Request) => { const w = String(req.params.weekStart); if (!isSunday(w)) throw new ApiError(400, 'BAD_WEEK'); return w; };
+export const akey = (a: { shift: string; role: string; employeeId: string }) => `${a.shift}|${a.role}|${a.employeeId}`;
+
+export async function assembleInput(repo: Repo, bid: string, weekStart: string, assignments: ScheduleWeek['assignments']) {
+  const [business, employees, templates, toggles, availability] = await Promise.all([
+    repo.getBusiness(bid), repo.employees.list(bid), repo.templates.list(bid), repo.getRuleToggles(bid), repo.availability.list(bid, weekStart),
+  ]);
+  const w: ScheduleWeek = {
+    businessId: bid, weekStart, status: assignments.length ? 'draft' : 'collecting',
+    locks: assignments.filter((a) => a.locked).map((a) => ({ shift: a.shift, role: a.role, employeeId: a.employeeId })), assignments,
+  };
+  // Parsed without assignments: a reference to something that is not in the setup is a violation (BAD_REF), not an incomplete setup.
+  const parsed = WeekInput.safeParse({ business, ruleSet: ruleSetFor(toggles), employees, templates, week: { ...w, locks: [], assignments: [] }, availability, history: [] });
+  if (!parsed.success) throw new ApiError(409, 'SETUP_INCOMPLETE', { issues: issuesOf(parsed.error).slice(0, 5) });
+  return { ...parsed.data, week: w };
+}
+
+/** The one rule for what may be saved or published (AD-4, INV-9): adults' hard-rule breaks only when acknowledged. */
+export function gate(found: Found[], assignments: { shift: string; role: string; employeeId: string }[], ack: Set<string>) {
+  const flagged = new Map<string, Set<string>>();
+  const refused: Found[] = [];
+  for (const f of found) {
+    const involved = assignments.filter((a) => a.employeeId === f.employeeId && (f.shifts.length === 0 || f.shifts.includes(a.shift)));
+    const acked = involved.filter((a) => ack.has(akey(a)));
+    if (f.overridable && acked.length > 0) { for (const a of acked) flagged.set(akey(a), (flagged.get(akey(a)) ?? new Set()).add(f.code)); }
+    else refused.push(f);
+  }
+  if (refused.length) {
+    if (refused.every((f) => f.overridable)) throw new ApiError(409, 'NEEDS_OVERRIDE', { violations: refused });
+    throw new ApiError(422, 'VIOLATES_RULES', { violations: refused.filter((f) => !f.overridable) });
+  }
+  return { flagged };
+}
 
 const Body = z.object({ assignments: z.array(Assignment.omit({ explanation: true })), acknowledge: z.array(z.string()).optional() }).strict();
 
 export function boardRouter(repo: Repo, bidOf: (req: Request) => string, now: () => Date): Router {
   const r = Router();
 
-  const input = async (bid: string, weekStart: string, assignments: ScheduleWeek['assignments']) => {
-    const [business, employees, templates, toggles, availability] = await Promise.all([
-      repo.getBusiness(bid), repo.employees.list(bid), repo.templates.list(bid), repo.getRuleToggles(bid), repo.availability.list(bid, weekStart),
-    ]);
-    const w: ScheduleWeek = {
-      businessId: bid, weekStart, status: assignments.length ? 'draft' : 'collecting',
-      locks: assignments.filter((a) => a.locked).map((a) => ({ shift: a.shift, role: a.role, employeeId: a.employeeId })), assignments,
-    };
-    // Parsed without assignments: a reference to something that is not in the setup is a violation (BAD_REF), not an incomplete setup.
-    const parsed = WeekInput.safeParse({ business, ruleSet: ruleSetFor(toggles), employees, templates, week: { ...w, locks: [], assignments: [] }, availability, history: [] });
-    if (!parsed.success) throw new ApiError(409, 'SETUP_INCOMPLETE', { issues: issuesOf(parsed.error).slice(0, 5) });
-    return { ...parsed.data, week: w };
-  };
+  const input = (bid: string, weekStart: string, assignments: ScheduleWeek['assignments']) => assembleInput(repo, bid, weekStart, assignments);
 
   r.get('/weeks/:weekStart/board', async (req, res) => {
     const weekStart = week(req), bid = bidOf(req);
@@ -47,18 +66,7 @@ export function boardRouter(repo: Repo, bidOf: (req: Request) => string, now: ()
     const inst = toInstance(inp);
     const found = findViolations(inst, assignments);
     const ack = new Set(body.acknowledge ?? []);
-    const flagged = new Map<string, Set<string>>();
-    const refused: Found[] = [];
-    for (const f of found) {
-      const involved = assignments.filter((a) => a.employeeId === f.employeeId && (f.shifts.length === 0 || f.shifts.includes(a.shift)));
-      const acked = involved.filter((a) => ack.has(akey(a)));
-      if (f.overridable && acked.length > 0) { for (const a of acked) flagged.set(akey(a), (flagged.get(akey(a)) ?? new Set()).add(f.code)); }
-      else refused.push(f);
-    }
-    if (refused.length) {
-      if (refused.every((f) => f.overridable)) throw new ApiError(409, 'NEEDS_OVERRIDE', { violations: refused });
-      throw new ApiError(422, 'VIOLATES_RULES', { violations: refused.filter((f) => !f.overridable) });
-    }
+    const { flagged } = gate(found, assignments, ack);
     const overrides: Override[] = [...flagged].map(([k, codes]) => { const [shift = '', role = '', employeeId = ''] = k.split('|'); return { shift, role, employeeId, codes: [...codes] }; });
     const updatedAt = now().toISOString();
     await repo.weeks.put(bid, { weekStart, status: 'draft', assignments, overrides, updatedAt });
