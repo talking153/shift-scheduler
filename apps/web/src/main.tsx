@@ -6,6 +6,9 @@ import '@fontsource-variable/rubik';
 import './styles.css';
 import './i18n';
 import { DemoLanding } from './routes/DemoLanding';
+import { applyTheme } from './main-theme';
+
+applyTheme();
 
 // Route chunks (AD-15): the manager board is the only route that may reach the solver worker, and only
 // through its own lazy chunk. Employee routes and the landing never import it.

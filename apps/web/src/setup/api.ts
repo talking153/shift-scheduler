@@ -1,5 +1,5 @@
 // Typed client for the E02 setup API (AD-13). The session is the httpOnly `sid` cookie; nothing here sends a businessId.
-import type { Availability, Business, Employee, RuleSet, ShiftTemplate } from '@shift-scheduler/shared';
+import type { Availability, Business, Employee, RuleSet, ShiftTemplate, WeekInput } from '@shift-scheduler/shared';
 
 export interface SetupData { business: Business; employees: Employee[]; templates: ShiftTemplate[]; ruleSet: RuleSet }
 export type EmployeeBody = Omit<Employee, 'id'>;
@@ -15,6 +15,9 @@ export interface LinkView {
   /** Shifts this employee cannot legally work, by shift key, with the blocking rule and its parameters. */
   blocked: Record<string, { code: string; rule: string; params: Record<string, string | number | boolean> }>;
 }
+export interface BoardOverride { shift: string; role: string; employeeId: string; codes: string[] }
+export interface BoardData { input: WeekInput; overrides: BoardOverride[]; savedAt: string | null }
+export interface BoardAssignment { shift: string; role: string; employeeId: string; locked: boolean }
 export interface AvailabilityBody { unavailable: Availability['unavailable']; prefer: string[]; avoid: string[]; note?: string }
 export interface LinkStatus { employeeId: string; state: LinkState; submitted: boolean }
 
@@ -61,5 +64,7 @@ export const api = {
   issueLinks: (week: string, employeeId?: string) => call<{ links: { employeeId: string; token: string }[] }>('POST', `/weeks/${week}/links`, employeeId ? { employeeId } : {}),
   linkStatus: (week: string) => call<{ links: LinkStatus[] }>('GET', `/weeks/${week}/links`),
   revokeLink: (week: string, employeeId: string) => call('DELETE', `/weeks/${week}/links/${employeeId}`),
+  board: (week: string) => call<BoardData>('GET', `/weeks/${week}/board`),
+  saveBoard: (week: string, assignments: BoardAssignment[], acknowledge: string[]) => call<{ overrides: BoardOverride[]; savedAt: string }>('PUT', `/weeks/${week}/board`, { assignments, acknowledge }),
   closeWeek: (week: string) => call<{ closed: number }>('POST', `/weeks/${week}/links/close`, {}),
 };

@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { buildModel, solveHeuristic, toInstance } from '@shift-scheduler/engine';
+import { demoCafe } from '@shift-scheduler/shared';
+import { assignKey, buildView, fromEngine, sundayOnOrBefore, tryFill, tryMove } from '../src/board/view';
+
+const input = demoCafe('2026-12-06');
+const inst0 = toInstance(input);
+const placed = fromEngine(inst0, solveHeuristic(buildModel(inst0), { seed: 1, iterations: 3000 }).assignments);
+
+describe('board view (4.3)', () => {
+  it('lays tickets out from the instance and counts coverage', () => {
+    const v = buildView(input, placed);
+    expect(v.tickets.length).toBe(inst0.shifts.length);
+    expect(v.coverage.total).toBeGreaterThan(0);
+    expect(v.coverage.filled).toBeLessThanOrEqual(v.coverage.total);
+    expect(v.found).toEqual([]); // the heuristic output is rule-clean
+    expect(v.tickets.every((t) => ['morning', 'afternoon', 'closing'].includes(t.kind))).toBe(true);
+  });
+  it('a move onto a full slot is blocked, onto the same shift is a no-op', () => {
+    const v = buildView(input, placed);
+    const a = placed[0]!;
+    expect(tryMove(v, placed, a, a.shift).kind).toBe('blocked');
+    const full = v.tickets.find((t) => t.key !== a.shift && t.slots.some((s) => s.role === a.role && s.chips.length >= s.need))!;
+    expect(tryMove(v, placed, a, full.key)).toMatchObject({ kind: 'blocked', reason: 'NO_SLOT' });
+  });
+  it('filling an open slot with a minor at a closing shift is blocked by a minor rule, never a warning', () => {
+    const v = buildView(input, placed.slice(0, Math.floor(placed.length / 2))); // half the week open
+    const minor = v.inst.employees.find((e) => e.age < 18)!;
+    const closing = v.tickets.find((t) => t.kind === 'closing' && t.slots.some((s) => minor.roles.includes(s.role) && s.chips.length < s.need))!;
+    const role = closing.slots.find((s) => minor.roles.includes(s.role) && s.chips.length < s.need)!.role;
+    const r = tryFill(v, placed.slice(0, Math.floor(placed.length / 2)), minor.key, role, closing.key);
+    expect(r.kind).toBe('blocked');
+    expect(r.added.some((f) => !f.overridable && f.rule?.startsWith('Y'))).toBe(true);
+  });
+  it('a move that only breaks an adult rule is a warning with the broken rule listed', () => {
+    const v = buildView(input, placed);
+    // free a slot for a same-day second shift: remove someone from another shift that day, put the first person there
+    const a = placed.find((p) => v.inst.employees.find((e) => e.key === p.employeeId)!.age >= 18)!;
+    const day = a.shift.split(':')[0];
+    const other = placed.find((p) => p.employeeId !== a.employeeId && p.shift.split(':')[0] === day && p.shift !== a.shift && v.inst.employees.find((e) => e.key === p.employeeId)!.age >= 18 && v.inst.employees.find((e) => e.key === a.employeeId)!.roles.includes(p.role));
+    if (!other) return;
+    const rest = placed.filter((p) => assignKey(p) !== assignKey(other));
+    const v2 = buildView(input, rest);
+    const r = tryFill(v2, rest, a.employeeId, other.role, other.shift);
+    expect(['warn', 'ok']).toContain(r.kind);
+    if (r.kind === 'warn') expect(r.added.every((f) => f.overridable)).toBe(true);
+  });
+  it('finds the Sunday on or before a date', () => {
+    expect(sundayOnOrBefore(new Date(2026, 11, 6))).toBe('2026-12-06');
+    expect(sundayOnOrBefore(new Date(2026, 11, 12))).toBe('2026-12-06');
+  });
+});

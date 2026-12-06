@@ -7,6 +7,8 @@ export { buildModel, staticBlock, shiftsConflict, isWeekend, WEIGHTS } from './m
 export type { Model, Block } from './model';
 export { validate } from './validate';
 export type { Assignment as EngineAssignment, Violation } from './validate';
+export { findViolations, shiftKeyOf, OVERRIDABLE } from './findings';
+export type { Found, Placed } from './findings';
 export { evaluate } from './evaluate';
 export type { Evaluation } from './evaluate';
 export { explain } from './explain';

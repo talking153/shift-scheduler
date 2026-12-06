@@ -5,7 +5,7 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { Assignment, WeekInput, type ScheduleWeek } from '@shift-scheduler/shared';
-import { toInstance, validate, type Instance, type Violation } from '@shift-scheduler/engine';
+import { findViolations, toInstance, type Found } from '@shift-scheduler/engine';
 import { ApiError, issuesOf, parseBody } from './errors.ts';
 import type { Override, Repo } from './repo.ts';
 import { ruleSetFor } from './setupRoutes.ts';
@@ -14,33 +14,7 @@ const isSunday = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && new Date(
 const week = (req: Request) => { const w = String(req.params.weekStart); if (!isSunday(w)) throw new ApiError(400, 'BAD_WEEK'); return w; };
 const akey = (a: { shift: string; role: string; employeeId: string }) => `${a.shift}|${a.role}|${a.employeeId}`;
 
-/** Adults' rules a manager may knowingly break. Everything else (structure, minors) is never overridable. */
-export const OVERRIDABLE = new Set(['UNAVAILABLE', 'REST', 'SAME_DAY', 'DAY_MAX', 'EVE_OF_REST_MAX', 'HOURS_CAP', 'WEEKLY_REST', 'REST_DAY_NO_PERMIT']);
-
 const Body = z.object({ assignments: z.array(Assignment.omit({ explanation: true })), acknowledge: z.array(z.string()).optional() }).strict();
-
-export interface Found { code: string; rule?: string; employeeId?: string; shifts: string[]; overridable: boolean }
-
-/** Violations of a set of assignments, each tied to the people and shifts involved. */
-export function findViolations(inst: Instance, assignments: z.infer<typeof Body>['assignments']): Found[] {
-  const eIdx = new Map(inst.employees.map((e) => [e.key, e.id]));
-  const sIdx = new Map(inst.shifts.map((s) => [`${s.day}:${s.templateId}`, s.id]));
-  const out: Found[] = [];
-  const engine: { e: number; s: number; role: string }[] = [];
-  for (const a of assignments) {
-    const e = eIdx.get(a.employeeId), s = sIdx.get(a.shift);
-    if (e === undefined || s === undefined) { out.push({ code: 'BAD_REF', employeeId: a.employeeId, shifts: [a.shift], overridable: false }); continue; }
-    engine.push({ e, s, role: a.role });
-  }
-  const keyOf = (s: number) => { const x = inst.shifts[s]!; return `${x.day}:${x.templateId}`; };
-  for (const v of validate(inst, engine) as Violation[]) {
-    const e = typeof v.e === 'number' ? inst.employees[v.e] : undefined;
-    const ss = (Array.isArray(v.s) ? v.s : typeof v.s === 'number' ? [v.s] : typeof v.day === 'number' ? inst.shifts.filter((x) => x.day === v.day).map((x) => x.id) : []) as number[];
-    const minor = (e !== undefined && e.age < 18) || String(v.rule ?? '').startsWith('Y') || v.code.startsWith('MINOR_');
-    out.push({ code: v.code, ...(v.rule ? { rule: v.rule } : {}), ...(e ? { employeeId: e.key } : {}), shifts: ss.map(keyOf), overridable: OVERRIDABLE.has(v.code) && !minor });
-  }
-  return out;
-}
 
 export function boardRouter(repo: Repo, bidOf: (req: Request) => string, now: () => Date): Router {
   const r = Router();

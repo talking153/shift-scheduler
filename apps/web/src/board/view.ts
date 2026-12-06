@@ -1,0 +1,94 @@
+// Pure read model of the week board (E04): the engine instance for the week as it stands, who sits where, and the
+// what-if check behind every drag. No React, no worker: only the engine core, which never imports HiGHS (AD-15).
+import { buildModel, evaluate, findViolations, shiftKeyOf, toInstance, type Found, type Instance, type Model } from '@shift-scheduler/engine';
+import type { Assignment, WeekInput } from '@shift-scheduler/shared';
+
+export type Placed = Pick<Assignment, 'shift' | 'role' | 'employeeId' | 'locked'>;
+export type Kind = 'morning' | 'afternoon' | 'closing';
+export interface Slot { role: string; lead: boolean; need: number; chips: Placed[] }
+export interface Ticket { key: string; shiftId: number; day: number; templateId: string; start: number; end: number; kind: Kind; slots: Slot[]; missing: number }
+export interface BoardView {
+  inst: Instance; model: Model; tickets: Ticket[]; byKey: Map<string, Ticket>; found: Found[];
+  coverage: { filled: number; total: number }; unfilled: { shift: string; role: string; missing: number }[];
+}
+
+export const assignKey = (a: Pick<Placed, 'shift' | 'role' | 'employeeId'>) => `${a.shift}|${a.role}|${a.employeeId}`;
+const kindOf = (closing: boolean, start: number): Kind => (closing ? 'closing' : start < 12 * 60 ? 'morning' : 'afternoon');
+
+/** The input with these assignments (and the locked ones as locks) in place of whatever it carried. */
+export function withPlaced(input: WeekInput, placed: readonly Placed[]): WeekInput {
+  return { ...input, week: { ...input.week, assignments: placed.map((a) => ({ ...a })), locks: placed.filter((a) => a.locked).map((a) => ({ shift: a.shift, role: a.role, employeeId: a.employeeId })) } };
+}
+
+export function toEngine(inst: Instance, placed: readonly Placed[]) {
+  const eIdx = new Map(inst.employees.map((e) => [e.key, e.id]));
+  const sIdx = new Map(inst.shifts.map((s) => [shiftKeyOf(s), s.id]));
+  return placed.flatMap((a) => { const e = eIdx.get(a.employeeId), s = sIdx.get(a.shift); return e === undefined || s === undefined ? [] : [{ e, s, role: a.role }]; });
+}
+export function fromEngine(inst: Instance, list: readonly { e: number; s: number; role: string }[], locked: ReadonlySet<string> = new Set()): Placed[] {
+  return list.map((a) => { const p = { shift: shiftKeyOf(inst.shifts[a.s]!), role: a.role, employeeId: inst.employees[a.e]!.key }; return { ...p, locked: locked.has(assignKey(p)) }; });
+}
+
+export function buildView(input: WeekInput, placed: readonly Placed[]): BoardView {
+  const inst = toInstance(withPlaced(input, placed));
+  const model = buildModel(inst);
+  const ev = evaluate(model, toEngine(inst, placed));
+  const tickets: Ticket[] = inst.shifts.map((s) => {
+    const key = shiftKeyOf(s);
+    const mine = placed.filter((a) => a.shift === key);
+    const slots: Slot[] = [];
+    for (const d of inst.demands.filter((x) => x.shift === s.id)) {
+      const ex = slots.find((x) => x.role === d.role);
+      if (ex) { ex.need += d.count; ex.lead ||= d.lead; } else slots.push({ role: d.role, lead: d.lead, need: d.count, chips: [] });
+    }
+    slots.sort((a, b) => Number(b.lead) - Number(a.lead));
+    for (const a of mine) slots.find((x) => x.role === a.role)?.chips.push(a); // extra chips (over-filled) stay visible and are flagged
+    const tpl = input.templates.find((t) => t.id === s.templateId)!;
+    return { key, shiftId: s.id, day: s.day, templateId: s.templateId, start: s.start - s.day * 1440, end: s.end - s.day * 1440, kind: kindOf(tpl.closing, s.start - s.day * 1440), slots, missing: slots.reduce((n, x) => n + Math.max(0, x.need - x.chips.length), 0) };
+  });
+  const total = inst.demands.reduce((n, d) => n + d.count, 0);
+  return {
+    inst, model, tickets, byKey: new Map(tickets.map((t) => [t.key, t])), found: findViolations(inst, placed),
+    coverage: { filled: total - ev.unfilled, total },
+    unfilled: ev.unfilledList.map((u) => ({ shift: shiftKeyOf(inst.shifts[u.shift]!), role: u.role, missing: u.missing })),
+  };
+}
+
+const sig = (f: Found) => `${f.code}|${f.rule ?? ''}|${f.employeeId ?? ''}|${[...f.shifts].sort().join(',')}`;
+
+export type DropResult =
+  | { kind: 'ok'; placed: Placed[]; added: Found[] }
+  | { kind: 'warn'; placed: Placed[]; added: Found[] }
+  | { kind: 'blocked'; reason: 'NO_SLOT' | 'SAME' | 'RULES'; added: Found[] };
+
+/** What dropping a placement on a shift would do: the violations it adds (not the ones already there). */
+export function tryMove(view: BoardView, placed: readonly Placed[], from: Placed, toShift: string): DropResult {
+  if (from.shift === toShift) return { kind: 'blocked', reason: 'SAME', added: [] };
+  const target = view.byKey.get(toShift);
+  const slot = target?.slots.find((s) => s.role === from.role);
+  if (!target || !slot || slot.chips.length >= slot.need) return { kind: 'blocked', reason: 'NO_SLOT', added: [] };
+  const next = placed.filter((a) => assignKey(a) !== assignKey(from)).concat({ ...from, shift: toShift, locked: true });
+  return judge(view, next);
+}
+
+/** Adds a person to an open slot (the fill menu). */
+export function tryFill(view: BoardView, placed: readonly Placed[], employeeId: string, role: string, shift: string): DropResult {
+  const slot = view.byKey.get(shift)?.slots.find((s) => s.role === role);
+  if (!slot || slot.chips.length >= slot.need) return { kind: 'blocked', reason: 'NO_SLOT', added: [] };
+  return judge(view, [...placed, { shift, role, employeeId, locked: true }]);
+}
+
+function judge(view: BoardView, next: Placed[]): DropResult {
+  const before = new Set(view.found.map(sig));
+  const added = findViolations(view.inst, next).filter((f) => !before.has(sig(f)));
+  if (added.some((f) => !f.overridable)) return { kind: 'blocked', reason: 'RULES', added };
+  return added.length ? { kind: 'warn', placed: next, added } : { kind: 'ok', placed: next, added };
+}
+
+/** The Sunday on or before a date, as YYYY-MM-DD. */
+export function sundayOnOrBefore(d: Date): string {
+  const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  x.setUTCDate(x.getUTCDate() - x.getUTCDay());
+  return x.toISOString().slice(0, 10);
+}
+export const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);

@@ -40,6 +40,136 @@
       "exact": "Exact fair share: {{share}} {{metric}} shifts over {{weeks}} weeks.",
       "FAIR_SHARE": "Available for {{metric}} shifts in every week.",
       "FAIR_SHARE_REDUCED_BY_AVAILABILITY": "Share reduced: available for {{metric}} shifts in {{availableWeeks}} of {{weeks}} weeks."
+    },
+    "nav": {
+      "label": "Week navigation",
+      "prev": "Previous week",
+      "next": "Next week"
+    },
+    "solve": "Auto-schedule",
+    "resolve": "Re-schedule",
+    "solving": "Scheduling…",
+    "toSetup": "Setup",
+    "theme": "Dark / light",
+    "loading": "Loading the week…",
+    "welcome": "No business yet. Start in setup.",
+    "loadFailed": "We could not load the schedule. Nothing was changed.",
+    "retry": "Try again",
+    "phase": {
+      "drafting": "First draft…",
+      "improving": "Improving…"
+    },
+    "saving": "Saving…",
+    "saved": "Saved",
+    "coverage": {
+      "label": "Shift coverage",
+      "text": "roles filled",
+      "missing": "{{count}} missing"
+    },
+    "notice": {
+      "blocked": "{{name}} was not moved to {{target}}: {{why}}"
+    },
+    "confirm": {
+      "override": "Moving {{name}} here would break: {{list}}\nKeep it as a manual exception?"
+    },
+    "empty": {
+      "title": "No schedule for this week yet",
+      "body": "Auto-schedule from the availability collected, or fill each shift by hand.",
+      "manual": "Add shifts by hand"
+    },
+    "close": "Close",
+    "noShifts": "No shifts",
+    "ticket": {
+      "aria": "{{label}}, {{day}} {{from}} to {{to}}. Assigned: {{names}}. Missing: {{missing}}",
+      "nobody": "nobody"
+    },
+    "slot": {
+      "missing": "Missing: {{role}}"
+    },
+    "chip": {
+      "aria": "{{name}}, {{role}}. Press Space to lift and move",
+      "lead": "Lead",
+      "menu": "Move and actions for {{name}}"
+    },
+    "why": {
+      "open": "Why is {{name}} on this shift?",
+      "title": "Why is {{name}} here?",
+      "loading": "Checking…",
+      "HAS_ROLE": "Has the role: {{role}}",
+      "AVAILABLE": "Available for the shift",
+      "PREFERRED": "Asked for this shift",
+      "ASSIGNED_DESPITE_AVOID": "Asked to avoid this shift",
+      "LOCKED": "Locked here by hand",
+      "canSwap": "Could be swapped with: {{names}}",
+      "blockedHeading": "Others who cannot:"
+    },
+    "listJoin": ", ",
+    "unfilled": {
+      "title": "{{count}} roles unfilled",
+      "item": "{{shift}} · {{role}}: missing {{count}}",
+      "summary": "Free for this role: {{k}} of {{n}}",
+      "fixes": "What would fix it:"
+    },
+    "fix": {
+      "ASK_TO_FREE_SHIFT": "Ask {{name}} to free the shift",
+      "RAISE_HOURS_CAP": "Raise {{name}}'s hours cap by {{hours}} h",
+      "MOVE_AND_COVER": "Move {{name}} off {{from}}, and {{cover}} covers it",
+      "ADD_ROLE": "Give {{name}} the role {{role}}",
+      "ADD_STAFF": "Nobody can take it: add someone with the role {{role}}"
+    },
+    "validation": {
+      "title": "Rule check",
+      "jump": "Jump to shift"
+    },
+    "badge": {
+      "override": "Manual exception",
+      "hard": "Violation",
+      "locked": "Cannot be overridden"
+    },
+    "violation": {
+      "UNAVAILABLE": "Marked as unavailable",
+      "OVERFILL": "More people than needed",
+      "ROLE": "Does not have the role",
+      "BAD_REF": "A placement that is not in setup",
+      "DOUBLE_BOOKED": "On the same shift twice",
+      "SAME_DAY": "On two shifts the same day",
+      "OVERLAP": "Overlapping shifts",
+      "HOURS_CAP_CONTRACT": "Over the contract hours",
+      "OTHER": "Invalid placement"
+    },
+    "block": {
+      "UNAVAILABLE": "Marked as unavailable",
+      "HOURS_CAP_CONTRACT": "At the contract hours cap",
+      "SAME_DAY": "Already on a shift that day",
+      "ALREADY_ON_SHIFT": "Already on this shift",
+      "NOT_CHOSEN": "Free, but not chosen",
+      "NO_ROLE": "Does not have the role",
+      "OTHER": "Not possible"
+    },
+    "drop": {
+      "ok": "Can be placed here",
+      "warn": "Would break a rule: can be confirmed as an exception",
+      "blocked": "Not possible: a rule that cannot be overridden",
+      "noSlot": "No open slot for this role",
+      "same": "This is the same shift"
+    },
+    "drag": {
+      "instructions": "To move: Space to lift, arrow keys to pick a shift, Space to drop, Esc to cancel. You can also open the actions menu and pick a shift.",
+      "start": "{{name}} lifted",
+      "over": "Over {{target}}: {{verdict}}",
+      "drop": "{{name}} dropped on {{target}}",
+      "cancel": "Move cancelled"
+    },
+    "menu": {
+      "title": "Move and settings for {{name}}",
+      "lock": "Lock on this shift (re-scheduling keeps it)",
+      "unlock": "Unlock",
+      "remove": "Remove from the shift",
+      "here": "Current shift"
+    },
+    "fill": {
+      "title": "Who goes on: {{shift}} · {{role}}",
+      "nobody": "No other employees with this role."
     }
   },
   "employee": {
@@ -206,7 +336,9 @@
       "Y10": "Minors: at least {{minRestBetweenDaysH}} hours of rest between workdays",
       "Y11": "Minors: no work on the rest day or on holidays",
       "Y12": "From age {{ageFrom}} up to under {{ageBelow}}, in compulsory education: no work between {{nightFrom}} and {{nightTo}}"
-    }
+    },
+    "noViolations": "No labour-rule violations in this schedule",
+    "rulesOk": "Does not break the labour rules that are set"
   },
   "links": {
     "title": "Employee links",

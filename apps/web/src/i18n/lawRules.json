@@ -22,5 +22,11 @@
   ],
   "blockedPrefix": [
     "*"
+  ],
+  "noViolations": [
+    "*"
+  ],
+  "rulesOk": [
+    "*"
   ]
 }

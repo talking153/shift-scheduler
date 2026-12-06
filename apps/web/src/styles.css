@@ -11,8 +11,16 @@
   --color-danger: var(--danger);
   --color-success: var(--success);
   --color-on-success: var(--on-success);
+  --color-warning: var(--warning);
+  --color-lead: var(--lead);
+  --color-on-lead: var(--on-lead);
+  --color-on-danger: var(--on-danger);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
 }
 
 body { background: var(--paper); color: var(--ink); font-family: var(--font-body); }
+
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
