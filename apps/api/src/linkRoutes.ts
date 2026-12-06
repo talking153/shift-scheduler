@@ -124,9 +124,24 @@ export function employeeLinkRouter(repo: Repo, now: Clock): Router {
     res.json({
       state, weekStart: link.weekStart, employee: { name: employee.name }, business: { name: business.name },
       templates: templates.map((t: ShiftTemplate) => ({ id: t.id, label: t.label, days: t.days, start: t.start, end: t.end })),
-      availability,
+      availability, published: await repo.published.current(link.businessId, link.weekStart).then((c) => (c ? { n: c.n } : null)),
       blocked: blockedShifts(business, ruleSetFor(toggles), templates, employees, employee, link.weekStart),
     });
+  });
+
+  /** The employee's own shifts from the current published version only (AD-10, INV-10); never colleagues, never the draft. */
+  r.get('/link/:token/shifts', async (req, res) => {
+    const { link, state, employee, business } = await resolve(req);
+    if (state === 'expired') throw new ApiError(409, 'LINK_CLOSED', { state });
+    const [cur, templates] = await Promise.all([repo.published.current(link.businessId, link.weekStart), repo.templates.list(link.businessId)]);
+    const byId = new Map(templates.map((t: ShiftTemplate) => [t.id, t]));
+    const shifts = (cur?.assignments ?? []).filter((a) => a.employeeId === employee.id).flatMap((a) => {
+      const [day, templateId] = a.shift.split(':');
+      const t = byId.get(templateId ?? '');
+      const role = business.roles.find((x) => x.id === a.role);
+      return t ? [{ day: Number(day), start: t.start, end: t.end, label: t.label, role: { id: a.role, label: role?.label ?? { he: a.role, en: a.role } } }] : [];
+    }).sort((x, y) => x.day - y.day || x.start - y.start);
+    res.json({ state, weekStart: link.weekStart, version: cur ? { n: cur.n, publishedAt: cur.publishedAt } : null, shifts });
   });
 
   r.put('/link/:token/availability', async (req, res) => {

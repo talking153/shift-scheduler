@@ -123,3 +123,57 @@ describe('publish API (5.2)', () => {
     expect(s.versions).toEqual([]);
   });
 });
+
+describe('employee shifts API (5.3)', () => {
+  const tokenOf = async (mgr: ReturnType<typeof request.agent>, employeeId: string) =>
+    (await mgr.post(`/api/v1/weeks/${W}/links`).send({ employeeId })).body.links[0].token as string;
+
+  it('shows nothing before a publish, then exactly the employee\'s own shifts, never a colleague\'s', async () => {
+    const { app, mgr, good, save } = await cafe();
+    const [me, other] = [...new Set(good.map((a) => a.employeeId))] as [string, string];
+    const t = await tokenOf(mgr, me);
+    expect((await request(app).get(`/api/v1/link/${t}`)).body.published).toBeNull();
+    const none = await request(app).get(`/api/v1/link/${t}/shifts`);
+    expect(none.body).toMatchObject({ version: null, shifts: [] });
+    await save(good);
+    expect((await request(app).get(`/api/v1/link/${t}/shifts`)).body.shifts).toEqual([]); // a draft is invisible
+    await mgr.post(`/api/v1/weeks/${W}/publish`).send({});
+    const res = await request(app).get(`/api/v1/link/${t}/shifts`);
+    expect(res.status).toBe(200);
+    expect(res.body.version.n).toBe(1);
+    expect(res.body.shifts).toHaveLength(good.filter((a) => a.employeeId === me).length);
+    expect(JSON.stringify(res.body)).not.toContain(other);
+    expect(res.body.shifts[0]).toMatchObject({ role: { label: { he: expect.any(String), en: expect.any(String) } } });
+    expect((await request(app).get(`/api/v1/link/${t}`)).body.published).toEqual({ n: 1 });
+  });
+
+  it('does not change what the employee sees until an explicit republish (INV-10)', async () => {
+    const { app, mgr, good, save } = await cafe();
+    const first = good[0]!;
+    const t = await tokenOf(mgr, first.employeeId);
+    await save(good);
+    await mgr.post(`/api/v1/weeks/${W}/publish`).send({});
+    const before = (await request(app).get(`/api/v1/link/${t}/shifts`)).body.shifts;
+    await save(good.filter((a) => a !== first));
+    expect((await request(app).get(`/api/v1/link/${t}/shifts`)).body.shifts).toEqual(before);
+    await mgr.post(`/api/v1/weeks/${W}/publish`).send({});
+    const after = await request(app).get(`/api/v1/link/${t}/shifts`);
+    expect(after.body.version.n).toBe(2);
+    expect(after.body.shifts).toHaveLength(before.length - 1);
+  });
+
+  it('answers revoked and unknown tokens alike; still works when availability collection is closed', async () => {
+    const { app, mgr, good, save } = await cafe();
+    const me = good[0]!.employeeId;
+    const t = await tokenOf(mgr, me);
+    await save(good);
+    await mgr.post(`/api/v1/weeks/${W}/publish`).send({});
+    await mgr.post(`/api/v1/weeks/${W}/links/close`).send({});
+    expect((await request(app).get(`/api/v1/link/${t}/shifts`)).body.shifts.length).toBeGreaterThan(0);
+    await mgr.delete(`/api/v1/weeks/${W}/links/${me}`).expect(204);
+    const revoked = await request(app).get(`/api/v1/link/${t}/shifts`);
+    const unknown = await request(app).get('/api/v1/link/nope/shifts');
+    expect(revoked.status).toBe(404);
+    expect(revoked.body).toEqual(unknown.body);
+  });
+});
