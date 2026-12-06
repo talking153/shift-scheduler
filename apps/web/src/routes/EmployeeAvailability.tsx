@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { shiftKey } from '@shift-scheduler/shared';
 import { api, ApiFailure, type LinkView } from '../setup/api';
-import { dayName, Disclaimer, toHHMM } from '../setup/ui';
+import { dateOf, dayName, Disclaimer, toHHMM } from '../setup/ui';
+import MyShifts from './MyShifts';
 
 // Employee route (token link, E03): mobile first, no app or signup. Must never import the engine worker or highs
 // (AD-15, bundle test). Can = nothing stored; Prefer = prefer[shiftKey]; Can't = an unavailable interval equal to the shift.
@@ -14,11 +15,6 @@ const label: Record<Choice, string> = { can: 'employee.can', pref: 'employee.pre
 const style: Record<Choice, string> = {
   can: 'bg-success text-on-success', pref: 'bg-primary text-on-primary', no: 'bg-ink text-paper',
 };
-
-/** A date `n` days after a YYYY-MM-DD week start, formatted in the active language. */
-function dateOf(weekStart: string, n: number, lang: string, opts: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(lang === 'en' ? 'en' : 'he-IL', { ...opts, timeZone: 'UTC' }).format(new Date(Date.parse(`${weekStart}T00:00:00Z`) + n * 86400000));
-}
 
 export default function EmployeeAvailability() {
   const { t, i18n } = useTranslation();
@@ -33,13 +29,14 @@ export default function EmployeeAvailability() {
   const [failed, setFailed] = useState(false);
   const [submitMs, setSubmitMs] = useState<number | null>(null);
   const opened = useRef(0);
+  const [mode, setMode] = useState<'shifts' | 'form' | null>(null); // null: decided from the first load (E05)
 
   useEffect(() => {
     let live = true;
     api.link(token).then((v) => {
       if (!live) return;
       opened.current = performance.now();
-      setView(v); setNote(v.availability?.note ?? ''); setSent(v.availability !== null);
+      setView(v); setMode((m) => m ?? (v.published && v.state !== 'expired' ? 'shifts' : 'form')); setNote(v.availability?.note ?? ''); setSent(v.availability !== null);
       const init: Record<string, Choice> = {};
       for (const tpl of v.templates) for (const d of tpl.days) {
         const k = shiftKey(d, tpl.id);
@@ -86,11 +83,13 @@ export default function EmployeeAvailability() {
   if (phase === 'invalid' || !view) return <main className="mx-auto max-w-lg p-4"><h1 className="font-display text-2xl font-bold">{t('employee.title')}</h1><p className="mt-4" role="alert">{t('employee.invalid')}</p></main>;
 
   const accepting = view.state === 'accepting';
+  if (mode === 'shifts') return <MyShifts token={token} view={view} lang={lang} onForm={accepting ? () => setMode('form') : undefined} />;
   return (
     <main className="mx-auto max-w-lg px-4 pb-32 pt-5" data-testid="availability">
       <h1 className="font-display text-2xl font-extrabold">{t('employee.hello', { name: `⁨${view.employee.name}⁩` })}</h1>
       <p className="text-muted">{view.business.name} · {t('employee.week', { from: dateOf(view.weekStart, 0, lang, { day: 'numeric', month: 'numeric' }), to: dateOf(view.weekStart, 6, lang, { day: 'numeric', month: 'numeric' }) })}</p>
       {!accepting && <p className="mt-4 rounded-md border border-ink/40 px-3 py-2" role="status">{t(view.state === 'expired' ? 'employee.expired' : 'employee.closed')}</p>}
+      {view.published && view.state !== 'expired' && <button type="button" className="mt-3 min-h-11 underline" onClick={() => setMode('shifts')} data-testid="to-shifts">{t('employee.shifts.back')}</button>}
       {accepting && <p className="mt-3">{t('employee.intro')}</p>}
 
       <div className="mt-4 space-y-3">

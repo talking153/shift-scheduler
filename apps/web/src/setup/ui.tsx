@@ -98,3 +98,8 @@ export function dayName(day: number, lang: string, style: 'long' | 'short' = 'lo
   return new Intl.DateTimeFormat(lang === 'en' ? 'en' : 'he-IL', { weekday: style }).format(new Date(2026, 11, 6 + day));
 }
 export const todayIso = () => new Date().toISOString().slice(0, 10);
+
+/** A date `n` days after a YYYY-MM-DD week start, formatted in the active language. */
+export function dateOf(weekStart: string, n: number, lang: string, opts: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat(lang === 'en' ? 'en' : 'he-IL', { ...opts, timeZone: 'UTC' }).format(new Date(Date.parse(`${weekStart}T00:00:00Z`) + n * 86400000));
+}

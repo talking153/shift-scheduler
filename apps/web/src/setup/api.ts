@@ -12,6 +12,8 @@ export interface LinkView {
   state: LinkState; weekStart: string; employee: { name: string }; business: { name: string };
   templates: { id: string; label: { he: string; en: string }; days: number[]; start: number; end: number }[];
   availability: Availability | null;
+  /** The current published version, if any (E05). */
+  published: { n: number } | null;
   /** Shifts this employee cannot legally work, by shift key, with the blocking rule and its parameters. */
   blocked: Record<string, { code: string; rule: string; params: Record<string, string | number | boolean> }>;
 }
@@ -19,6 +21,14 @@ export interface BoardOverride { shift: string; role: string; employeeId: string
 export interface BoardData { input: WeekInput; overrides: BoardOverride[]; savedAt: string | null }
 export interface BoardAssignment { shift: string; role: string; employeeId: string; locked: boolean }
 export interface AvailabilityBody { unavailable: Availability['unavailable']; prefer: string[]; avoid: string[]; note?: string }
+export interface MyShift { day: number; start: number; end: number; label: { he: string; en: string }; role: { id: string; label: { he: string; en: string } } }
+export interface MyShifts { state: LinkState; weekStart: string; version: { n: number; publishedAt: string } | null; shifts: MyShift[] }
+export type WeekState = 'unpublished' | 'published' | 'editing';
+export interface PublishSummary {
+  state: WeekState;
+  current: { n: number; publishedAt: string; affectedEmployeeIds: string[]; resentEmployeeIds: string[]; overrideAcks: BoardOverride[] } | null;
+  versions: { n: number; publishedAt: string; affectedCount: number }[];
+}
 export interface LinkStatus { employeeId: string; state: LinkState; submitted: boolean }
 
 /** An API error envelope `{ error: { code, params } }`; the UI renders `errors.<code>` through i18n. */
@@ -66,5 +76,9 @@ export const api = {
   revokeLink: (week: string, employeeId: string) => call('DELETE', `/weeks/${week}/links/${employeeId}`),
   board: (week: string) => call<BoardData>('GET', `/weeks/${week}/board`),
   saveBoard: (week: string, assignments: BoardAssignment[], acknowledge: string[]) => call<{ overrides: BoardOverride[]; savedAt: string }>('PUT', `/weeks/${week}/board`, { assignments, acknowledge }),
+  myShifts: (token: string) => call<MyShifts>('GET', `/link/${encodeURIComponent(token)}/shifts`),
+  published: (week: string) => call<PublishSummary>('GET', `/weeks/${week}/published`),
+  publish: (week: string, acknowledge: string[]) => call<PublishSummary & { version: { n: number } }>('POST', `/weeks/${week}/publish`, { acknowledge }),
+  markResent: (week: string, n: number, employeeId: string) => call<PublishSummary>('POST', `/weeks/${week}/published/${n}/resent`, { employeeId }),
   closeWeek: (week: string) => call<{ closed: number }>('POST', `/weeks/${week}/links/close`, {}),
 };

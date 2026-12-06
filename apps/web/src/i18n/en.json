@@ -177,6 +177,32 @@
     "fill": {
       "title": "Who goes on: {{shift}} · {{role}}",
       "nobody": "No other employees with this role."
+    },
+    "pub": {
+      "button": "Publish",
+      "rebutton": "Publish update",
+      "state": {
+        "unpublished": "Not published",
+        "published": "Published: version {{n}}",
+        "editing": "Version {{n}} is live. You have unpublished changes."
+      },
+      "sheetTitle": "Publish to employees",
+      "sheetBody": "Employees see this version on their link. Later edits stay private until you publish again.",
+      "ackTitle": "Exceptions you are approving",
+      "ackBody": "These manual exceptions break a rule for an adult. Publishing records that you approved them.",
+      "ackConfirm": "I approve these exceptions",
+      "confirm": "Publish now",
+      "cancel": "Cancel",
+      "done": "Published version {{n}}",
+      "affectedTitle": "Send the link to {{count}} people",
+      "affectedBody": "Their shifts changed. Sending gives them a fresh link (the old one stops working).",
+      "share": "Send on WhatsApp",
+      "sent": "Sent",
+      "none": "No one needs a new link.",
+      "waText": "Hi {{name}}, the schedule for the week of {{from}} is ready: {{url}}",
+      "failed": "Publishing failed. Try again.",
+      "copy": "Copy link",
+      "copied": "Copied"
     }
   },
   "employee": {
@@ -198,7 +224,17 @@
     "expired": "This week is already over.",
     "failed": "Sending failed. Try again.",
     "dayAria": "{{day}}, {{date}}",
-    "shiftAria": "{{label}} {{time}}"
+    "shiftAria": "{{label}} {{time}}",
+    "shifts": {
+      "title": "My shifts",
+      "version": "Published schedule, version {{n}}",
+      "none": "You have no shifts this week.",
+      "notYet": "This week's schedule has not been published yet. Check again after your manager shares it.",
+      "updateAvail": "Update my availability",
+      "back": "Back to my shifts",
+      "role": "as {{role}}",
+      "failed": "Could not load your shifts. Try again."
+    }
   },
   "setup": {
     "title": "Café setup",
