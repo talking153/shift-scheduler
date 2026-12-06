@@ -10,3 +10,5 @@ coverage/
 __pycache__/
 .venv/
 .claude/settings.local.json
+test-results/
+playwright-report/

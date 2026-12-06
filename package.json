@@ -14,6 +14,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p bench/tsconfig.json",
     "test": "vitest run && node --test tests/*.test.mjs && npm run test:bundle",
     "test:bundle": "npm run build -w @shift-scheduler/web && node apps/web/scripts/bundle-check.mjs",
+    "test:e2e": "npm run build -w @shift-scheduler/web && playwright test",
     "test:spike": "cd spikes/solver && node --test test/*.test.js",
     "dev:web": "npm run dev -w @shift-scheduler/web",
     "dev:api": "npm run dev -w @shift-scheduler/api",
@@ -24,6 +25,7 @@
     "bench:report": "node bench/report.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }
