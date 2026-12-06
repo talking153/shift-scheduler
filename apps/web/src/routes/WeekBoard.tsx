@@ -5,6 +5,7 @@ import { explain, type Explanations, type RaceEvent } from '@shift-scheduler/eng
 import type { RuleSet, WeekInput } from '@shift-scheduler/shared';
 import { BoardGrid, Sheet } from '../board/BoardGrid';
 import { Alert, ChevronEnd, ChevronStart, CircleAlert, Clipboard, Cup, MoonSun, Sparkles } from '../board/icons';
+import PublishPanel from '../board/PublishPanel';
 import { UnfilledPanel, ValidationPanel } from '../board/Notes';
 import { CodeLine, codeText, namesFor } from '../board/texts';
 import { addDays, assignKey, buildView, fromEngine, sundayOnOrBefore, toEngine, withPlaced, type DropResult, type Placed } from '../board/view';
@@ -178,6 +179,8 @@ export default function WeekBoard() {
               <p className="text-sm" data-testid="coverage"><bdi>{view.coverage.filled}/{view.coverage.total}</bdi> {t('board.coverage.text')}{view.coverage.filled < view.coverage.total && <strong className="ms-2 text-danger">{t('board.coverage.missing', { count: view.coverage.total - view.coverage.filled })}</strong>}</p>
             </div>
           </div>
+
+          <PublishPanel weekStart={weekStart} view={view} ruleSet={ruleSet} names={names} overrides={overrides} assigned={placed.length} busy={busy || save === 'saving'} lang={lang} refresh={`${save}|${placed.length}`} />
 
           {notice && <p role="alert" className={`flex items-start justify-between gap-3 rounded-lg border-2 bg-surface p-3 text-sm ${notice.tone === 'danger' ? 'border-danger' : 'border-warning'}`} data-testid="notice"><span className="flex items-start gap-2"><CircleAlert className="mt-0.5 shrink-0 text-danger" />{notice.text}</span><button type="button" className="min-h-11 underline" onClick={() => setNotice(null)}>{t('board.close')}</button></p>}
 
