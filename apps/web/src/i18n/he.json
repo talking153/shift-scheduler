@@ -188,6 +188,7 @@
     "compulsoryEducationLabel": "חייב/ת בחינוך חובה",
     "compulsoryEducationHint": "משפיע על חלון הלילה של בני {{ageFrom}}–{{ageTo}}: עם הסימון הם לא עובדים בין {{onFrom}} ל-{{onTo}}, בלי הסימון בין {{offFrom}} ל-{{offTo}}.",
     "minorLocked": "כללים שמגנים על קטינים נעולים ואי אפשר לכבות אותם.",
+    "blockedPrefix": "המשמרת לא פתוחה לך:",
     "rule": {
       "A1": "מנוחה של לפחות {{minRestBetweenDaysH}} שעות בין יום עבודה לבא",
       "A2": "מנוחה שבועית של {{weeklyRestH}} שעות רצופות",

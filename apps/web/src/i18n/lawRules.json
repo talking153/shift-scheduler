@@ -19,5 +19,8 @@
   ],
   "minorLocked": [
     "*"
+  ],
+  "blockedPrefix": [
+    "*"
   ]
 }

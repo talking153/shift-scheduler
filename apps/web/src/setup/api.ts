@@ -12,6 +12,8 @@ export interface LinkView {
   state: LinkState; weekStart: string; employee: { name: string }; business: { name: string };
   templates: { id: string; label: { he: string; en: string }; days: number[]; start: number; end: number }[];
   availability: Availability | null;
+  /** Shifts this employee cannot legally work, by shift key, with the blocking rule and its parameters. */
+  blocked: Record<string, { code: string; rule: string; params: Record<string, string | number | boolean> }>;
 }
 export interface AvailabilityBody { unavailable: Availability['unavailable']; prefer: string[]; avoid: string[]; note?: string }
 export interface LinkStatus { employeeId: string; state: LinkState; submitted: boolean }

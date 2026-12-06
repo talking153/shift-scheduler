@@ -3,8 +3,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
-import { Availability, Interval, ShiftKey, type Employee, type ShiftTemplate } from '@shift-scheduler/shared';
+import { Availability, Interval, ShiftKey, type Business, type Employee, type RuleSet, type ScheduleWeek, type ShiftTemplate } from '@shift-scheduler/shared';
+import { staticBlock, toInstance } from '@shift-scheduler/engine';
 import { ApiError, issuesOf, parseBody } from './errors.ts';
+import { ruleSetFor } from './setupRoutes.ts';
 import type { LinkRecord, Repo } from './repo.ts';
 
 export type Clock = () => Date;
@@ -71,6 +73,33 @@ export function managerLinkRouter(repo: Repo, bidOf: (req: Request) => string, n
   return r;
 }
 
+/**
+ * Shifts this employee can never legally work (minor rules, rest-day window, day caps), by shift key, each with the
+ * rule id that blocks it. Availability is left out on purpose: "can't" is the employee's own choice, not the law's.
+ */
+export type BlockedShift = { code: string; rule: string; params: Record<string, unknown> };
+export function blockedShifts(business: Business, ruleSet: RuleSet, templates: ShiftTemplate[], employees: Employee[], employee: Employee, weekStart: string): Record<string, BlockedShift> {
+  const out: Record<string, BlockedShift> = {};
+  const blk = (code: string, rule: string): BlockedShift => ({ code, rule, params: ruleSet.rules.find((r) => r.id === rule)?.params ?? {} });
+  if (templates.length === 0) return out;
+  const week: ScheduleWeek = { businessId: business.id, weekStart, status: 'collecting', locks: [], assignments: [] };
+  const inst = toInstance({ business, ruleSet, employees: employees.some((e) => e.id === employee.id) ? employees.map((e) => (e.id === employee.id ? { ...e, active: true } : e)) : [{ ...employee, active: true }, ...employees], templates, week, availability: [], history: [] });
+  const emp = inst.employees.find((e) => e.key === employee.id);
+  if (!emp) return out;
+  const present = new Set<string>();
+  for (const s of inst.shifts) {
+    present.add(`${s.day}:${s.templateId}`);
+    const b = staticBlock(inst, emp, s);
+    if (b && b.code !== 'UNAVAILABLE' && b.rule && b.rule !== 'CONTRACT') out[`${s.day}:${s.templateId}`] = blk(b.code, b.rule);
+  }
+  // A business closed on the weekly rest day has no shift there at all: say why, by who is asking.
+  for (const t of templates) for (const d of t.days) {
+    const k = `${d}:${t.id}`;
+    if (!present.has(k)) out[k] = emp.age < 18 ? blk('MINOR_WEEKLY_REST', 'Y7') : blk('REST_DAY_NO_PERMIT', 'A2P');
+  }
+  return out;
+}
+
 const Submission = z.object({ unavailable: z.array(Interval), prefer: z.array(ShiftKey), avoid: z.array(ShiftKey), note: z.string().max(280).optional() }).strict();
 
 /** No session: the token is the capability. Unknown and revoked tokens get the same answer. */
@@ -88,11 +117,15 @@ export function employeeLinkRouter(repo: Repo, now: Clock): Router {
 
   r.get('/link/:token', async (req, res) => {
     const { link, state, employee, business } = await resolve(req);
-    const [templates, availability] = await Promise.all([repo.templates.list(link.businessId), repo.availability.get(link.businessId, link.employeeId, link.weekStart)]);
+    const [templates, availability, toggles, employees] = await Promise.all([
+      repo.templates.list(link.businessId), repo.availability.get(link.businessId, link.employeeId, link.weekStart),
+      repo.getRuleToggles(link.businessId), repo.employees.list(link.businessId),
+    ]);
     res.json({
       state, weekStart: link.weekStart, employee: { name: employee.name }, business: { name: business.name },
       templates: templates.map((t: ShiftTemplate) => ({ id: t.id, label: t.label, days: t.days, start: t.start, end: t.end })),
       availability,
+      blocked: blockedShifts(business, ruleSetFor(toggles), templates, employees, employee, link.weekStart),
     });
   });
 

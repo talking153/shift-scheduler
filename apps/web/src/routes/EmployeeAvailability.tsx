@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { shiftKey } from '@shift-scheduler/shared';
 import { api, ApiFailure, type LinkView } from '../setup/api';
-import { dayName, toHHMM } from '../setup/ui';
+import { dayName, Disclaimer, toHHMM } from '../setup/ui';
 
 // Employee route (token link, E03): mobile first, no app or signup. Must never import the engine worker or highs
 // (AD-15, bundle test). Can = nothing stored; Prefer = prefer[shiftKey]; Can't = an unavailable interval equal to the shift.
@@ -63,6 +63,7 @@ export default function EmployeeAvailability() {
     setBusy(true); setFailed(false);
     const unavailable = []; const prefer: string[] = [];
     for (const tpl of view.templates) for (const d of tpl.days) {
+      if (view.blocked[shiftKey(d, tpl.id)]) continue; // not open to this employee: nothing to say about it
       const c = choice[shiftKey(d, tpl.id)];
       if (c === 'pref') prefer.push(shiftKey(d, tpl.id));
       if (c === 'no') unavailable.push({ day: d, start: tpl.start, end: tpl.end });
@@ -99,6 +100,17 @@ export default function EmployeeAvailability() {
             {shifts.map((tpl) => {
               const k = shiftKey(d, tpl.id);
               const cur = choice[k] ?? 'can';
+              const block = view.blocked[k];
+              if (block) {
+                return (
+                  <div key={tpl.id} className="border-t border-ink/20 py-2 first-of-type:border-0" data-testid={`blocked-${k}`}>
+                    <span className="block font-semibold text-muted" id={`l-${k}`}>{tpl.label[lang]}<bdi className="block font-normal" dir="ltr">{toHHMM(tpl.start)}–{toHHMM(tpl.end)}</bdi></span>
+                    <p className="mt-1 text-sm" aria-labelledby={`l-${k}`}>
+                      <span className="me-2 font-bold"><bdi>{block.rule}</bdi></span>{t('law.blockedPrefix')} {t(`law.rule.${block.rule}`, block.params)}
+                    </p>
+                  </div>
+                );
+              }
               return (
                 <div key={tpl.id} className="flex flex-wrap items-center gap-2 border-t border-ink/20 py-2 first-of-type:border-0">
                   <span className="min-w-28 flex-1 font-semibold" id={`l-${k}`}>{tpl.label[lang]}<bdi className="block font-normal text-muted" dir="ltr">{toHHMM(tpl.start)}–{toHHMM(tpl.end)}</bdi></span>
@@ -116,6 +128,8 @@ export default function EmployeeAvailability() {
           </section>
         ))}
       </div>
+
+      {Object.keys(view.blocked).length > 0 && <div className="mt-4"><Disclaimer /></div>}
 
       {accepting && (
         <label className="mt-4 block space-y-1">

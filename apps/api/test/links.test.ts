@@ -54,6 +54,22 @@ describe('employee token API (3.3)', () => {
     expect(res.body.templates).toHaveLength(templates.length);
     expect(Object.keys(res.body.employee)).toEqual(['name']); // nothing else about the employee leaks (no birthdate)
   });
+  it('lists the shifts a minor can never work, each with its rule id and parameters; adults get none of the minors rules', async () => {
+    const { app, mgr } = await cafe();
+    const emps = (await mgr.get('/api/v1/setup')).body.employees as { id: string; birthDate: string }[];
+    const ageOn = (b: string) => Math.floor((Date.parse(`${W}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 31557600000);
+    const minor = emps.find((e) => ageOn(e.birthDate) < 18)!;
+    const adult = emps.find((e) => ageOn(e.birthDate) >= 18)!;
+    const blockedOf = async (id: string) => {
+      const [l] = await issue(mgr, id);
+      return (await request(app).get(`/api/v1/link/${l!.token}`)).body.blocked as Record<string, { code: string; rule: string; params: Record<string, unknown> }>;
+    };
+    const m = await blockedOf(minor.id);
+    expect(Object.keys(m).length).toBeGreaterThan(0);
+    for (const b of Object.values(m)) { expect(b.rule).toMatch(/^Y\d+$/); expect(Object.keys(b.params).length).toBeGreaterThan(0); }
+    const a = await blockedOf(adult.id);
+    for (const b of Object.values(a)) expect(b.rule).not.toMatch(/^Y/);
+  });
   it('answers an unknown and a revoked token identically', async () => {
     const { app, mgr, employees } = await cafe();
     const [l] = await issue(mgr, employees[0]!.id);

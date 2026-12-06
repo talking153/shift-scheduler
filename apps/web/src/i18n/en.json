@@ -185,6 +185,7 @@
     "compulsoryEducationLabel": "Subject to compulsory education",
     "compulsoryEducationHint": "Changes the night window for ages {{ageFrom}}–{{ageTo}}: when ticked they do not work between {{onFrom}} and {{onTo}}, when not ticked between {{offFrom}} and {{offTo}}.",
     "minorLocked": "Rules that protect minors are locked and cannot be switched off.",
+    "blockedPrefix": "Not open to you:",
     "rule": {
       "A1": "At least {{minRestBetweenDaysH}} hours of rest between workdays",
       "A2": "A weekly rest of {{weeklyRestH}} consecutive hours",
