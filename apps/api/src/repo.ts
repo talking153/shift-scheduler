@@ -33,6 +33,23 @@ export interface Weeks {
   put(businessId: string, week: StoredWeek): Promise<void>;
 }
 
+/** An immutable, numbered snapshot of a published week (AD-10, INV-10). Written only by the publish service. */
+export interface PublishedVersion {
+  weekStart: string; n: number; assignments: Assignment[]; overrideAcks: Override[];
+  /** Employees whose shifts differ from the previous version (all assigned ones for version 1). */
+  affectedEmployeeIds: string[]; publishedAt: string;
+}
+export interface Published {
+  /** Stores the next version (n = latest + 1) and returns it. Versions are never updated. */
+  append(businessId: string, v: Omit<PublishedVersion, 'n'>): Promise<PublishedVersion>;
+  /** Every version of the week, oldest first. */
+  list(businessId: string, weekStart: string): Promise<PublishedVersion[]>;
+  current(businessId: string, weekStart: string): Promise<PublishedVersion | null>;
+  /** The manager resent the link to this affected employee for that version (kept apart so versions stay immutable). */
+  markResent(businessId: string, weekStart: string, n: number, employeeId: string): Promise<void>;
+  resent(businessId: string, weekStart: string, n: number): Promise<string[]>;
+}
+
 export interface Scoped<T extends { id: string }> {
   list(businessId: string): Promise<T[]>;
   get(businessId: string, id: string): Promise<T | null>;
@@ -52,6 +69,7 @@ export interface Repo {
   links: Links;
   availability: AvailabilityStore;
   weeks: Weeks;
+  published: Published;
 }
 
 function memoryScoped<T extends { id: string }>(): Scoped<T> {
@@ -71,6 +89,8 @@ export function memoryRepo(): Repo {
   const links: ResolvedLink[] = [];
   const avail = new Map<string, Availability>();
   const weeks = new Map<string, StoredWeek>();
+  const versions: (PublishedVersion & { businessId: string })[] = [];
+  const resentMarks = new Set<string>();
   const akey = (b: string, e: string, w: string) => `${b}|${e}|${w}`;
   return {
     async createBusiness(b) { businesses.set(b.id, structuredClone(b)); },
@@ -106,6 +126,18 @@ export function memoryRepo(): Repo {
     weeks: {
       async get(bid, w) { const x = weeks.get(akey(bid, '', w)); return x ? structuredClone(x) : null; },
       async put(bid, x) { weeks.set(akey(bid, '', x.weekStart), structuredClone(x)); },
+    },
+    published: {
+      async append(bid, v) {
+        const mine = versions.filter((x) => x.businessId === bid && x.weekStart === v.weekStart);
+        const full = { ...structuredClone(v), n: mine.length + 1 };
+        versions.push({ ...full, businessId: bid });
+        return structuredClone(full);
+      },
+      async list(bid, w) { return versions.filter((x) => x.businessId === bid && x.weekStart === w).map(({ businessId: _b, ...v }) => structuredClone(v)); },
+      async current(bid, w) { const all = versions.filter((x) => x.businessId === bid && x.weekStart === w); const v = all[all.length - 1]; if (!v) return null; const { businessId: _b, ...rest } = v; return structuredClone(rest); },
+      async markResent(bid, w, n, e) { resentMarks.add(`${bid}|${w}|${n}|${e}`); },
+      async resent(bid, w, n) { return [...resentMarks].filter((k) => k.startsWith(`${bid}|${w}|${n}|`)).map((k) => k.split('|')[3]!); },
     },
   };
 }

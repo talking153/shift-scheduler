@@ -2,7 +2,7 @@
 // documents are stored as `{ businessId, ...item }` and read back without `_id` / `businessId`.
 import { MongoClient, type Collection, type Db } from 'mongodb';
 import type { Availability, Business, Employee, ShiftTemplate } from '@shift-scheduler/shared';
-import type { LinkRecord, Repo, ResolvedLink, Scoped, StoredWeek } from './repo.ts';
+import type { LinkRecord, PublishedVersion, Repo, ResolvedLink, Scoped, StoredWeek } from './repo.ts';
 
 const HIDE = { projection: { _id: 0, businessId: 0 } } as const;
 
@@ -30,6 +30,8 @@ export async function mongoRepo(uri: string, dbName = 'shift_scheduler'): Promis
   const links = db.collection('constraintLinks');
   const avail = db.collection('availability');
   const weeks = db.collection('weeks');
+  const published = db.collection('published');
+  const shares = db.collection('publishShares');
   await Promise.all([
     businesses.createIndex({ businessId: 1 }, { unique: true }),
     employees.createIndex({ businessId: 1, id: 1 }, { unique: true }),
@@ -39,6 +41,8 @@ export async function mongoRepo(uri: string, dbName = 'shift_scheduler'): Promis
     links.createIndex({ businessId: 1, weekStart: 1, employeeId: 1 }),
     avail.createIndex({ businessId: 1, weekStart: 1, employeeId: 1 }, { unique: true }),
     weeks.createIndex({ businessId: 1, weekStart: 1 }, { unique: true }),
+    published.createIndex({ businessId: 1, weekStart: 1, n: 1 }, { unique: true }),
+    shares.createIndex({ businessId: 1, weekStart: 1, n: 1, employeeId: 1 }, { unique: true }),
   ]);
   return {
     db,
@@ -68,6 +72,20 @@ export async function mongoRepo(uri: string, dbName = 'shift_scheduler'): Promis
     weeks: {
       async get(bid, weekStart) { return (await weeks.findOne({ businessId: bid, weekStart }, HIDE)) as unknown as StoredWeek | null; },
       async put(bid, w) { await weeks.replaceOne({ businessId: bid, weekStart: w.weekStart }, { ...w, businessId: bid }, { upsert: true }); },
+    },
+    published: {
+      async append(bid, v) {
+        for (let attempt = 0; attempt < 5; attempt++) { // a concurrent publish takes the same n: the unique index refuses it, retry
+          const last = await published.find({ businessId: bid, weekStart: v.weekStart }).sort({ n: -1 }).limit(1).next();
+          const full = { ...v, n: ((last?.n as number | undefined) ?? 0) + 1 };
+          try { await published.insertOne({ ...full, businessId: bid }); return full as PublishedVersion; } catch (e) { if ((e as { code?: number }).code !== 11000) throw e; }
+        }
+        throw new Error('publish conflict');
+      },
+      async list(bid, w) { return (await published.find({ businessId: bid, weekStart: w }, HIDE).sort({ n: 1 }).toArray()) as unknown as PublishedVersion[]; },
+      async current(bid, w) { return (await published.find({ businessId: bid, weekStart: w }, HIDE).sort({ n: -1 }).limit(1).next()) as unknown as PublishedVersion | null; },
+      async markResent(bid, w, n, e) { await shares.updateOne({ businessId: bid, weekStart: w, n, employeeId: e }, { $setOnInsert: { at: new Date() } }, { upsert: true }); },
+      async resent(bid, w, n) { return (await shares.find({ businessId: bid, weekStart: w, n }).toArray()).map((d) => d.employeeId as string); },
     },
   };
 }

@@ -89,5 +89,31 @@ export function repoContract(name: string, make: () => Promise<Repo>) {
       expect((await repo.weeks.get(a.id, w))!.assignments).toEqual([]);
       expect(await repo.weeks.get(b.id, w)).toBeNull();
     });
+    it('numbers published versions per business and week, never changes them, and keeps resend marks apart', async () => {
+      const repo = await make();
+      const tag = `${Date.now()}${Math.random()}`;
+      const a = blankBusiness(`pa-${tag}`, 'A');
+      const b = blankBusiness(`pb-${tag}`, 'B');
+      await repo.createBusiness(a);
+      await repo.createBusiness(b);
+      const w = '2026-12-06';
+      const asg = [{ shift: '0:t1', role: 'waiter', employeeId: 'e1', locked: false }];
+      const mk = (affected: string[]) => ({ weekStart: w, assignments: asg, overrideAcks: [], affectedEmployeeIds: affected, publishedAt: '2026-12-04T10:00:00.000Z' });
+      expect(await repo.published.current(a.id, w)).toBeNull();
+      const v1 = await repo.published.append(a.id, mk(['e1']));
+      const v2 = await repo.published.append(a.id, { ...mk(['e2']), assignments: [] });
+      expect([v1.n, v2.n]).toEqual([1, 2]);
+      expect((await repo.published.append(b.id, mk([]))).n).toBe(1);
+      expect((await repo.published.append(a.id, { ...mk([]), weekStart: '2026-12-13' })).n).toBe(1);
+      expect((await repo.published.list(a.id, w)).map((v) => v.n)).toEqual([1, 2]);
+      expect((await repo.published.list(a.id, w))[0]).toEqual(v1); // unchanged by the later version
+      expect((await repo.published.current(a.id, w))!.n).toBe(2);
+      await repo.published.markResent(a.id, w, 2, 'e2');
+      await repo.published.markResent(a.id, w, 2, 'e2'); // idempotent
+      expect(await repo.published.resent(a.id, w, 2)).toEqual(['e2']);
+      expect(await repo.published.resent(a.id, w, 1)).toEqual([]);
+      expect(await repo.published.resent(b.id, w, 2)).toEqual([]);
+      expect(await repo.published.list(b.id, '2026-12-13')).toEqual([]);
+    });
   });
 }
