@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { explain, type Explanations, type RaceEvent } from '@shift-scheduler/engine';
 import type { RuleSet, WeekInput } from '@shift-scheduler/shared';
-import { BoardGrid } from '../board/BoardGrid';
+import { BoardGrid, Sheet } from '../board/BoardGrid';
 import { Alert, ChevronEnd, ChevronStart, CircleAlert, Clipboard, Cup, MoonSun, Sparkles } from '../board/icons';
 import { UnfilledPanel, ValidationPanel } from '../board/Notes';
-import { codeText, namesFor } from '../board/texts';
+import { CodeLine, codeText, namesFor } from '../board/texts';
 import { addDays, assignKey, buildView, fromEngine, sundayOnOrBefore, toEngine, withPlaced, type DropResult, type Placed } from '../board/view';
 import { fairnessRelation } from '../fairnessCopy';
 import { toggleTheme } from '../main-theme';
@@ -40,6 +40,7 @@ export default function WeekBoard() {
   const [result, setResult] = useState<SolveResult | null>(null);
   const [ex, setEx] = useState<Explanations | null>(null);
   const [jump, setJump] = useState<string | null>(null);
+  const [pending, setPending] = useState<{ res: Extract<DropResult, { kind: 'warn' }>; what: { name: string; shift: string } } | null>(null);
   const [ready, setReady] = useState(false);
   const client = useRef<ReturnType<typeof createSolverClient> | null>(null);
 
@@ -86,17 +87,21 @@ export default function WeekBoard() {
     if (!view || !input || !names) return;
     if (res.kind === 'blocked') {
       const f = res.added[0];
-      setNotice({ tone: 'danger', text: t('board.notice.blocked', { name: what.name, target: names.shift(what.shift), why: res.reason === 'RULES' && f ? codeText(t, input.ruleSet, 'violation', f.code, f.rule) : t(res.reason === 'NO_SLOT' ? 'board.drop.noSlot' : 'board.drop.same') }) });
+      setNotice({ tone: 'danger', text: t('board.notice.blocked', { name: what.name, target: names.shift(what.shift), why: res.reason === 'RULES' && f ? codeText(t, input.ruleSet, 'violation', f.code, f.rule) : t(res.reason === 'NO_SLOT' ? 'board.drop.noSlot' : res.reason === 'ROLE' ? 'board.drop.role' : 'board.drop.same') }) });
       return;
     }
     if (res.kind === 'warn') {
-      const list = res.added.map((f) => codeText(t, input.ruleSet, 'violation', f.code, f.rule)).join('; ');
-      if (!window.confirm(t('board.confirm.override', { name: what.name, list }))) return;
-      void commit(res.placed, [...stillFlagged(res.placed), assignKey(res.placed[res.placed.length - 1]!)]);
+      setPending({ res, what });
       return;
     }
     void commit(res.placed, stillFlagged(res.placed));
   }
+  const confirmOverride = () => {
+    if (!pending) return;
+    const { res } = pending;
+    setPending(null);
+    void commit(res.placed, [...stillFlagged(res.placed), ...res.touched.map(assignKey)]);
+  };
   const remove = (a: Placed) => { const next = placed.filter((x) => assignKey(x) !== assignKey(a)); void commit(next, stillFlagged(next)); };
   const lock = (a: Placed) => { const next = placed.map((x) => (assignKey(x) === assignKey(a) ? { ...x, locked: !x.locked } : x)); void commit(next, stillFlagged(next)); };
 
@@ -191,6 +196,18 @@ export default function WeekBoard() {
             <ValidationPanel view={view} ruleSet={ruleSet} names={names} overrideKeys={overrideKeys} onJump={setJump} />
             <UnfilledPanel view={view} ruleSet={ruleSet} names={names} ex={ex} onJump={setJump} />
           </div>
+          {pending && (
+            <Sheet title={t('board.confirm.title')} onClose={() => setPending(null)}>
+              <div className="space-y-3 p-3" data-testid="confirm">
+                <p>{t('board.confirm.body', { name: pending.what.name })}</p>
+                <ul className="space-y-2 text-sm">{[...new Map(pending.res.added.map((f) => [`${f.code}|${f.rule ?? ''}`, f])).values()].map((f) => <li key={`${f.code}|${f.rule ?? ''}`} className="rounded-md border border-warning p-2"><CodeLine t={t} ruleSet={ruleSet} kind="violation" code={f.code} rule={f.rule} /></li>)}</ul>
+                <div className="flex flex-wrap gap-3">
+                  <button type="button" className="min-h-11 rounded-md bg-primary px-5 font-semibold text-on-primary" onClick={confirmOverride} data-testid="confirm-keep">{t('board.confirm.keep')}</button>
+                  <button type="button" className="min-h-11 rounded-md border-2 border-line-strong px-5 font-semibold" onClick={() => setPending(null)}>{t('board.confirm.cancel')}</button>
+                </div>
+              </div>
+            </Sheet>
+          )}
           {result && result.fairness.length > 0 && <FairnessNotes lines={result.fairness} />}
           <footer className="space-y-2 border-t border-line pt-3"><Disclaimer /></footer>
         </div>

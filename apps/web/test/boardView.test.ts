@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildModel, solveHeuristic, toInstance } from '@shift-scheduler/engine';
 import { demoCafe } from '@shift-scheduler/shared';
-import { assignKey, buildView, fromEngine, sundayOnOrBefore, tryFill, tryMove } from '../src/board/view';
+import { assignKey, buildView, fromEngine, sundayOnOrBefore, tryFill, tryMove, trySwap } from '../src/board/view';
 
 const input = demoCafe('2026-12-06');
 const inst0 = toInstance(input);
@@ -44,6 +44,21 @@ describe('board view (4.3)', () => {
     const r = tryFill(v2, rest, a.employeeId, other.role, other.shift);
     expect(['warn', 'ok']).toContain(r.kind);
     if (r.kind === 'warn') expect(r.added.every((f) => f.overridable)).toBe(true);
+  });
+  it('a swap needs the same role and reports what it would break', () => {
+    const v = buildView(input, placed);
+    const a = placed[0]!;
+    const sameRole = placed.find((p) => p.role === a.role && p.shift !== a.shift && p.employeeId !== a.employeeId)!;
+    const diffRole = placed.find((p) => p.role !== a.role && p.shift !== a.shift)!;
+    expect(trySwap(v, placed, a, diffRole)).toMatchObject({ kind: 'blocked', reason: 'ROLE' });
+    expect(trySwap(v, placed, a, { ...a })).toMatchObject({ kind: 'blocked', reason: 'SAME' });
+    const r = trySwap(v, placed, a, sameRole);
+    expect(['ok', 'warn', 'blocked']).toContain(r.kind);
+    if (r.kind !== 'blocked') { expect(r.touched).toHaveLength(2); expect(r.placed).toHaveLength(placed.length); }
+    // a minor swapped onto a closing shift is refused by the minors' rules, whatever the manager acknowledges
+    const minor = placed.find((p) => v.inst.employees.find((e) => e.key === p.employeeId)!.age < 18)!;
+    const closing = placed.find((p) => p.role === minor.role && v.byKey.get(p.shift)!.kind === 'closing' && p.employeeId !== minor.employeeId);
+    if (closing) expect(trySwap(v, placed, minor, closing).kind).toBe('blocked');
   });
   it('finds the Sunday on or before a date', () => {
     expect(sundayOnOrBefore(new Date(2026, 11, 6))).toBe('2026-12-06');

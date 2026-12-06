@@ -54,12 +54,16 @@ export function buildView(input: WeekInput, placed: readonly Placed[]): BoardVie
   };
 }
 
+/** A violation the manager already accepted as a manual exception (stored as a flagged override). */
+export const isFlagged = (f: Found, overrideKeys: ReadonlySet<string>) =>
+  f.overridable && f.employeeId !== undefined && [...overrideKeys].some((k) => k.endsWith(`|${f.employeeId}`) && f.shifts.some((s) => k.startsWith(`${s}|`)));
+
 const sig = (f: Found) => `${f.code}|${f.rule ?? ''}|${f.employeeId ?? ''}|${[...f.shifts].sort().join(',')}`;
 
 export type DropResult =
-  | { kind: 'ok'; placed: Placed[]; added: Found[] }
-  | { kind: 'warn'; placed: Placed[]; added: Found[] }
-  | { kind: 'blocked'; reason: 'NO_SLOT' | 'SAME' | 'RULES'; added: Found[] };
+  | { kind: 'ok'; placed: Placed[]; touched: Placed[]; added: Found[] }
+  | { kind: 'warn'; placed: Placed[]; touched: Placed[]; added: Found[] }
+  | { kind: 'blocked'; reason: 'NO_SLOT' | 'SAME' | 'RULES' | 'ROLE'; added: Found[] };
 
 /** What dropping a placement on a shift would do: the violations it adds (not the ones already there). */
 export function tryMove(view: BoardView, placed: readonly Placed[], from: Placed, toShift: string): DropResult {
@@ -67,22 +71,31 @@ export function tryMove(view: BoardView, placed: readonly Placed[], from: Placed
   const target = view.byKey.get(toShift);
   const slot = target?.slots.find((s) => s.role === from.role);
   if (!target || !slot || slot.chips.length >= slot.need) return { kind: 'blocked', reason: 'NO_SLOT', added: [] };
-  const next = placed.filter((a) => assignKey(a) !== assignKey(from)).concat({ ...from, shift: toShift, locked: true });
-  return judge(view, next);
+  const moved = { ...from, shift: toShift, locked: true };
+  return judge(view, placed.filter((a) => assignKey(a) !== assignKey(from)).concat(moved), [moved]);
+}
+
+/** Two people on the same role trade shifts: the way to rearrange a week with no free slot. */
+export function trySwap(view: BoardView, placed: readonly Placed[], a: Placed, b: Placed): DropResult {
+  if (a.shift === b.shift) return { kind: 'blocked', reason: 'SAME', added: [] };
+  if (a.role !== b.role) return { kind: 'blocked', reason: 'ROLE', added: [] };
+  const na = { ...a, shift: b.shift, locked: true }, nb = { ...b, shift: a.shift, locked: true };
+  return judge(view, placed.filter((x) => assignKey(x) !== assignKey(a) && assignKey(x) !== assignKey(b)).concat(na, nb), [na, nb]);
 }
 
 /** Adds a person to an open slot (the fill menu). */
 export function tryFill(view: BoardView, placed: readonly Placed[], employeeId: string, role: string, shift: string): DropResult {
   const slot = view.byKey.get(shift)?.slots.find((s) => s.role === role);
   if (!slot || slot.chips.length >= slot.need) return { kind: 'blocked', reason: 'NO_SLOT', added: [] };
-  return judge(view, [...placed, { shift, role, employeeId, locked: true }]);
+  const fresh = { shift, role, employeeId, locked: true };
+  return judge(view, [...placed, fresh], [fresh]);
 }
 
-function judge(view: BoardView, next: Placed[]): DropResult {
+function judge(view: BoardView, next: Placed[], touched: Placed[]): DropResult {
   const before = new Set(view.found.map(sig));
   const added = findViolations(view.inst, next).filter((f) => !before.has(sig(f)));
   if (added.some((f) => !f.overridable)) return { kind: 'blocked', reason: 'RULES', added };
-  return added.length ? { kind: 'warn', placed: next, added } : { kind: 'ok', placed: next, added };
+  return added.length ? { kind: 'warn', placed: next, touched, added } : { kind: 'ok', placed: next, touched, added };
 }
 
 /** The Sunday on or before a date, as YYYY-MM-DD. */

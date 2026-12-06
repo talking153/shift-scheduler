@@ -10,10 +10,10 @@ import { dayName, toHHMM } from '../setup/ui';
 import { Alert, CircleAlert, Dots, Info, KindIcon, Lock } from './icons';
 import { WhyNote } from './Notes';
 import { CodeLine, type Names } from './texts';
-import { assignKey, tryFill, tryMove, type BoardView, type DropResult, type Placed, type Ticket } from './view';
+import { assignKey, isFlagged, tryFill, tryMove, trySwap, type BoardView, type DropResult, type Placed, type Ticket } from './view';
 
 const coordinateGetter: KeyboardCoordinateGetter = (event, { context: { droppableRects, droppableContainers, collisionRect } }) => {
-  const dir = ({ ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] } as Record<string, [number, number]>)[event.code];
+  const dir = ({ ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] } as Record<string, [number, number]>)[event.code || event.key];
   if (!dir || !collisionRect) return undefined;
   event.preventDefault();
   const cx = collisionRect.left + collisionRect.width / 2, cy = collisionRect.top + collisionRect.height / 2;
@@ -29,7 +29,12 @@ const coordinateGetter: KeyboardCoordinateGetter = (event, { context: { droppabl
   }
   return best;
 };
-const collision: CollisionDetection = (args) => { const p = pointerWithin(args); return p.length ? p : rectIntersection(args); };
+const collision: CollisionDetection = (args) => {
+  const p = pointerWithin(args);
+  const hits = p.length ? p : rectIntersection(args);
+  const chip = hits.find((h) => String(h.id).startsWith('chip:'));
+  return chip ? [chip, ...hits.filter((h) => h !== chip)] : hits; // a chip under the pointer means "swap with this person"
+};
 
 export interface GridProps {
   view: BoardView; business: Business; ruleSet: RuleSet; names: Names; placed: Placed[]; overrideKeys: Set<string>; ex: Explanations | null; weekStart: string;
@@ -37,7 +42,7 @@ export interface GridProps {
   jumpTo: string | null; today: string;
 }
 
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); return () => { if (d?.open) d.close(); }; }, []);
@@ -59,7 +64,7 @@ export function BoardGrid(p: GridProps) {
   const [menu, setMenu] = useState<Placed | null>(null);
   const [fill, setFill] = useState<{ shift: string; role: string } | null>(null);
   const [drag, setDrag] = useState<Placed | null>(null);
-  const [hover, setHover] = useState<{ shift: string; res: DropResult } | null>(null);
+  const [hover, setHover] = useState<{ id: string; shift: string; res: DropResult } | null>(null);
   const [live, setLive] = useState('');
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -67,25 +72,29 @@ export function BoardGrid(p: GridProps) {
     useSensor(KeyboardSensor, { coordinateGetter }),
   );
   const nameOf = (a: Placed) => p.names.name(a.employeeId);
-  const verdict = (r: DropResult) => (r.kind === 'ok' ? t('board.drop.ok') : r.kind === 'warn' ? t('board.drop.warn') : r.reason === 'NO_SLOT' ? t('board.drop.noSlot') : r.reason === 'SAME' ? t('board.drop.same') : t('board.drop.blocked'));
+  const verdict = (r: DropResult) => (r.kind === 'ok' ? t('board.drop.ok') : r.kind === 'warn' ? t('board.drop.warn') : t(reasonKey(r.reason)));
 
+  /** Dropping on a ticket moves; dropping on a person swaps with them. */
+  const outcome = (a: Placed, overId: string): { shift: string; res: DropResult } => {
+    if (overId.startsWith('chip:')) { const b = placedOf(overId.slice(5)); if (b) return { shift: b.shift, res: trySwap(p.view, p.placed, a, b) }; }
+    return { shift: overId, res: tryMove(p.view, p.placed, a, overId) };
+  };
   const placedOf = (id: unknown) => p.placed.find((a) => assignKey(a) === String(id));
   const onStart = (e: DragStartEvent) => { const a = placedOf(e.active.id); if (a) { setDrag(a); setWhy(null); setLive(t('board.drag.start', { name: nameOf(a) })); } };
   const onOver = (e: DragOverEvent) => {
     const a = placedOf(e.active.id);
     if (!a || !e.over) { setHover(null); return; }
-    const shift = String(e.over.id);
-    const res = tryMove(p.view, p.placed, a, shift);
-    setHover({ shift, res });
+    const { shift, res } = outcome(a, String(e.over.id));
+    setHover({ id: String(e.over.id), shift, res });
     setLive(t('board.drag.over', { target: p.names.shift(shift), verdict: verdict(res) }));
   };
   const onEnd = (e: DragEndEvent) => {
     const a = placedOf(e.active.id);
     setDrag(null); setHover(null);
     if (!a || !e.over) { setLive(t('board.drag.cancel')); return; }
-    const shift = String(e.over.id);
+    const { shift, res } = outcome(a, String(e.over.id));
     setLive(t('board.drag.drop', { name: nameOf(a), target: p.names.shift(shift) }));
-    p.onAttempt(tryMove(p.view, p.placed, a, shift), { name: nameOf(a), shift });
+    p.onAttempt(res, { name: nameOf(a), shift });
   };
 
   useEffect(() => { if (p.jumpTo) document.getElementById(`ticket-${p.jumpTo.replace(':', '-')}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [p.jumpTo]);
@@ -104,7 +113,7 @@ export function BoardGrid(p: GridProps) {
               <h2 id={`day-${d}`} className={`flex items-baseline justify-between font-display text-base font-semibold ${isToday(d) ? 'text-primary' : ''}`}>{dayName(d, lang)}<small className="font-body text-sm font-normal text-muted">{date(d)}</small></h2>
               {tickets.length === 0 && <p className="text-sm text-muted">{t('board.noShifts')}</p>}
               {tickets.map((tk) => (
-                <TicketCard key={tk.key} {...{ ...p, tk, lang, why, setWhy, setMenu, setFill, hover: hover?.shift === tk.key ? hover.res : null, dragging: drag }} />
+                <TicketCard key={tk.key} {...{ ...p, tk, lang, why, setWhy, setMenu, setFill, hover: hover?.id === tk.key ? hover.res : null, hoverId: hover?.id ?? null, hoverKind: hover?.res.kind ?? null, dragging: drag }} />
               ))}
             </section>
           ))}
@@ -132,21 +141,24 @@ function DropLine({ res, ruleSet, names, verdict, shift }: { res: DropResult; ru
   );
 }
 
-type CardProps = GridProps & { tk: Ticket; lang: 'he' | 'en'; why: string | null; setWhy: (k: string | null) => void; setMenu: (p: Placed) => void; setFill: (s: { shift: string; role: string }) => void; hover: DropResult | null; dragging: Placed | null };
+type CardProps = GridProps & { tk: Ticket; lang: 'he' | 'en'; why: string | null; setWhy: (k: string | null) => void; setMenu: (p: Placed) => void; setFill: (s: { shift: string; role: string }) => void; hover: DropResult | null; hoverId: string | null; hoverKind: DropResult['kind'] | null; dragging: Placed | null };
 
 function TicketCard(p: CardProps) {
   const { t } = useTranslation();
   const { tk, lang } = p;
-  const { setNodeRef, isOver } = useDroppable({ id: tk.key });
+  const { setNodeRef } = useDroppable({ id: tk.key });
   const label = p.names.label(tk.key);
-  const problems = p.view.found.filter((f) => f.shifts.includes(tk.key));
+  const found = p.view.found.filter((f) => f.shifts.includes(tk.key));
+  const problems = found.filter((f) => !isFlagged(f, p.overrideKeys));
+  const flagged = found.length > problems.length;
   const names = tk.slots.flatMap((s) => s.chips.map((c) => p.names.name(c.employeeId)));
   const data = p.hover && p.dragging ? (p.hover.kind) : undefined;
   const aria = t('board.ticket.aria', { label, day: dayName(tk.day, lang), from: toHHMM(tk.start), to: toHHMM(tk.end), names: names.length ? names.join(', ') : t('board.ticket.nobody'), missing: tk.missing });
   return (
-    <article ref={setNodeRef} id={`ticket-${tk.key.replace(':', '-')}`} className={`ticket t-${tk.kind}`} aria-label={aria} data-problem={problems.length > 0} data-drop={isOver ? data : undefined} data-testid="ticket" data-key={tk.key}>
+    <article ref={setNodeRef} id={`ticket-${tk.key.replace(':', '-')}`} className={`ticket t-${tk.kind}`} aria-label={aria} data-problem={problems.length > 0 ? 'true' : flagged ? 'override' : 'false'} data-drop={data} data-testid="ticket" data-key={tk.key}>
       <div className="t-head"><KindIcon kind={tk.kind} />{label}<time>{toHHMM(tk.start)}–{toHHMM(tk.end)}</time></div>
       {problems.length > 0 && <p className="mt-1 inline-flex items-center gap-1 rounded-full border border-danger px-2 text-xs font-semibold text-danger"><CircleAlert size={14} />{t('board.badge.hard')}</p>}
+      {problems.length === 0 && flagged && <p className="mt-1 inline-flex items-center gap-1 rounded-full border border-warning px-2 text-xs font-semibold text-warning"><Alert size={14} />{t('board.badge.override')}</p>}
       <div className="chips">
         {tk.slots.map((s) => (
           <div key={s.role} className="contents">
@@ -168,33 +180,39 @@ function Chip(p: CardProps & { chip: Placed; lead: boolean }) {
   const { chip } = p;
   const id = assignKey(chip);
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id });
+  const { setNodeRef: dropRef } = useDroppable({ id: `chip:${id}`, disabled: isDragging });
+  const over = p.hoverId === `chip:${id}` && p.dragging ? p.hoverKind : undefined;
   const name = p.names.name(chip.employeeId);
-  const problem = p.view.found.some((f) => f.employeeId === chip.employeeId && f.shifts.includes(chip.shift));
+  const problem = p.view.found.some((f) => f.employeeId === chip.employeeId && f.shifts.includes(chip.shift) && !isFlagged(f, p.overrideKeys));
   const override = p.overrideKeys.has(id);
   const open = p.why === id;
   return (
-    <div className={`chip${p.lead ? ' lead' : ''}`} data-problem={problem && !override} data-override={override} data-dragging={isDragging} data-testid="chip">
+    <div ref={dropRef} className={`chip${p.lead ? ' lead' : ''}`} data-problem={problem} data-override={override} data-dragging={isDragging} data-swap={over} data-testid="chip">
       <span ref={setNodeRef} {...attributes} {...listeners} className="grip" aria-label={t('board.chip.aria', { name, role: p.names.role(chip.role) })} aria-disabled={p.disabled}>
         <span className="av" aria-hidden="true">{[...name][0]}</span>
-        <span className="nm">{name}</span>
-        {p.lead && <span className="tag">{t('board.chip.lead')}</span>}
+        <span className="txt"><span className="nm">{name}</span>{p.lead && <span className="tag">{t('board.chip.lead')}</span>}</span>
         {chip.locked && <Lock size={14} className="text-muted" />}
         {override && <span className="sr-only">{t('board.badge.override')}</span>}
         {override && <Alert size={14} className="text-warning" />}
       </span>
+      <span className="chip-btns">
       <button type="button" className="chip-btn" aria-label={t('board.why.open', { name })} aria-expanded={open} onClick={() => p.setWhy(open ? null : id)} data-testid="why-btn"><Info size={18} /></button>
       <button type="button" className="chip-btn" aria-label={t('board.chip.menu', { name })} disabled={p.disabled} onClick={() => p.setMenu(chip)} data-testid="menu-btn"><Dots size={18} /></button>
+      </span>
       {open && <WhyNote view={p.view} ruleSet={p.ruleSet} names={p.names} ex={p.ex} chip={chip} onClose={() => p.setWhy(null)} />}
     </div>
   );
 }
+
+const reasonKey = (r: 'NO_SLOT' | 'SAME' | 'RULES' | 'ROLE') => (r === 'NO_SLOT' ? 'board.drop.noSlot' : r === 'SAME' ? 'board.drop.same' : r === 'ROLE' ? 'board.drop.role' : 'board.drop.blocked');
 
 function Status({ res, p }: { res: DropResult; p: GridProps }) {
   const { t } = useTranslation();
   const f = res.added[0];
   if (res.kind === 'ok') return <span className="inline-flex items-center gap-1 text-success"><Info size={16} />{t('board.drop.ok')}</span>;
   if (res.kind === 'warn') return <span className="text-warning"><span className="inline-flex items-center gap-1 font-semibold"><Alert size={16} />{t('board.drop.warn')}</span>{f && <span className="block text-ink"><CodeLine t={t} ruleSet={p.ruleSet} kind="violation" code={f.code} rule={f.rule} /></span>}</span>;
-  return <span className="text-danger"><span className="inline-flex items-center gap-1 font-semibold"><CircleAlert size={16} />{t(res.reason === 'NO_SLOT' ? 'board.drop.noSlot' : res.reason === 'SAME' ? 'board.drop.same' : 'board.drop.blocked')}</span>{f && <span className="block text-ink"><CodeLine t={t} ruleSet={p.ruleSet} kind="violation" code={f.code} rule={f.rule} /></span>}</span>;
+  if (res.reason !== 'RULES') return <span className="text-muted">{t(reasonKey(res.reason))}</span>; // not a problem to fix: just not possible here
+  return <span className="text-danger"><span className="inline-flex items-center gap-1 font-semibold"><CircleAlert size={16} />{t('board.drop.blocked')}</span>{f && <span className="block text-ink"><CodeLine t={t} ruleSet={p.ruleSet} kind="violation" code={f.code} rule={f.rule} /></span>}</span>;
 }
 
 function MoveSheet(p: GridProps & { chip: Placed; onClose: () => void }) {
@@ -216,14 +234,36 @@ function MoveSheet(p: GridProps & { chip: Placed; onClose: () => void }) {
             <h3 className="font-display font-semibold">{dayName(d, lang)}</h3>
             <ul className="space-y-1">
               {list.map((tk) => {
-                const res = tryMove(p.view, p.placed, p.chip, tk.key);
                 const here = tk.key === p.chip.shift;
+                const slot = tk.slots.find((x) => x.role === p.chip.role)!;
+                const free = slot.chips.length < slot.need;
+                const head = <span className="font-semibold"><KindIcon kind={tk.kind} className="inline me-1" />{p.names.label(tk.key)} <bdi dir="ltr" className="font-normal text-muted">{toHHMM(tk.start)}–{toHHMM(tk.end)}</bdi></span>;
+                if (here) return <li key={tk.key} className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-line px-3 py-2">{head}<span className="text-sm text-muted">{t('board.menu.here')}</span></li>;
+                if (free) {
+                  const res = tryMove(p.view, p.placed, p.chip, tk.key);
+                  return (
+                    <li key={tk.key}>
+                      <button type="button" disabled={res.kind === 'blocked'} onClick={() => pick(tk.key, res)} className="flex min-h-11 w-full items-start justify-between gap-3 rounded-md border border-line px-3 py-2 text-start disabled:opacity-60" data-testid="move-target" data-status={res.kind}>
+                        {head}<span className="text-sm"><Status res={res} p={p} /></span>
+                      </button>
+                    </li>
+                  );
+                }
                 return (
-                  <li key={tk.key}>
-                    <button type="button" disabled={res.kind === 'blocked'} onClick={() => pick(tk.key, res)} className="flex min-h-11 w-full items-start justify-between gap-3 rounded-md border border-line px-3 py-2 text-start disabled:opacity-60" data-testid="move-target" data-status={here ? 'here' : res.kind}>
-                      <span className="font-semibold"><KindIcon kind={tk.kind} className="inline me-1" />{p.names.label(tk.key)} <bdi dir="ltr" className="font-normal text-muted">{toHHMM(tk.start)}–{toHHMM(tk.end)}</bdi></span>
-                      <span className="text-sm">{here ? t('board.menu.here') : <Status res={res} p={p} />}</span>
-                    </button>
+                  <li key={tk.key} className="rounded-md border border-line px-3 py-2">
+                    {head}
+                    <ul className="mt-1 space-y-1">
+                      {slot.chips.map((other) => {
+                        const res = trySwap(p.view, p.placed, p.chip, other);
+                        return (
+                          <li key={assignKey(other)}>
+                            <button type="button" disabled={res.kind === 'blocked'} onClick={() => pick(tk.key, res)} className="flex min-h-11 w-full items-start justify-between gap-3 rounded-md border border-line px-3 py-1 text-start disabled:opacity-60" data-testid="move-target" data-status={res.kind} data-swap="true">
+                              <span>{t('board.menu.swap', { name: p.names.name(other.employeeId) })}</span><span className="text-sm"><Status res={res} p={p} /></span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </li>
                 );
               })}

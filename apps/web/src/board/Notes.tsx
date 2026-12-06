@@ -6,7 +6,7 @@ import type { RuleSet } from '@shift-scheduler/shared';
 import { LawText } from '../setup/ui';
 import { Alert, CircleAlert, Info } from './icons';
 import { CodeLine, type Names } from './texts';
-import type { BoardView, Placed } from './view';
+import { isFlagged, type BoardView, type Placed } from './view';
 
 type Params = Record<string, string | number>;
 
@@ -92,7 +92,7 @@ export function UnfilledPanel({ view, ruleSet, names, ex, onJump }: { view: Boar
 /** Every violation, with a jump link (MASTER: validation failure state). Overrides the manager confirmed are listed apart, in the warning tone. */
 export function ValidationPanel({ view, ruleSet, names, overrideKeys, onJump }: { view: BoardView; ruleSet: RuleSet; names: Names; overrideKeys: Set<string>; onJump: (shift: string) => void }) {
   const { t } = useTranslation();
-  const flagged = (f: BoardView['found'][number]) => f.overridable && f.employeeId !== undefined && f.shifts.some((s) => [...overrideKeys].some((k) => k.startsWith(`${s}|`) && k.endsWith(`|${f.employeeId}`)));
+  const flagged = (f: BoardView['found'][number]) => isFlagged(f, overrideKeys);
   return (
     <section aria-labelledby="valid-title" className="rounded-lg border border-line-strong bg-surface p-4" data-testid="validation">
       <h2 id="valid-title" className="font-display text-lg font-semibold">{t('board.validation.title')}</h2>

@@ -64,13 +64,17 @@
     "coverage": {
       "label": "Shift coverage",
       "text": "roles filled",
-      "missing": "{{count}} missing"
+      "missing_one": "1 missing",
+      "missing_other": "{{count}} missing"
     },
     "notice": {
       "blocked": "{{name}} was not moved to {{target}}: {{why}}"
     },
     "confirm": {
-      "override": "Moving {{name}} here would break: {{list}}\nKeep it as a manual exception?"
+      "title": "Keep as a manual exception?",
+      "body": "{{name}}'s change breaks the rules below. You can keep it as a manual exception: it is marked on the board and stays in the rule check.",
+      "keep": "Keep as exception",
+      "cancel": "Cancel"
     },
     "empty": {
       "title": "No schedule for this week yet",
@@ -105,10 +109,11 @@
     },
     "listJoin": ", ",
     "unfilled": {
-      "title": "{{count}} roles unfilled",
       "item": "{{shift}} · {{role}}: missing {{count}}",
       "summary": "Free for this role: {{k}} of {{n}}",
-      "fixes": "What would fix it:"
+      "fixes": "What would fix it:",
+      "title_one": "1 role unfilled",
+      "title_other": "{{count}} roles unfilled"
     },
     "fix": {
       "ASK_TO_FREE_SHIFT": "Ask {{name}} to free the shift",
@@ -151,7 +156,8 @@
       "warn": "Would break a rule: can be confirmed as an exception",
       "blocked": "Not possible: a rule that cannot be overridden",
       "noSlot": "No open slot for this role",
-      "same": "This is the same shift"
+      "same": "This is the same shift",
+      "role": "Not possible: a different role"
     },
     "drag": {
       "instructions": "To move: Space to lift, arrow keys to pick a shift, Space to drop, Esc to cancel. You can also open the actions menu and pick a shift.",
@@ -165,7 +171,8 @@
       "lock": "Lock on this shift (re-scheduling keeps it)",
       "unlock": "Unlock",
       "remove": "Remove from the shift",
-      "here": "Current shift"
+      "here": "Current shift",
+      "swap": "Swap with {{name}}"
     },
     "fill": {
       "title": "Who goes on: {{shift}} · {{role}}",
