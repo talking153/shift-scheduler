@@ -97,7 +97,7 @@ export function BoardGrid(p: GridProps) {
     p.onAttempt(res, { name: nameOf(a), shift });
   };
 
-  useEffect(() => { if (p.jumpTo) document.getElementById(`ticket-${p.jumpTo.replace(':', '-')}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [p.jumpTo]);
+  useEffect(() => { if (p.jumpTo) { const el = document.getElementById(`ticket-${p.jumpTo.replace(':', '-')}`); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); el?.querySelector<HTMLElement>('.slot-empty')?.focus({ preventScroll: true }); } }, [p.jumpTo]);
 
   const days = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ d, tickets: p.view.tickets.filter((x) => x.day === d).sort((a, b) => a.start - b.start) }));
   const date = (d: number) => new Intl.DateTimeFormat(lang === 'en' ? 'en' : 'he-IL', { day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(new Date(Date.parse(`${p.weekStart}T00:00:00Z`) + d * 86400000));
@@ -165,7 +165,7 @@ function TicketCard(p: CardProps) {
             {s.chips.map((c, i) => <Chip key={assignKey(c)} {...p} chip={c} lead={s.lead && i === 0} />)}
             {Array.from({ length: Math.max(0, s.need - s.chips.length) }, (_, i) => (
               <button key={`m${i}`} type="button" className="slot-empty" disabled={p.disabled} onClick={() => p.setFill({ shift: tk.key, role: s.role })} data-testid="empty-slot">
-                <CircleAlert size={16} /><span>{t('board.slot.missing', { role: p.names.role(s.role) })}</span>
+                <span>{t('board.slot.add', { role: p.names.role(s.role) })}</span>
               </button>
             ))}
           </div>
@@ -198,7 +198,7 @@ function Chip(p: CardProps & { chip: Placed; lead: boolean }) {
       </span>
       <span className="chip-btns">
       <button type="button" className="chip-btn" aria-label={t('board.why.open', { name })} aria-expanded={open} onClick={() => p.setWhy(open ? null : id)} data-testid="why-btn"><Info size={18} /></button>
-      <button type="button" className="chip-btn" aria-label={t('board.chip.menu', { name })} disabled={p.disabled} onClick={() => p.setMenu(chip)} data-testid="menu-btn"><Dots size={18} /></button>
+      <button type="button" className="chip-btn" disabled={p.disabled} onClick={() => p.setMenu(chip)} data-testid="menu-btn"><Dots size={18} /><span className="chip-btn-text">{t('board.chipActions')}</span><span className="sr-only">{t('board.chip.menu', { name })}</span></button>
       </span>
       {open && <WhyNote view={p.view} ruleSet={p.ruleSet} names={p.names} ex={p.ex} chip={chip} onClose={() => p.setWhy(null)} />}
     </div>

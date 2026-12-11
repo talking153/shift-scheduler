@@ -91,7 +91,7 @@
     "empty": {
       "title": "No schedule for this week yet",
       "body": "Auto-schedule from the availability collected, or fill each shift by hand.",
-      "manual": "Add shifts by hand"
+      "manual": "Fill shifts by hand"
     },
     "close": "Close",
     "noShifts": "No shifts",
@@ -99,8 +99,10 @@
       "aria": "{{label}}, {{day}} {{from}} to {{to}}. Assigned: {{names}}. Missing: {{missing}}",
       "nobody": "nobody"
     },
+    "hint": "How to edit: tap a dashed “+ Add” slot to put someone on a shift · drag a name to another shift to move or swap · “Actions” on a name to move, remove or lock.",
+    "chipActions": "Actions",
     "slot": {
-      "missing": "Missing: {{role}}"
+      "add": "+ Add: {{role}}"
     },
     "chip": {
       "aria": "{{role}}. Press Space to lift and move",

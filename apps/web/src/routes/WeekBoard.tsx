@@ -191,6 +191,8 @@ export default function WeekBoard() {
             </div>
           </div>
 
+          <p className="text-sm text-muted" data-testid="edit-hint">{t('board.hint')}</p>
+
           <PublishPanel weekStart={weekStart} view={view} ruleSet={ruleSet} names={names} overrides={overrides} assigned={placed.length} busy={busy || save === 'saving'} lang={lang} refresh={`${save}|${placed.length}`} />
 
           {notice && <p role="alert" className={`flex items-start justify-between gap-3 rounded-lg border-2 bg-surface p-3 text-sm ${notice.tone === 'danger' ? 'border-danger' : 'border-warning'}`} data-testid="notice"><span className="flex items-start gap-2"><CircleAlert className="mt-0.5 shrink-0 text-danger" />{notice.text}</span><button type="button" className="min-h-11 underline" onClick={() => setNotice(null)}>{t('board.close')}</button></p>}
@@ -200,7 +202,7 @@ export default function WeekBoard() {
               <Clipboard /><h2 id="empty-title" className="font-display text-xl font-semibold">{t('board.empty.title')}</h2>
               <p className="max-w-md text-muted">{t('board.empty.body')}</p>
               <div className="flex flex-wrap justify-center gap-3"><button type="button" onClick={() => void solve()} disabled={!ready} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 font-semibold text-on-primary disabled:opacity-60"><Sparkles />{t('board.solve')}</button>
-                <button type="button" className="min-h-11 underline" onClick={() => setJump(view.tickets[0]?.key ?? null)}>{t('board.empty.manual')}</button></div>
+                <button type="button" className="min-h-11 underline" onClick={() => setJump((view.tickets.find((x) => x.missing > 0) ?? view.tickets[0])?.key ?? null)}>{t('board.empty.manual')}</button></div>
             </section>
           )}
 

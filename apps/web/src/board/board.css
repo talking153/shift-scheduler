@@ -30,9 +30,11 @@
 .chip-btn { inline-size: 26px; block-size: 26px; flex: none; border: 0; background: none; color: var(--muted); border-radius: 999px; display: grid; place-items: center; cursor: pointer; }
 .chip-btn:hover { background: var(--paper); color: var(--ink); }
 @media (pointer: coarse), (max-width: 900px) { .chip-btn { inline-size: 40px; block-size: 40px; } }
-.slot-empty { min-block-size: 40px; border: 1.5px dashed var(--danger); border-radius: var(--radius-sm); color: var(--danger); background: transparent; font: inherit; font-size: var(--text-sm); font-weight: 600; display: flex; align-items: center; gap: 6px; padding-inline: 8px; cursor: pointer; inline-size: 100%; text-align: start; }
+.slot-empty { min-block-size: 40px; border: 1.5px dashed var(--primary); border-radius: var(--radius-sm); color: var(--primary); background: transparent; font: inherit; font-size: var(--text-sm); font-weight: 600; display: flex; align-items: center; gap: 6px; padding-inline: 8px; cursor: pointer; inline-size: 100%; text-align: start; }
 @media (pointer: coarse) { .slot-empty { min-block-size: 44px; } }
-.slot-empty:hover { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.slot-empty:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.chip-btn:has(.chip-btn-text) { inline-size: auto; padding-inline: 6px; gap: 2px; grid-auto-flow: column; border-radius: 999px; }
+.chip-btn-text { font-size: var(--text-xs, 12px); font-weight: 600; }
 .why-note { position: absolute; inset-inline-start: 8px; inset-block-start: calc(100% - 4px); z-index: 20; inline-size: 300px; max-inline-size: 80vw; background: var(--surface); border: 1.5px solid var(--border-strong); border-radius: var(--radius-lg); padding: 14px 16px; box-shadow: var(--shadow-lift); font-size: var(--text-sm); }
 .why-note h3 { margin: 0 0 8px; font: 600 var(--text-base) var(--font-display); }
 .why-note ul { margin: 0; padding-inline-start: 18px; display: grid; gap: 6px; }
