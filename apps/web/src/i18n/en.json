@@ -103,7 +103,7 @@
       "missing": "Missing: {{role}}"
     },
     "chip": {
-      "aria": "{{name}}, {{role}}. Press Space to lift and move",
+      "aria": "{{role}}. Press Space to lift and move",
       "lead": "Lead",
       "menu": "Move and actions for {{name}}"
     },

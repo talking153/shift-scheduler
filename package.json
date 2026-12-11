@@ -15,9 +15,12 @@
     "test": "vitest run && node --test tests/*.test.mjs && npm run test:bundle",
     "test:bundle": "npm run build -w @shift-scheduler/web && node apps/web/scripts/bundle-check.mjs",
     "test:e2e": "npm run build -w @shift-scheduler/web && playwright test",
+    "test:a11y": "npm run build -w @shift-scheduler/web && playwright test e2e/a11y.spec.ts",
     "test:spike": "cd spikes/solver && node --test test/*.test.js",
+    "check": "npm run typecheck && npm test && npm run test:e2e",
     "dev:web": "npm run dev -w @shift-scheduler/web",
     "dev:api": "npm run dev -w @shift-scheduler/api",
+    "start:api": "npm run start -w @shift-scheduler/api",
     "bench:gate": "vitest run --config bench/vitest.config.ts bench/quality.gate.ts",
     "bench:fairness": "vitest run -c bench/vitest.config.ts bench/fairness.gate.ts",
     "bench:fairness-oracle": "vitest run -c bench/vitest.config.ts bench/fairness-oracle.gate.ts",
@@ -25,8 +28,11 @@
     "bench:report": "node bench/report.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.2",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
-  }
+  },
+  "license": "MIT",
+  "description": "Automatic weekly shift scheduling for small Israeli cafes (Hebrew-first, labor law as data)."
 }

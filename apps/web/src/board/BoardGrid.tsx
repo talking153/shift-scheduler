@@ -188,11 +188,12 @@ function Chip(p: CardProps & { chip: Placed; lead: boolean }) {
   const open = p.why === id;
   return (
     <div ref={dropRef} className={`chip${p.lead ? ' lead' : ''}`} data-problem={problem} data-override={override} data-dragging={isDragging} data-swap={over} data-testid="chip">
-      <span ref={setNodeRef} {...attributes} {...listeners} className="grip" aria-label={t('board.chip.aria', { name, role: p.names.role(chip.role) })} aria-disabled={p.disabled}>
+      <span ref={setNodeRef} {...attributes} {...listeners} className="grip" aria-disabled={p.disabled}>
         <span className="av" aria-hidden="true">{[...name][0]}</span>
         <span className="txt"><span className="nm">{name}</span>{p.lead && <span className="tag">{t('board.chip.lead')}</span>}</span>
         {chip.locked && <Lock size={14} className="text-muted" />}
         {override && <span className="sr-only">{t('board.badge.override')}</span>}
+        <span className="sr-only">, {t('board.chip.aria', { role: p.names.role(chip.role) })}</span>
         {override && <Alert size={14} className="text-warning" />}
       </span>
       <span className="chip-btns">
