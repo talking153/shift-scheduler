@@ -53,7 +53,7 @@ export function setupRouter(repo: Repo, secret: string, secureCookie: boolean, n
     next();
   };
   router.use(session);
-  router.use(managerLinkRouter(repo, bidOf, now));
+  router.use(managerLinkRouter(repo, bidOf, now, secret));
   router.use(boardRouter(repo, bidOf, now));
   router.use(publishRouter(repo, bidOf, now));
 

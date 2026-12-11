@@ -1,6 +1,6 @@
 // Constraint links (E03, AD-9, INV-5). Manager routes (behind the session) issue and manage links; employee routes
 // resolve a token and take no cookie: the businessId, employee and week all come from the token.
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { Availability, Interval, ShiftKey, type Business, type Employee, type RuleSet, type ScheduleWeek, type ShiftTemplate } from '@shift-scheduler/shared';
@@ -15,12 +15,19 @@ const addDays = (date: string, n: number) => iso(new Date(Date.parse(`${date}T00
 const isSunday = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && new Date(`${date}T00:00:00Z`).getUTCDay() === 0;
 
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
-const newToken = () => randomBytes(32).toString('base64url');
+/**
+ * A link token is derived, not random: HMAC(server secret, business | employee | week | generation). Only its hash is
+ * stored, yet the manager can show the same link again (stable share link); "reset" bumps the generation (a new link,
+ * the old one dies). With a different secret the derived token no longer matches the stored hash: `tokenOf` says null.
+ */
+const deriveToken = (secret: string, bid: string, employeeId: string, weekStart: string, gen: number) =>
+  createHmac('sha256', secret).update(`link\u0000${bid}\u0000${employeeId}\u0000${weekStart}\u0000${gen}`).digest('base64url');
 
-/** `expired` is derived: the week has ended (AD-9: no job). */
-export function effectiveState(l: Pick<LinkRecord, 'state' | 'weekStart'>, now: Date): 'accepting' | 'readonly' | 'expired' | 'revoked' {
+/** `expired` is derived: the week has ended (AD-9: no job). Once a version is published, availability is read-only. */
+export function effectiveState(l: Pick<LinkRecord, 'state' | 'weekStart'>, now: Date, published = false): 'accepting' | 'readonly' | 'expired' | 'revoked' {
   if (l.state === 'revoked') return 'revoked';
-  return iso(now) > addDays(l.weekStart, 6) ? 'expired' : l.state;
+  if (iso(now) > addDays(l.weekStart, 6)) return 'expired';
+  return published && l.state === 'accepting' ? 'readonly' : l.state;
 }
 
 const week = (req: Request) => {
@@ -30,32 +37,49 @@ const week = (req: Request) => {
 };
 
 /** Mounted after the session middleware. */
-export function managerLinkRouter(repo: Repo, bidOf: (req: Request) => string, now: Clock): Router {
+export function managerLinkRouter(repo: Repo, bidOf: (req: Request) => string, now: Clock, secret: string): Router {
   const r = Router();
+  const tokenOf = (bid: string, l: { employeeId: string; weekStart: string; gen: number; tokenHash: string }) => {
+    const token = deriveToken(secret, bid, l.employeeId, l.weekStart, l.gen);
+    return hashToken(token) === l.tokenHash ? token : null;
+  };
   const Issue = z.object({ employeeId: z.string().min(1).optional() }).strict();
 
-  r.post('/weeks/:weekStart/links', async (req, res) => {
+  /** Idempotent: employees that already have a current link get the same link back (never rotated, never reopened). */
+  const issueFor = async (req: Request, targets: Employee[], rotate: boolean) => {
     const weekStart = week(req);
     const bid = bidOf(req);
+    const links: { employeeId: string; token: string | null }[] = [];
+    for (const e of targets) {
+      const rec = await repo.links.issue(bid, e.id, weekStart, (gen) => hashToken(deriveToken(secret, bid, e.id, weekStart, gen)), rotate);
+      links.push({ employeeId: e.id, token: tokenOf(bid, rec) });
+    }
+    return links;
+  };
+
+  r.post('/weeks/:weekStart/links', async (req, res) => {
+    week(req);
     const { employeeId } = parseBody(Issue, req.body);
-    const all = await repo.employees.list(bid);
+    const all = await repo.employees.list(bidOf(req));
     const targets: Employee[] = employeeId ? all.filter((e) => e.id === employeeId) : all.filter((e) => e.active);
     if (employeeId && targets.length === 0) throw new ApiError(404, 'NOT_FOUND');
-    const links: { employeeId: string; token: string }[] = [];
-    for (const e of targets) {
-      const token = newToken();
-      await repo.links.issue(bid, e.id, weekStart, hashToken(token)); // only the hash is stored; the token is shown once
-      links.push({ employeeId: e.id, token });
-    }
-    res.status(201).json({ links });
+    res.status(201).json({ links: await issueFor(req, targets, false) });
+  });
+
+  /** The explicit "reset link": the old link stops working at once and a new one is returned. */
+  r.post('/weeks/:weekStart/links/:employeeId/reset', async (req, res) => {
+    week(req);
+    const e = await repo.employees.get(bidOf(req), String(req.params.employeeId));
+    if (!e) throw new ApiError(404, 'NOT_FOUND');
+    res.status(201).json({ links: await issueFor(req, [e], true) });
   });
 
   r.get('/weeks/:weekStart/links', async (req, res) => {
     const weekStart = week(req);
     const bid = bidOf(req);
-    const [links, submitted] = await Promise.all([repo.links.list(bid, weekStart), repo.availability.list(bid, weekStart)]);
+    const [links, submitted, pub] = await Promise.all([repo.links.list(bid, weekStart), repo.availability.list(bid, weekStart), repo.published.current(bid, weekStart)]);
     const done = new Set(submitted.map((a) => a.employeeId));
-    res.json({ links: links.map((l) => ({ employeeId: l.employeeId, state: effectiveState(l, now()), submitted: done.has(l.employeeId) })) });
+    res.json({ links: links.map((l) => ({ employeeId: l.employeeId, state: effectiveState(l, now(), !!pub), submitted: done.has(l.employeeId), token: tokenOf(bid, l) })) });
   });
 
   r.delete('/weeks/:weekStart/links/:employeeId', async (req, res) => {
@@ -108,7 +132,7 @@ export function employeeLinkRouter(repo: Repo, now: Clock): Router {
   const resolve = async (req: Request) => {
     const link = await repo.links.resolve(hashToken(String(req.params.token)));
     if (!link) throw new ApiError(404, 'LINK_INVALID');
-    const state = effectiveState(link, now());
+    const state = effectiveState(link, now(), !!(await repo.published.current(link.businessId, link.weekStart)));
     if (state === 'revoked') throw new ApiError(404, 'LINK_INVALID');
     const [employee, business] = await Promise.all([repo.employees.get(link.businessId, link.employeeId), repo.getBusiness(link.businessId)]);
     if (!employee || !business) throw new ApiError(404, 'LINK_INVALID');

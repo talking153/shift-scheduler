@@ -147,6 +147,23 @@ describe('employee shifts API (5.3)', () => {
     expect((await request(app).get(`/api/v1/link/${t}`)).body.published).toEqual({ n: 1 });
   });
 
+  it('makes availability read-only once a version is published (LINK_CLOSED), also for a link issued after the publish', async () => {
+    const { app, mgr, good, save } = await cafe();
+    const [me, other] = [...new Set(good.map((a) => a.employeeId))] as [string, string];
+    const t = await tokenOf(mgr, me);
+    const body = { unavailable: [], prefer: [], avoid: [] };
+    await request(app).put(`/api/v1/link/${t}/availability`).send(body).expect(200);
+    await save(good);
+    await mgr.post(`/api/v1/weeks/${W}/publish`).send({}).expect(201);
+    expect((await request(app).get(`/api/v1/link/${t}`)).body.state).toBe('readonly');
+    const put = await request(app).put(`/api/v1/link/${t}/availability`).send(body);
+    expect(put.status).toBe(409);
+    expect(put.body.error).toEqual({ code: 'LINK_CLOSED', params: { state: 'readonly' } });
+    expect((await mgr.get(`/api/v1/weeks/${W}/links`)).body.links.find((l: { employeeId: string }) => l.employeeId === me).state).toBe('readonly');
+    const late = await tokenOf(mgr, other);
+    expect((await request(app).put(`/api/v1/link/${late}/availability`).send(body)).status).toBe(409);
+  });
+
   it('does not change what the employee sees until an explicit republish (INV-10)', async () => {
     const { app, mgr, good, save } = await cafe();
     const first = good[0]!;

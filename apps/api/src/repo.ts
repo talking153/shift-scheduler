@@ -6,14 +6,20 @@ import type { Assignment, Availability, Business, Employee, ShiftTemplate } from
 export type LinkState = 'accepting' | 'readonly' | 'revoked';
 export interface LinkRecord { tokenHash: string; employeeId: string; weekStart: string; state: LinkState }
 export type ResolvedLink = LinkRecord & { businessId: string };
+/** A current link plus its generation: how many links this employee had for the week before it (feeds the token derivation). */
+export type LinkInfo = LinkRecord & { gen: number };
 
 export interface Links {
-  /** Revokes the employee's earlier link for that week, then stores the new one as accepting. */
-  issue(businessId: string, employeeId: string, weekStart: string, tokenHash: string): Promise<void>;
+  /**
+   * Idempotent: if the employee already has a current link for the week it is returned unchanged (`created: false`).
+   * Otherwise (or with `rotate`) the old one is revoked and a new one stored; `hashOf(gen)` gives its token hash.
+   * A new link never reopens collection: it inherits the old link's state, or `readonly` when the week was closed.
+   */
+  issue(businessId: string, employeeId: string, weekStart: string, hashOf: (gen: number) => string, rotate?: boolean): Promise<LinkInfo & { created: boolean }>;
   /** The only lookup not scoped by businessId: the token is the capability and yields the businessId (AD-8, AD-9). */
   resolve(tokenHash: string): Promise<ResolvedLink | null>;
   /** The current (not revoked) link per employee for the week. */
-  list(businessId: string, weekStart: string): Promise<LinkRecord[]>;
+  list(businessId: string, weekStart: string): Promise<LinkInfo[]>;
   revoke(businessId: string, employeeId: string, weekStart: string): Promise<boolean>;
   /** Moves every accepting link of the week to readonly; returns how many. */
   closeWeek(businessId: string, weekStart: string): Promise<number>;
@@ -101,12 +107,22 @@ export function memoryRepo(): Repo {
     async getRuleToggles(bid) { return { ...(toggles.get(bid) ?? {}) }; },
     async setRuleToggle(bid, ruleId, enabled) { toggles.set(bid, { ...(toggles.get(bid) ?? {}), [ruleId]: enabled }); },
     links: {
-      async issue(bid, employeeId, weekStart, tokenHash) {
-        for (const l of links) if (l.businessId === bid && l.employeeId === employeeId && l.weekStart === weekStart) l.state = 'revoked';
-        links.push({ businessId: bid, employeeId, weekStart, tokenHash, state: 'accepting' });
+      async issue(bid, employeeId, weekStart, hashOf, rotate = false) {
+        const mine = links.filter((l) => l.businessId === bid && l.employeeId === employeeId && l.weekStart === weekStart);
+        const active = mine.find((l) => l.state !== 'revoked');
+        if (active && !rotate) return { tokenHash: active.tokenHash, employeeId, weekStart, state: active.state, gen: mine.indexOf(active), created: false };
+        const closed = links.some((l) => l.businessId === bid && l.weekStart === weekStart && l.state === 'readonly');
+        const state: LinkState = active?.state ?? (closed ? 'readonly' : 'accepting');
+        if (active) active.state = 'revoked';
+        const rec = { businessId: bid, employeeId, weekStart, tokenHash: hashOf(mine.length), state };
+        links.push(rec);
+        return { tokenHash: rec.tokenHash, employeeId, weekStart, state, gen: mine.length, created: true };
       },
       async resolve(tokenHash) { const l = links.find((x) => x.tokenHash === tokenHash); return l ? { ...l } : null; },
-      async list(bid, weekStart) { return links.filter((l) => l.businessId === bid && l.weekStart === weekStart && l.state !== 'revoked').map(({ businessId: _b, ...rest }) => ({ ...rest })); },
+      async list(bid, weekStart) {
+        const week = links.filter((l) => l.businessId === bid && l.weekStart === weekStart);
+        return week.filter((l) => l.state !== 'revoked').map((l) => { const { businessId: _b, ...rest } = l; return { ...rest, gen: week.filter((x) => x.employeeId === l.employeeId).indexOf(l) }; });
+      },
       async revoke(bid, employeeId, weekStart) {
         const cur = links.filter((l) => l.businessId === bid && l.employeeId === employeeId && l.weekStart === weekStart && l.state !== 'revoked');
         cur.forEach((l) => { l.state = 'revoked'; });

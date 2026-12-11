@@ -29,7 +29,8 @@ export interface PublishSummary {
   current: { n: number; publishedAt: string; affectedEmployeeIds: string[]; resentEmployeeIds: string[]; overrideAcks: BoardOverride[] } | null;
   versions: { n: number; publishedAt: string; affectedCount: number }[];
 }
-export interface LinkStatus { employeeId: string; state: LinkState; submitted: boolean }
+/** `token` is the same link every time (derived on the server); null only when it can no longer be derived: reset the link. */
+export interface LinkStatus { employeeId: string; state: LinkState; submitted: boolean; token: string | null }
 
 /** An API error envelope `{ error: { code, params } }`; the UI renders `errors.<code>` through i18n. */
 export class ApiFailure extends Error {
@@ -71,7 +72,8 @@ export const api = {
   // E03: employee token routes (no session) and the manager's link management
   link: (token: string) => call<LinkView>('GET', `/link/${encodeURIComponent(token)}`),
   submitAvailability: (token: string, body: AvailabilityBody) => call<Availability>('PUT', `/link/${encodeURIComponent(token)}/availability`, body),
-  issueLinks: (week: string, employeeId?: string) => call<{ links: { employeeId: string; token: string }[] }>('POST', `/weeks/${week}/links`, employeeId ? { employeeId } : {}),
+  issueLinks: (week: string, employeeId?: string) => call<{ links: { employeeId: string; token: string | null }[] }>('POST', `/weeks/${week}/links`, employeeId ? { employeeId } : {}),
+  resetLink: (week: string, employeeId: string) => call<{ links: { employeeId: string; token: string | null }[] }>('POST', `/weeks/${week}/links/${employeeId}/reset`, {}),
   linkStatus: (week: string) => call<{ links: LinkStatus[] }>('GET', `/weeks/${week}/links`),
   revokeLink: (week: string, employeeId: string) => call('DELETE', `/weeks/${week}/links/${employeeId}`),
   board: (week: string) => call<BoardData>('GET', `/weeks/${week}/board`),

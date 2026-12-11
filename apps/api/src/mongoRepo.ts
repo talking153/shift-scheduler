@@ -2,7 +2,7 @@
 // documents are stored as `{ businessId, ...item }` and read back without `_id` / `businessId`.
 import { MongoClient, type Collection, type Db } from 'mongodb';
 import type { Availability, Business, Employee, ShiftTemplate } from '@shift-scheduler/shared';
-import type { LinkRecord, PublishedVersion, Repo, ResolvedLink, Scoped, StoredWeek } from './repo.ts';
+import type { LinkState, PublishedVersion, Repo, ResolvedLink, Scoped, StoredWeek } from './repo.ts';
 
 const HIDE = { projection: { _id: 0, businessId: 0 } } as const;
 
@@ -55,12 +55,22 @@ export async function mongoRepo(uri: string, dbName = 'shift_scheduler'): Promis
     async getRuleToggles(bid) { const d = await toggles.findOne({ businessId: bid }); return (d?.toggles as Record<string, boolean> | undefined) ?? {}; },
     async setRuleToggle(bid, ruleId, enabled) { await toggles.updateOne({ businessId: bid }, { $set: { [`toggles.${ruleId}`]: enabled } }, { upsert: true }); },
     links: {
-      async issue(bid, employeeId, weekStart, tokenHash) {
-        await links.updateMany({ businessId: bid, employeeId, weekStart }, { $set: { state: 'revoked' } });
-        await links.insertOne({ businessId: bid, employeeId, weekStart, tokenHash, state: 'accepting' });
+      async issue(bid, employeeId, weekStart, hashOf, rotate = false) {
+        const mine = (await links.find({ businessId: bid, employeeId, weekStart }, { projection: { _id: 0 } }).sort({ _id: 1 }).toArray()) as unknown as ResolvedLink[];
+        const active = mine.find((l) => l.state !== 'revoked');
+        if (active && !rotate) return { tokenHash: active.tokenHash, employeeId, weekStart, state: active.state, gen: mine.indexOf(active), created: false };
+        const closed = (await links.countDocuments({ businessId: bid, weekStart, state: 'readonly' })) > 0;
+        const state: LinkState = active?.state ?? (closed ? 'readonly' : 'accepting');
+        if (active) await links.updateMany({ businessId: bid, employeeId, weekStart }, { $set: { state: 'revoked' } });
+        const tokenHash = hashOf(mine.length);
+        await links.insertOne({ businessId: bid, employeeId, weekStart, tokenHash, state });
+        return { tokenHash, employeeId, weekStart, state, gen: mine.length, created: true };
       },
       async resolve(tokenHash) { return (await links.findOne({ tokenHash }, { projection: { _id: 0 } })) as unknown as ResolvedLink | null; },
-      async list(bid, weekStart) { return (await links.find({ businessId: bid, weekStart, state: { $ne: 'revoked' } }, { projection: { _id: 0, businessId: 0 } }).toArray()) as unknown as LinkRecord[]; },
+      async list(bid, weekStart) {
+        const week = (await links.find({ businessId: bid, weekStart }, { projection: { _id: 0 } }).sort({ _id: 1 }).toArray()) as unknown as ResolvedLink[];
+        return week.filter((l) => l.state !== 'revoked').map((l) => { const { businessId: _b, ...rest } = l; return { ...rest, gen: week.filter((x) => x.employeeId === l.employeeId).indexOf(l) }; });
+      },
       async revoke(bid, employeeId, weekStart) { return (await links.updateMany({ businessId: bid, employeeId, weekStart, state: { $ne: 'revoked' } }, { $set: { state: 'revoked' } })).modifiedCount > 0; },
       async closeWeek(bid, weekStart) { return (await links.updateMany({ businessId: bid, weekStart, state: 'accepting' }, { $set: { state: 'readonly' } })).modifiedCount; },
     },

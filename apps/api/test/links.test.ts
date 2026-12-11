@@ -16,6 +16,8 @@ async function cafe() {
 }
 const issue = async (mgr: ReturnType<typeof request.agent>, employeeId?: string) =>
   (await mgr.post(`/api/v1/weeks/${W}/links`).send(employeeId ? { employeeId } : {})).body.links as { employeeId: string; token: string }[];
+const reset = async (mgr: ReturnType<typeof request.agent>, employeeId: string) =>
+  (await mgr.post(`/api/v1/weeks/${W}/links/${employeeId}/reset`).send({})).body.links[0] as { employeeId: string; token: string };
 
 describe('manager link API (3.2)', () => {
   it('issues a link per active employee, never stores the token in clear, and needs a session', async () => {
@@ -23,7 +25,7 @@ describe('manager link API (3.2)', () => {
     const links = await issue(mgr);
     expect(links).toHaveLength(employees.filter((e) => e.active).length);
     expect(links[0]!.token).toMatch(/^[A-Za-z0-9_-]{43}$/); // 32 bytes, base64url
-    expect(await repo.links.resolve(links[0]!.token)).toBeNull(); // a clear token is not a stored key
+    expect(await repo.links.resolve(links[0]!.token!)).toBeNull(); // a clear token is not a stored key
     expect((await request(app).post(`/api/v1/weeks/${W}/links`).send({})).status).toBe(401);
   });
   it('refuses a week that is not a Sunday, and an unknown employee', async () => {
@@ -37,7 +39,7 @@ describe('manager link API (3.2)', () => {
     const [first] = await issue(mgr, employees[0]!.id);
     await request(app).put(`/api/v1/link/${first!.token}/availability`).send({ unavailable: [], prefer: [], avoid: [] }).expect(200);
     const status = (await mgr.get(`/api/v1/weeks/${W}/links`)).body.links;
-    expect(status).toEqual([{ employeeId: employees[0]!.id, state: 'accepting', submitted: true }]);
+    expect(status).toEqual([{ employeeId: employees[0]!.id, state: 'accepting', submitted: true, token: first!.token }]);
     expect((await mgr.get(`/api/v1/weeks/${W}/availability`)).body.availability).toHaveLength(1);
     await mgr.post(`/api/v1/weeks/${W}/links/close`).send({}).expect(200);
     expect((await mgr.get(`/api/v1/weeks/${W}/links`)).body.links[0].state).toBe('readonly');
@@ -81,12 +83,35 @@ describe('employee token API (3.3)', () => {
     expect(unknown.body.error.code).toBe('LINK_INVALID');
     expect((await request(app).put(`/api/v1/link/${l!.token}/availability`).send({ unavailable: [], prefer: [], avoid: [] })).status).toBe(404);
   });
-  it('rotation revokes the earlier link', async () => {
+  it('keeps the share link stable: issuing again returns the same link, the list shows it, and only an explicit reset rotates it', async () => {
     const { app, mgr, employees } = await cafe();
-    const [old] = await issue(mgr, employees[0]!.id);
-    const [fresh] = await issue(mgr, employees[0]!.id);
-    expect((await request(app).get(`/api/v1/link/${old!.token}`)).status).toBe(404);
-    expect((await request(app).get(`/api/v1/link/${fresh!.token}`)).status).toBe(200);
+    const id = employees[0]!.id;
+    const [first] = await issue(mgr, id);
+    expect((await issue(mgr, id))[0]!.token).toBe(first!.token);
+    expect((await issue(mgr))[0]!.token).toBeDefined(); // issuing for everyone does not rotate either
+    expect((await mgr.get(`/api/v1/weeks/${W}/links`)).body.links.find((l: { employeeId: string }) => l.employeeId === id).token).toBe(first!.token);
+    expect((await request(app).get(`/api/v1/link/${first!.token}`)).status).toBe(200);
+    const fresh = await reset(mgr, id);
+    expect(fresh.token).not.toBe(first!.token);
+    expect((await request(app).get(`/api/v1/link/${first!.token}`)).status).toBe(404);
+    expect((await request(app).get(`/api/v1/link/${fresh.token}`)).status).toBe(200);
+    expect((await issue(mgr, id))[0]!.token).toBe(fresh.token);
+    expect((await mgr.post(`/api/v1/weeks/${W}/links/ghost/reset`).send({})).status).toBe(404);
+    expect((await request(createApp({ repo: memoryRepo() })).post(`/api/v1/weeks/${W}/links/${id}/reset`).send({})).status).toBe(401);
+  });
+  it('never reopens a closed collection: neither a repeat issue nor a reset', async () => {
+    const { app, mgr, employees } = await cafe();
+    const id = employees[0]!.id;
+    const [l] = await issue(mgr, id);
+    await mgr.post(`/api/v1/weeks/${W}/links/close`).send({}).expect(200);
+    expect((await issue(mgr, id))[0]!.token).toBe(l!.token);
+    const fresh = await reset(mgr, id);
+    expect((await request(app).get(`/api/v1/link/${fresh.token}`)).body.state).toBe('readonly');
+    const put = await request(app).put(`/api/v1/link/${fresh.token}/availability`).send({ unavailable: [], prefer: [], avoid: [] });
+    expect(put.status).toBe(409);
+    expect(put.body.error).toEqual({ code: 'LINK_CLOSED', params: { state: 'readonly' } });
+    const [other] = await issue(mgr, employees[1]!.id); // a link issued after the close is closed too
+    expect((await request(app).get(`/api/v1/link/${other!.token}`)).body.state).toBe('readonly');
   });
   it('stores a submission for that employee only, and a second submit replaces it', async () => {
     const { app, mgr, repo, employees, templates } = await cafe();

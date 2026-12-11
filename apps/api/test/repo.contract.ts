@@ -52,18 +52,25 @@ export function repoContract(name: string, make: () => Promise<Repo>) {
       await repo.createBusiness(a);
       await repo.createBusiness(b);
       const w = '2026-12-06';
-      await repo.links.issue(a.id, 'e1', w, `h1-${tag}`);
-      expect(await repo.links.resolve(`h1-${tag}`)).toEqual({ businessId: a.id, employeeId: 'e1', weekStart: w, tokenHash: `h1-${tag}`, state: 'accepting' });
+      const h = (g: number) => `h${g}-${tag}`;
+      expect(await repo.links.issue(a.id, 'e1', w, h)).toEqual({ businessId: undefined, employeeId: 'e1', weekStart: w, tokenHash: h(0), state: 'accepting', gen: 0, created: true });
+      expect(await repo.links.resolve(h(0))).toEqual({ businessId: a.id, employeeId: 'e1', weekStart: w, tokenHash: h(0), state: 'accepting' });
       expect(await repo.links.resolve('nope')).toBeNull();
-      await repo.links.issue(a.id, 'e1', w, `h2-${tag}`); // rotate
-      expect((await repo.links.resolve(`h1-${tag}`))!.state).toBe('revoked');
-      expect((await repo.links.list(a.id, w)).map((l) => l.tokenHash)).toEqual([`h2-${tag}`]);
+      expect(await repo.links.issue(a.id, 'e1', w, h)).toMatchObject({ tokenHash: h(0), gen: 0, created: false }); // idempotent: same link back
+      expect(await repo.links.issue(a.id, 'e1', w, h, true)).toMatchObject({ tokenHash: h(1), gen: 1, created: true }); // rotate
+      expect((await repo.links.resolve(h(0)))!.state).toBe('revoked');
+      expect((await repo.links.list(a.id, w)).map((l) => [l.tokenHash, l.gen])).toEqual([[h(1), 1]]);
       expect(await repo.links.list(b.id, w)).toEqual([]);
       expect(await repo.links.revoke(b.id, 'e1', w)).toBe(false);
       expect(await repo.links.closeWeek(b.id, w)).toBe(0);
       expect(await repo.links.closeWeek(a.id, w)).toBe(1);
-      expect((await repo.links.resolve(`h2-${tag}`))!.state).toBe('readonly');
+      expect((await repo.links.resolve(h(1)))!.state).toBe('readonly');
+      expect(await repo.links.issue(a.id, 'e1', w, h)).toMatchObject({ tokenHash: h(1), state: 'readonly', created: false });
+      expect(await repo.links.issue(a.id, 'e1', w, h, true)).toMatchObject({ tokenHash: h(2), gen: 2, state: 'readonly' }); // a reset never reopens
+      expect(await repo.links.issue(a.id, 'e2', w, h)).toMatchObject({ gen: 0, state: 'readonly' }); // nor does a new link in a closed week
+      expect(await repo.links.issue(b.id, 'e2', w, h)).toMatchObject({ state: 'accepting' });
       expect(await repo.links.revoke(a.id, 'e1', w)).toBe(true);
+      expect(await repo.links.revoke(a.id, 'e2', w)).toBe(true);
       expect(await repo.links.list(a.id, w)).toEqual([]);
 
       const av = { employeeId: 'e1', weekStart: w, unavailable: [{ day: 1, start: 420, end: 900 }], prefer: [], avoid: [] };

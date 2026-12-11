@@ -79,15 +79,19 @@ test.describe('E05 publish and personal view', () => {
       const rows = page.getByTestId('affected-row');
       await expect(rows).toHaveCount(1);
       await expect(rows.first()).toHaveAttribute('data-employee', gone.employeeId);
-      const fresh = await employeeUrl(page, gone.employeeId); // rotates the link: the new one carries version 2
+      const fresh = await employeeUrl(page, gone.employeeId); // the link is stable: the same URL now carries version 2
+      expect(fresh).toBe(url);
       const phone = await (await browser.newContext({ viewport: SIZES.mobile })).newPage();
       await phone.goto(fresh);
       await expect(phone.getByTestId('version')).toHaveAttribute('data-n', '2');
       expect(await shiftsOf(phone)).toBe(mine - 1);
       await phone.close();
+      // Only an explicit reset (links page) cancels the link.
+      const reset = await page.request.post(`/api/v1/weeks/${WEEK}/links/${gone.employeeId}/reset`, { data: {} });
+      expect(reset.ok()).toBe(true);
       const old = await (await browser.newContext()).newPage();
       await old.goto(url);
-      await expect(old.getByRole('alert')).toBeVisible(); // the earlier link was cancelled by the rotation
+      await expect(old.getByRole('alert')).toBeVisible();
       await old.close();
     });
   });

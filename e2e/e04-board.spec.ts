@@ -103,3 +103,31 @@ test.describe('E04 week board', () => {
     await expect(page.getByTestId('confirm-keep')).toBeVisible();
   });
 });
+
+test.describe('E04 week board, touch', () => {
+  test.use({ hasTouch: true, viewport: { width: 375, height: 812 } });
+  test('touch drag (long press, then move) shows the live hint and drops', async ({ page }) => {
+    await loadDemo(page);
+    await boardReady(page, 'en');
+    await solveBoard(page);
+    const grip = page.locator('.grip').first();
+    await grip.scrollIntoViewIfNeeded();
+    const target = page.getByTestId('ticket').nth(3);
+    const g = (await grip.boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const x = g.x + g.width / 2, y = g.y + g.height / 2;
+    await touch('touchStart', x, y);
+    await page.waitForTimeout(400); // longer than the 220 ms activation delay
+    await touch('touchMove', x + 4, y + 4);
+    await target.scrollIntoViewIfNeeded();
+    const t = (await target.boundingBox())!;
+    const tx = t.x + t.width / 2, ty = t.y + t.height / 2;
+    for (let i = 1; i <= 8; i++) await touch('touchMove', x + (tx - x) * i / 8, y + (ty - y) * i / 8);
+    await expect(page.getByTestId('drag-live')).toContainText(/\S/);
+    expect((await page.getByTestId('drag-live').innerText()).length).toBeGreaterThan(0);
+    await touch('touchEnd', tx, ty);
+    await expect(page.getByTestId('save-state')).toHaveText(/\S/);
+  });
+});

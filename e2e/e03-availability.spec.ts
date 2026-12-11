@@ -32,4 +32,22 @@ test.describe('E03 employee availability link', () => {
     await page.goto('/e/not-a-token?lang=en');
     await expect(page.getByRole('alert')).toBeVisible();
   });
+
+  test('manager links page: the link stays the same after a reload; only a confirmed reset changes it (en)', async ({ page }) => {
+    await loadDemo(page);
+    await page.request.post(`/api/v1/weeks/${WEEK}/links`, { data: {} });
+    const open = async () => { await page.goto('/manager/links?lang=en'); await page.locator('input[type="date"]').fill(WEEK); };
+    await open();
+    const row = page.locator('[data-testid="link-url"]').first();
+    await expect(row).toBeVisible();
+    const before = await row.inputValue();
+    await open();
+    await expect(page.locator('[data-testid="link-url"]').first()).toHaveValue(before);
+    await page.getByTestId('reset-link').first().click();
+    await expect(page.getByTestId('reset-confirm')).toBeVisible();
+    await page.getByTestId('reset-yes').click();
+    await expect(page.locator('[data-testid="link-url"]').first()).not.toHaveValue(before);
+    const old = await page.request.get(`/api/v1/link/${before.split('/e/')[1]!.split('?')[0]}`);
+    expect(old.status()).toBe(404);
+  });
 });

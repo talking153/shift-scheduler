@@ -8,7 +8,7 @@ import { CodeLine, type Names } from './texts';
 import { assignKey, type BoardView } from './view';
 
 // Publish and republish (E05, INV-9, INV-10). Employees see the current published version only; edits on the board stay
-// private until the manager publishes again. Sharing an affected employee's link rotates that link (tokens are shown once).
+// private until the manager publishes again. An employee's link is stable (the same link every time); resetting it is an explicit action on the links page.
 export default function PublishPanel({ weekStart, view, ruleSet, names, overrides, assigned, busy, lang, refresh }: {
   weekStart: string; view: BoardView; ruleSet: RuleSet; names: Names; overrides: BoardOverride[]; assigned: number; busy: boolean; lang: 'he' | 'en'; refresh: unknown;
 }) {
@@ -36,7 +36,11 @@ export default function PublishPanel({ weekStart, view, ruleSet, names, override
   };
 
   const prepare = async (employeeId: string) => {
-    try { const r = await api.issueLinks(weekStart, employeeId); setLinks((l) => ({ ...l, [employeeId]: urlOf(r.links[0]!.token) })); } catch { setError(t('board.pub.failed')); }
+    try {
+      const tok = (await api.issueLinks(weekStart, employeeId)).links[0]?.token;
+      if (!tok) { setError(t('links.lost')); return; }
+      setLinks((l) => ({ ...l, [employeeId]: urlOf(tok) }));
+    } catch { setError(t('board.pub.failed')); }
   };
   const sent = async (employeeId: string, n: number) => { try { setSum(await api.markResent(weekStart, n, employeeId)); } catch { /* the link was opened; the mark can be retried */ } };
 
@@ -71,7 +75,7 @@ export default function PublishPanel({ weekStart, view, ruleSet, names, override
                   return (
                     <li key={id} className="flex flex-wrap items-center gap-2 rounded-md border border-line px-3 py-2" data-testid="affected-row" data-employee={id}>
                       <span className="min-w-28 flex-1 font-semibold">{name}</span>
-                      {!url && <button type="button" className="min-h-11 rounded-md border-2 border-line-strong px-4 font-semibold" onClick={() => void prepare(id)} data-testid="prepare-link">{t('links.reissue')}</button>}
+                      {!url && <button type="button" className="min-h-11 rounded-md border-2 border-line-strong px-4 font-semibold" onClick={() => void prepare(id)} data-testid="prepare-link">{t('links.get')}</button>}
                       {url && (
                         <>
                           <a className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-semibold text-on-primary" target="_blank" rel="noreferrer" data-testid="wa-link"
