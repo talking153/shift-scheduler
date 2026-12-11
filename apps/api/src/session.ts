@@ -1,12 +1,14 @@
 // Session = a signed, httpOnly, SameSite=Lax cookie `sid` holding the businessId (AD-7, AD-8). The businessId comes
-// only from here, never from a request body. E06 adds the sandbox TTL and the demo clone on first visit.
+// only from here, never from a request body. The cookie lives as long as a sandbox (24 h, E06); whether the business
+// is still an active sandbox is checked on every request by the session middleware, not here.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Request, Response } from 'express';
+import { SANDBOX_TTL_MS } from './repo.ts';
 
 const sign = (secret: string, bid: string) => createHmac('sha256', secret).update(bid).digest('base64url');
 
 export function setSession(res: Response, secret: string, businessId: string, secure: boolean) {
-  res.cookie('sid', `${businessId}.${sign(secret, businessId)}`, { httpOnly: true, sameSite: 'lax', secure, path: '/' });
+  res.cookie('sid', `${businessId}.${sign(secret, businessId)}`, { httpOnly: true, sameSite: 'lax', secure, path: '/', maxAge: SANDBOX_TTL_MS });
 }
 
 export function readSession(req: Request, secret: string): string | null {

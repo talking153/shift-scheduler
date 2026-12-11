@@ -56,6 +56,20 @@ export interface Published {
   resent(businessId: string, weekStart: string, n: number): Promise<string[]>;
 }
 
+/** Every business the API creates is a demo sandbox (AD-7, INV-4): it lives 24 h, then all its documents are deleted. */
+export const SANDBOX_TTL_MS = 24 * 3600 * 1000;
+export interface SandboxRecord { businessId: string; createdAt: string; expiresAt: string }
+export interface Sandboxes {
+  /** Registers the business as a sandbox that expires `SANDBOX_TTL_MS` after `now`. */
+  create(businessId: string, now: Date): Promise<SandboxRecord>;
+  /** True only for a registered sandbox that has not expired: the gate for every session and every employee link. */
+  isActive(businessId: string, now: Date): Promise<boolean>;
+  /** Deletes every document of every sandbox that expired at `now` (all collections); returns their ids. */
+  purgeExpired(now: Date): Promise<string[]>;
+  /** Deletes one sandbox and all its documents (demo reset). Returns false, and deletes nothing, when the business is not a registered sandbox. */
+  purge(businessId: string): Promise<boolean>;
+}
+
 export interface Scoped<T extends { id: string }> {
   list(businessId: string): Promise<T[]>;
   get(businessId: string, id: string): Promise<T | null>;
@@ -76,12 +90,14 @@ export interface Repo {
   availability: AvailabilityStore;
   weeks: Weeks;
   published: Published;
+  sandboxes: Sandboxes;
 }
 
-function memoryScoped<T extends { id: string }>(): Scoped<T> {
+function memoryScoped<T extends { id: string }>(): Scoped<T> & { drop(businessId: string): void } {
   const byBusiness = new Map<string, Map<string, T>>();
   const of = (bid: string) => byBusiness.get(bid) ?? byBusiness.set(bid, new Map()).get(bid)!;
   return {
+    drop(bid) { byBusiness.delete(bid); },
     async list(bid) { return structuredClone([...of(bid).values()]); },
     async get(bid, id) { const x = of(bid).get(id); return x ? structuredClone(x) : null; },
     async put(bid, item) { of(bid).set(item.id, structuredClone(item)); },
@@ -98,12 +114,25 @@ export function memoryRepo(): Repo {
   const versions: (PublishedVersion & { businessId: string })[] = [];
   const resentMarks = new Set<string>();
   const akey = (b: string, e: string, w: string) => `${b}|${e}|${w}`;
+  const employees = memoryScoped<Employee>();
+  const templates = memoryScoped<ShiftTemplate>();
+  const sandboxes = new Map<string, SandboxRecord>();
+  /** Every document of one business, in every collection. */
+  const dropBusiness = (bid: string) => {
+    businesses.delete(bid); toggles.delete(bid); employees.drop(bid); templates.drop(bid);
+    for (let i = links.length - 1; i >= 0; i--) if (links[i]!.businessId === bid) links.splice(i, 1);
+    for (const k of [...avail.keys()]) if (k.startsWith(`${bid}|`)) avail.delete(k);
+    for (const k of [...weeks.keys()]) if (k.startsWith(`${bid}|`)) weeks.delete(k);
+    for (let i = versions.length - 1; i >= 0; i--) if (versions[i]!.businessId === bid) versions.splice(i, 1);
+    for (const k of [...resentMarks]) if (k.startsWith(`${bid}|`)) resentMarks.delete(k);
+    sandboxes.delete(bid);
+  };
   return {
     async createBusiness(b) { businesses.set(b.id, structuredClone(b)); },
     async getBusiness(bid) { const b = businesses.get(bid); return b ? structuredClone(b) : null; },
     async saveBusiness(bid, b) { if (b.id !== bid) throw new Error('business id mismatch'); if (businesses.has(bid)) businesses.set(bid, structuredClone(b)); },
-    employees: memoryScoped<Employee>(),
-    templates: memoryScoped<ShiftTemplate>(),
+    employees,
+    templates,
     async getRuleToggles(bid) { return { ...(toggles.get(bid) ?? {}) }; },
     async setRuleToggle(bid, ruleId, enabled) { toggles.set(bid, { ...(toggles.get(bid) ?? {}), [ruleId]: enabled }); },
     links: {
@@ -154,6 +183,20 @@ export function memoryRepo(): Repo {
       async current(bid, w) { const all = versions.filter((x) => x.businessId === bid && x.weekStart === w); const v = all[all.length - 1]; if (!v) return null; const { businessId: _b, ...rest } = v; return structuredClone(rest); },
       async markResent(bid, w, n, e) { resentMarks.add(`${bid}|${w}|${n}|${e}`); },
       async resent(bid, w, n) { return [...resentMarks].filter((k) => k.startsWith(`${bid}|${w}|${n}|`)).map((k) => k.split('|')[3]!); },
+    },
+    sandboxes: {
+      async create(bid, now) {
+        const rec = { businessId: bid, createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + SANDBOX_TTL_MS).toISOString() };
+        sandboxes.set(bid, rec);
+        return { ...rec };
+      },
+      async isActive(bid, now) { const r = sandboxes.get(bid); return !!r && r.expiresAt > now.toISOString(); },
+      async purgeExpired(now) {
+        const gone = [...sandboxes.values()].filter((r) => r.expiresAt <= now.toISOString()).map((r) => r.businessId);
+        gone.forEach(dropBusiness);
+        return gone;
+      },
+      async purge(bid) { if (!sandboxes.has(bid)) return false; dropBusiness(bid); return true; },
     },
   };
 }

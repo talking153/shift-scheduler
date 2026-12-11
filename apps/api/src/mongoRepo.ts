@@ -2,7 +2,7 @@
 // documents are stored as `{ businessId, ...item }` and read back without `_id` / `businessId`.
 import { MongoClient, type Collection, type Db } from 'mongodb';
 import type { Availability, Business, Employee, ShiftTemplate } from '@shift-scheduler/shared';
-import type { LinkState, PublishedVersion, Repo, ResolvedLink, Scoped, StoredWeek } from './repo.ts';
+import { SANDBOX_TTL_MS, type LinkState, type PublishedVersion, type Repo, type ResolvedLink, type Scoped, type StoredWeek } from './repo.ts';
 
 const HIDE = { projection: { _id: 0, businessId: 0 } } as const;
 
@@ -32,6 +32,10 @@ export async function mongoRepo(uri: string, dbName = 'shift_scheduler'): Promis
   const weeks = db.collection('weeks');
   const published = db.collection('published');
   const shares = db.collection('publishShares');
+  const sandboxes = db.collection('sandboxes');
+  /** Every collection that holds business documents: a purge empties all of them for one business. */
+  const tenantCollections = [businesses, employees, templates, toggles, links, avail, weeks, published, shares];
+  const dropBusiness = async (bid: string) => { await Promise.all(tenantCollections.map((c) => c.deleteMany({ businessId: bid }))); await sandboxes.deleteOne({ businessId: bid }); };
   await Promise.all([
     businesses.createIndex({ businessId: 1 }, { unique: true }),
     employees.createIndex({ businessId: 1, id: 1 }, { unique: true }),
@@ -43,6 +47,8 @@ export async function mongoRepo(uri: string, dbName = 'shift_scheduler'): Promis
     weeks.createIndex({ businessId: 1, weekStart: 1 }, { unique: true }),
     published.createIndex({ businessId: 1, weekStart: 1, n: 1 }, { unique: true }),
     shares.createIndex({ businessId: 1, weekStart: 1, n: 1, employeeId: 1 }, { unique: true }),
+    sandboxes.createIndex({ businessId: 1 }, { unique: true }),
+    sandboxes.createIndex({ expiresAt: 1 }),
   ]);
   return {
     db,
@@ -96,6 +102,20 @@ export async function mongoRepo(uri: string, dbName = 'shift_scheduler'): Promis
       async current(bid, w) { return (await published.find({ businessId: bid, weekStart: w }, HIDE).sort({ n: -1 }).limit(1).next()) as unknown as PublishedVersion | null; },
       async markResent(bid, w, n, e) { await shares.updateOne({ businessId: bid, weekStart: w, n, employeeId: e }, { $setOnInsert: { at: new Date() } }, { upsert: true }); },
       async resent(bid, w, n) { return (await shares.find({ businessId: bid, weekStart: w, n }).toArray()).map((d) => d.employeeId as string); },
+    },
+    sandboxes: {
+      async create(bid, now) {
+        const rec = { businessId: bid, createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + SANDBOX_TTL_MS).toISOString() };
+        await sandboxes.replaceOne({ businessId: bid }, rec, { upsert: true });
+        return rec;
+      },
+      async isActive(bid, now) { return (await sandboxes.countDocuments({ businessId: bid, expiresAt: { $gt: now.toISOString() } })) > 0; },
+      async purgeExpired(now) {
+        const gone = (await sandboxes.find({ expiresAt: { $lte: now.toISOString() } }).toArray()).map((d) => d.businessId as string);
+        for (const bid of gone) await dropBusiness(bid);
+        return gone;
+      },
+      async purge(bid) { if ((await sandboxes.countDocuments({ businessId: bid })) === 0) return false; await dropBusiness(bid); return true; },
     },
   };
 }

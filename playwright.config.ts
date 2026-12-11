@@ -9,7 +9,7 @@ export default defineConfig({
   reporter: 'line',
   use: { baseURL: 'http://127.0.0.1:4173', headless: true },
   webServer: [
-    { command: 'node --experimental-strip-types --import ./apps/api/src/register.mjs apps/api/src/server.ts', port: 3001, reuseExistingServer: true, timeout: 30_000 },
+    { command: 'node --experimental-strip-types --import ./apps/api/src/register.mjs apps/api/src/server.ts', env: { SANDBOX_RATE_MAX: '100000' }, port: 3001, reuseExistingServer: true, timeout: 30_000 },
     { command: 'node node_modules/vite/bin/vite.js preview apps/web --port 4173 --strictPort --host 127.0.0.1', port: 4173, reuseExistingServer: true, timeout: 30_000 },
   ],
 });

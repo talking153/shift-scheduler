@@ -339,6 +339,7 @@
   },
   "errors": {
     "NO_SESSION": "There is no active café. Start again.",
+    "RATE_LIMITED": "Too many new demos from this address. Please try again later.",
     "INVALID_BODY": "Some values are invalid",
     "NOT_FOUND": "Item not found",
     "UNKNOWN_ROLE": "That role does not exist",

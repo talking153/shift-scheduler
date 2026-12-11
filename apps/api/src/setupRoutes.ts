@@ -22,33 +22,69 @@ export function ruleSetFor(toggles: Record<string, boolean>): RuleSet {
   return { ...ruleSetIlV1, rules: ruleSetIlV1.rules.map((r) => (r.applies !== 'minor' && r.id in toggles ? { ...r, enabled: toggles[r.id]! } : r)) };
 }
 
-export function setupRouter(repo: Repo, secret: string, secureCookie: boolean, now: Clock = () => new Date()): Router {
-  const router = Router();
+export interface RateLimit { max: number; windowMs: number }
 
-  const startSession = async (res: Parameters<typeof setSession>[0], business: Business) => {
+/**
+ * Sandbox creation is rate limited per client address, in memory (arch spine, operational envelope). Behind a proxy set
+ * `trust proxy` on the app so `req.ip` is the visitor, not the proxy.
+ */
+function creationLimiter(limit: RateLimit, now: Clock) {
+  const hits = new Map<string, number[]>();
+  return (ip: string) => {
+    const t = now().getTime();
+    const recent = (hits.get(ip) ?? []).filter((x) => t - x < limit.windowMs);
+    if (recent.length >= limit.max) { hits.set(ip, recent); throw new ApiError(429, 'RATE_LIMITED'); }
+    hits.set(ip, [...recent, t]);
+    if (hits.size > 10_000) for (const [k, v] of hits) if (v.every((x) => t - x >= limit.windowMs)) hits.delete(k);
+  };
+}
+
+export function setupRouter(repo: Repo, secret: string, secureCookie: boolean, now: Clock = () => new Date(), limit: RateLimit = { max: 30, windowMs: 3600_000 }): Router {
+  const router = Router();
+  const admit = creationLimiter(limit, now);
+
+  /** Every business the API creates is a demo sandbox (AD-7, INV-4): registered here, expired and purged by the registry. */
+  const startSession = async (req: Request, res: Parameters<typeof setSession>[0], business: Business) => {
+    admit(req.ip ?? 'unknown');
+    await repo.sandboxes.purgeExpired(now()); // lazy sweep; server.ts also runs one on a timer
     await repo.createBusiness(business);
+    await repo.sandboxes.create(business.id, now());
     setSession(res, secret, business.id, secureCookie);
   };
+  const seedDemo = async (req: Request, res: Parameters<typeof setSession>[0]) => {
+    const demo = demoCafe('2026-12-06');
+    const business: Business = { ...demo.business, id: randomUUID() };
+    await startSession(req, res, business);
+    await Promise.all([...demo.employees.map((e) => repo.employees.put(business.id, e)), ...demo.templates.map((t) => repo.templates.put(business.id, t))]);
+    return business;
+  };
+  /** The visitor's own active sandbox, if the cookie names one. */
+  const current = async (req: Request) => {
+    const bid = readSession(req, secret);
+    return bid && (await repo.sandboxes.isActive(bid, now())) ? repo.getBusiness(bid) : null;
+  };
 
-  // --- creating a business: the only routes that need no session ---
+  // --- entering the demo: the only routes that need no session. A visitor with a live sandbox gets it back, not a new one. ---
   router.post('/business', async (req, res) => {
     const { name } = parseBody(NewBusiness, req.body);
+    const existing = await current(req);
+    if (existing) { res.status(200).json(existing); return; }
     const business = blankBusiness(randomUUID(), name ?? 'My café');
-    await startSession(res, business);
+    await startSession(req, res, business);
     res.status(201).json(business);
   });
-  router.post('/business/demo', async (_req, res) => {
-    const demo = demoCafe('2026-12-06'); // a copy of the seed in a new business (E06 adds the TTL)
-    const business: Business = { ...demo.business, id: randomUUID() };
-    await startSession(res, business);
-    await Promise.all([...demo.employees.map((e) => repo.employees.put(business.id, e)), ...demo.templates.map((t) => repo.templates.put(business.id, t))]);
-    res.status(201).json(business);
+  router.post('/business/demo', async (req, res) => {
+    const existing = await current(req);
+    if (existing) { res.status(200).json(existing); return; }
+    res.status(201).json(await seedDemo(req, res));
   });
 
   // --- everything below needs a valid session ---
   const session: RequestHandler = async (req, _res, next) => {
     const bid = readSession(req, secret);
-    if (!bid || !(await repo.getBusiness(bid))) throw new ApiError(401, 'NO_SESSION');
+    // Only an active demo sandbox is reachable: a business that is not a registered, unexpired sandbox is never served,
+    // even for a validly signed cookie (INV-4; the public deployment holds nothing else a visitor may touch).
+    if (!bid || !(await repo.sandboxes.isActive(bid, now())) || !(await repo.getBusiness(bid))) throw new ApiError(401, 'NO_SESSION');
     (req as Request & { businessId: string }).businessId = bid;
     next();
   };
@@ -58,6 +94,14 @@ export function setupRouter(repo: Repo, secret: string, secureCookie: boolean, n
   router.use(publishRouter(repo, bidOf, now));
 
   const load = async (req: Request) => (await repo.getBusiness(bidOf(req)))!;
+
+  /** One-click reset: a fresh seeded sandbox replaces this visitor's; only their own old sandbox is deleted (E06 R4). */
+  router.post('/demo/reset', async (req, res) => {
+    const old = bidOf(req);
+    const business = await seedDemo(req, res);
+    await repo.sandboxes.purge(old);
+    res.status(201).json(business);
+  });
 
   router.get('/setup', async (req, res) => {
     const bid = bidOf(req);

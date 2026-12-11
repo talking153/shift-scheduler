@@ -5,9 +5,9 @@ import { ruleSetIlV1 } from '@shift-scheduler/shared';
 import { errorHandler } from './errors.ts';
 import { memoryRepo, type Repo } from './repo.ts';
 import { employeeLinkRouter, type Clock } from './linkRoutes.ts';
-import { setupRouter } from './setupRoutes.ts';
+import { setupRouter, type RateLimit } from './setupRoutes.ts';
 
-export interface AppOptions { repo?: Repo; secret?: string; secureCookie?: boolean; now?: Clock }
+export interface AppOptions { repo?: Repo; secret?: string; secureCookie?: boolean; now?: Clock; creationLimit?: RateLimit }
 
 export function createApp(opts: AppOptions = {}) {
   const repo = opts.repo ?? memoryRepo();
@@ -20,7 +20,7 @@ export function createApp(opts: AppOptions = {}) {
   });
   const now = opts.now ?? (() => new Date());
   app.use('/api/v1', employeeLinkRouter(repo, now)); // token routes: no session (AD-9)
-  app.use('/api/v1', setupRouter(repo, secret, opts.secureCookie ?? process.env.NODE_ENV === 'production', now));
+  app.use('/api/v1', setupRouter(repo, secret, opts.secureCookie ?? process.env.NODE_ENV === 'production', now, opts.creationLimit ?? (process.env.SANDBOX_RATE_MAX ? { max: Number(process.env.SANDBOX_RATE_MAX), windowMs: 3600_000 } : undefined)));
   app.use(errorHandler);
   return app;
 }

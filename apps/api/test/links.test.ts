@@ -5,10 +5,10 @@ import { memoryRepo } from '../src/repo.ts';
 
 const W = '2026-12-06'; // a Sunday
 let clock = new Date('2026-12-03T10:00:00Z');
-const make = () => { clock = new Date('2026-12-03T10:00:00Z'); const repo = memoryRepo(); return { repo, app: createApp({ repo, secret: 's', now: () => clock }) }; };
+const make = (start = '2026-12-03T10:00:00Z') => { clock = new Date(start); const repo = memoryRepo(); return { repo, app: createApp({ repo, secret: 's', now: () => clock }) }; };
 
-async function cafe() {
-  const { app, repo } = make();
+async function cafe(start?: string) {
+  const { app, repo } = make(start);
   const mgr = request.agent(app);
   await mgr.post('/api/v1/business/demo');
   const setup = (await mgr.get('/api/v1/setup')).body;
@@ -151,7 +151,7 @@ describe('employee token API (3.3)', () => {
     expect(put.body.error).toEqual({ code: 'LINK_CLOSED', params: { state: 'readonly' } });
   });
   it('expires when the week has ended, derived from the clock', async () => {
-    const { app, mgr, employees } = await cafe();
+    const { app, mgr, employees } = await cafe('2026-12-12T09:00:00Z'); // the sandbox itself (24 h) is still alive at the week's end
     const [l] = await issue(mgr, employees[0]!.id);
     clock = new Date('2026-12-12T23:00:00Z'); // Saturday, last day of the week
     expect((await request(app).get(`/api/v1/link/${l!.token}`)).body.state).toBe('accepting');

@@ -67,8 +67,8 @@ export function repoContract(name: string, make: () => Promise<Repo>) {
       expect((await repo.links.resolve(h(1)))!.state).toBe('readonly');
       expect(await repo.links.issue(a.id, 'e1', w, h)).toMatchObject({ tokenHash: h(1), state: 'readonly', created: false });
       expect(await repo.links.issue(a.id, 'e1', w, h, true)).toMatchObject({ tokenHash: h(2), gen: 2, state: 'readonly' }); // a reset never reopens
-      expect(await repo.links.issue(a.id, 'e2', w, h)).toMatchObject({ gen: 0, state: 'readonly' }); // nor does a new link in a closed week
-      expect(await repo.links.issue(b.id, 'e2', w, h)).toMatchObject({ state: 'accepting' });
+      expect(await repo.links.issue(a.id, 'e2', w, (g) => `e2a${g}-${tag}`)).toMatchObject({ gen: 0, state: 'readonly' }); // nor does a new link in a closed week
+      expect(await repo.links.issue(b.id, 'e2', w, (g) => `e2b${g}-${tag}`)).toMatchObject({ state: 'accepting' });
       expect(await repo.links.revoke(a.id, 'e1', w)).toBe(true);
       expect(await repo.links.revoke(a.id, 'e2', w)).toBe(true);
       expect(await repo.links.list(a.id, w)).toEqual([]);
@@ -121,6 +121,49 @@ export function repoContract(name: string, make: () => Promise<Repo>) {
       expect(await repo.published.resent(a.id, w, 1)).toEqual([]);
       expect(await repo.published.resent(b.id, w, 2)).toEqual([]);
       expect(await repo.published.list(b.id, '2026-12-13')).toEqual([]);
+    });
+    it('sandboxes expire after 24 h, and a purge empties every collection of that business only', async () => {
+      const repo = await make();
+      const tag = `${Date.now()}${Math.random()}`;
+      const demo = demoCafe('2026-12-06');
+      const [a, b, real] = [`sa-${tag}`, `sb-${tag}`, `sr-${tag}`].map((id) => blankBusiness(id, id));
+      const w = '2026-12-06';
+      const t0 = new Date('2026-12-10T10:00:00Z');
+      for (const x of [a!, b!, real!]) {
+        await repo.createBusiness(x);
+        await repo.employees.put(x.id, demo.employees[0]!);
+        await repo.templates.put(x.id, demo.templates[0]!);
+        await repo.setRuleToggle(x.id, 'A7', false);
+        await repo.links.issue(x.id, 'e1', w, (g) => `lh${g}-${x.id}`);
+        await repo.availability.put(x.id, { employeeId: 'e1', weekStart: w, unavailable: [], prefer: [], avoid: [] });
+        await repo.weeks.put(x.id, { weekStart: w, status: 'draft', assignments: [], overrides: [], updatedAt: t0.toISOString() });
+        await repo.published.append(x.id, { weekStart: w, assignments: [], overrideAcks: [], affectedEmployeeIds: ['e1'], publishedAt: t0.toISOString() });
+        await repo.published.markResent(x.id, w, 1, 'e1');
+      }
+      expect((await repo.sandboxes.create(a!.id, t0)).expiresAt).toBe('2026-12-11T10:00:00.000Z');
+      await repo.sandboxes.create(b!.id, new Date(t0.getTime() + 3600_000)); // `real` is never registered: not a sandbox
+      expect(await repo.sandboxes.isActive(a!.id, new Date('2026-12-11T09:59:59Z'))).toBe(true);
+      expect(await repo.sandboxes.isActive(a!.id, new Date('2026-12-11T10:00:00Z'))).toBe(false);
+      expect(await repo.sandboxes.isActive(real!.id, t0)).toBe(false);
+      expect(await repo.sandboxes.isActive('nobody', t0)).toBe(false);
+      const left = async (id: string) => ({
+        biz: await repo.getBusiness(id), emp: (await repo.employees.list(id)).length, tpl: (await repo.templates.list(id)).length,
+        tog: Object.keys(await repo.getRuleToggles(id)).length, links: (await repo.links.list(id, w)).length, av: (await repo.availability.list(id, w)).length,
+        wk: !!(await repo.weeks.get(id, w)), pub: (await repo.published.list(id, w)).length, resent: (await repo.published.resent(id, w, 1)).length,
+      });
+      const full = { emp: 1, tpl: 1, tog: 1, links: 1, av: 1, wk: true, pub: 1, resent: 1 };
+      expect(await repo.sandboxes.purgeExpired(new Date('2026-12-11T09:00:00Z'))).toEqual([]);
+      expect(await repo.sandboxes.purgeExpired(new Date('2026-12-11T10:30:00Z'))).toEqual([a!.id]); // b lives 1 h longer
+      expect(await left(a!.id)).toEqual({ biz: null, emp: 0, tpl: 0, tog: 0, links: 0, av: 0, wk: false, pub: 0, resent: 0 });
+      expect(await repo.links.resolve(`lh0-${a!.id}`)).toBeNull();
+      expect(await left(b!.id)).toMatchObject(full);
+      expect(await left(real!.id)).toMatchObject(full);
+      expect(await repo.sandboxes.purge(real!.id)).toBe(false); // a purge never deletes a business that is not a sandbox
+      expect(await left(real!.id)).toMatchObject(full);
+      expect(await repo.sandboxes.purge(b!.id)).toBe(true);
+      expect(await left(b!.id)).toEqual({ biz: null, emp: 0, tpl: 0, tog: 0, links: 0, av: 0, wk: false, pub: 0, resent: 0 });
+      expect(await repo.sandboxes.purge(b!.id)).toBe(false);
+      expect(await left(real!.id)).toMatchObject(full);
     });
   });
 }

@@ -131,7 +131,7 @@ export function employeeLinkRouter(repo: Repo, now: Clock): Router {
   const r = Router();
   const resolve = async (req: Request) => {
     const link = await repo.links.resolve(hashToken(String(req.params.token)));
-    if (!link) throw new ApiError(404, 'LINK_INVALID');
+    if (!link || !(await repo.sandboxes.isActive(link.businessId, now()))) throw new ApiError(404, 'LINK_INVALID'); // an expired sandbox's links die with it
     const state = effectiveState(link, now(), !!(await repo.published.current(link.businessId, link.weekStart)));
     if (state === 'revoked') throw new ApiError(404, 'LINK_INVALID');
     const [employee, business] = await Promise.all([repo.employees.get(link.businessId, link.employeeId), repo.getBusiness(link.businessId)]);
