@@ -1,3 +1,4 @@
+import { LangToggle } from '../demo/DemoBar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
@@ -80,12 +81,13 @@ export default function EmployeeAvailability() {
   }
 
   if (phase === 'loading') return <main className="mx-auto max-w-lg p-4"><p className="text-muted" role="status">{t('employee.loading')}</p></main>;
-  if (phase === 'invalid' || !view) return <main className="mx-auto max-w-lg p-4"><h1 className="font-display text-2xl font-bold">{t('employee.title')}</h1><p className="mt-4" role="alert">{t('employee.invalid')}</p></main>;
+  if (phase === 'invalid' || !view) return <main className="mx-auto max-w-lg p-4"><div className="flex justify-end"><LangToggle /></div><h1 className="font-display text-2xl font-bold">{t('employee.title')}</h1><p className="mt-4" role="alert">{t('employee.invalid')}</p></main>;
 
   const accepting = view.state === 'accepting';
   if (mode === 'shifts') return <MyShifts token={token} view={view} lang={lang} onForm={accepting ? () => setMode('form') : undefined} />;
   return (
     <main className="mx-auto max-w-lg px-4 pb-32 pt-5" data-testid="availability">
+      <div className="flex justify-end"><LangToggle /></div>
       <h1 className="font-display text-2xl font-extrabold">{t('employee.hello', { name: `⁨${view.employee.name}⁩` })}</h1>
       <p className="text-muted">{view.business.name} · {t('employee.week', { from: dateOf(view.weekStart, 0, lang, { day: 'numeric', month: 'numeric' }), to: dateOf(view.weekStart, 6, lang, { day: 'numeric', month: 'numeric' }) })}</p>
       {!accepting && <p className="mt-4 rounded-md border border-ink/40 px-3 py-2" role="status">{t(view.state === 'expired' ? 'employee.expired' : 'employee.closed')}</p>}

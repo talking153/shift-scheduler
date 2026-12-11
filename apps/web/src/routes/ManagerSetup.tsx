@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DemoBar } from '../demo/DemoBar';
 import { Link } from 'react-router';
 import { api, ApiFailure, type SetupData } from '../setup/api';
 import { BusinessSection, EmployeesSection, RolesSection } from '../setup/PeopleSections';
@@ -25,7 +26,6 @@ export default function ManagerSetup() {
   }, []);
   useEffect(() => { void reload(); }, [reload]);
 
-  const other = i18n.language === 'en' ? 'he' : 'en';
   const start = (fn: () => Promise<unknown>) => act.run(async () => { await fn(); await reload(); });
 
   return (
@@ -36,7 +36,7 @@ export default function ManagerSetup() {
           {data && <p className="text-muted" data-testid="business-name">{data.business.name}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <a className="min-h-11 content-center underline" href={`?lang=${other}`} lang={other}>{t('setup.langToggle')}</a>
+          <DemoBar />
           {state === 'ready' && <Link className={`${btnCls} content-center`} to="/manager/links">{t('landing.toLinks')}</Link>}
           {state === 'ready' && <Link className={`${btnCls} content-center`} to="/manager/week">{t('setup.toBoard')}</Link>}
         </div>

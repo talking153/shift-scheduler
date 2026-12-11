@@ -13,6 +13,7 @@ import { fairnessRelation } from '../fairnessCopy';
 import { toggleTheme } from '../main-theme';
 import { api, ApiFailure, type BoardOverride } from '../setup/api';
 import { dayName, Disclaimer, LawText } from '../setup/ui';
+import { DemoBar } from '../demo/DemoBar';
 import { createSolverClient, type SolveResult } from '../worker/solverClient';
 import '../board/board.css';
 
@@ -106,6 +107,15 @@ export default function WeekBoard() {
   const remove = (a: Placed) => { const next = placed.filter((x) => assignKey(x) !== assignKey(a)); void commit(next, stillFlagged(next)); };
   const lock = (a: Placed) => { const next = placed.map((x) => (assignKey(x) === assignKey(a) ? { ...x, locked: !x.locked } : x)); void commit(next, stillFlagged(next)); };
 
+  // Arriving from the landing ("Build a schedule"): build the first schedule once, as soon as the board and solver are ready.
+  const autoBuilt = useRef(false);
+  useEffect(() => {
+    if (sp.get('build') !== '1' || autoBuilt.current || load !== 'ready' || !ready || busy || !input || !view) return;
+    autoBuilt.current = true;
+    setSp((p) => { p.delete('build'); return p; }, { replace: true });
+    if (placed.length === 0) void solve();
+  });
+
   async function solve() {
     if (!input || !client.current) return;
     setPhase('drafting'); setLast(null); setResult(null); setNotice(null);
@@ -135,7 +145,8 @@ export default function WeekBoard() {
     <main className="mx-auto max-w-[1400px] pb-16" aria-busy={load === 'loading' || busy}>
       <header className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
         <div className="flex items-center gap-2 font-display text-xl font-extrabold"><Cup size={26} className="text-primary" /><span>{input?.business.name ?? t('board.title')}</span></div>
-        <nav aria-label={t('board.nav.label')} className="ms-auto flex items-center gap-1">
+        <div className="ms-auto"><DemoBar /></div>
+        <nav aria-label={t('board.nav.label')} className="flex items-center gap-1">
           <button type="button" className="grid size-11 place-items-center rounded-full border-[1.5px] border-line-strong bg-surface" aria-label={t('board.nav.prev')} onClick={() => setSp(q({ week: addDays(weekStart, -7) }))}><ChevronStart /></button>
           <h1 className="mx-2 font-display text-xl font-bold" data-testid="week-title"><bdi>{range(0)}</bdi> – <bdi>{range(6)}</bdi></h1>
           <button type="button" className="grid size-11 place-items-center rounded-full border-[1.5px] border-line-strong bg-surface" aria-label={t('board.nav.next')} onClick={() => setSp(q({ week: addDays(weekStart, 7) }))}><ChevronEnd /></button>

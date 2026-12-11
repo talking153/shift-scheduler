@@ -3,7 +3,9 @@ import { initReactI18next } from 'react-i18next';
 import he from './i18n/he.json';
 import en from './i18n/en.json';
 
-const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'he';
+const saved = (() => { try { return localStorage.getItem('lang'); } catch { return null; } })();
+const asked = new URLSearchParams(location.search).get('lang') ?? saved; // ?lang= wins, then the visitor's saved choice
+const lang = asked === 'en' ? 'en' : 'he';
 document.documentElement.lang = lang;
 document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
 

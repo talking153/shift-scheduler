@@ -57,6 +57,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 export const api = {
   setup: () => call<SetupData>('GET', '/setup'),
   createBusiness: (name?: string) => call<Business>('POST', '/business', name ? { name } : {}),
+  resetDemo: () => call<Business>('POST', '/demo/reset', {}),
   loadDemo: () => call<Business>('POST', '/business/demo'),
   patchBusiness: (patch: BusinessPatchBody) => call<Business>('PATCH', '/business', patch),
   addRole: (label: { he: string; en: string }) => call<{ id: string }>('POST', '/roles', { label }),

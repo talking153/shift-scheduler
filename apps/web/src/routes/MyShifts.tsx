@@ -1,3 +1,4 @@
+import { LangToggle } from '../demo/DemoBar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, type LinkView, type MyShifts as Data } from '../setup/api';
@@ -12,6 +13,7 @@ export default function MyShifts({ token, view, lang, onForm }: { token: string;
 
   return (
     <main className="mx-auto max-w-lg px-4 pb-24 pt-5" data-testid="my-shifts">
+      <div className="flex justify-end"><LangToggle /></div>
       <h1 className="font-display text-2xl font-extrabold">{t('employee.hello', { name: `⁨${view.employee.name}⁩` })}</h1>
       <p className="text-muted">{view.business.name} · {t('employee.week', { from: dateOf(view.weekStart, 0, lang, { day: 'numeric', month: 'numeric' }), to: dateOf(view.weekStart, 6, lang, { day: 'numeric', month: 'numeric' }) })}</p>
       <h2 className="mt-4 font-display text-xl font-bold">{t('employee.shifts.title')}</h2>

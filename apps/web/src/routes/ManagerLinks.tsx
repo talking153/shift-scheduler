@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { DemoBar } from '../demo/DemoBar';
 import { api, ApiFailure, type LinkStatus, type SetupData } from '../setup/api';
 import { btnCls, ErrorSummary, Field, inputCls, primaryBtnCls, useAction } from '../setup/ui';
 
@@ -48,7 +49,7 @@ export default function ManagerLinks() {
     <main className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold">{t('links.title')}</h1>
-        <Link className={`${btnCls} content-center`} to="/manager/setup">{t('links.back')}</Link>
+        <div className="flex flex-wrap items-center gap-2"><DemoBar /><Link className={`${btnCls} content-center`} to="/manager/setup">{t('links.back')}</Link></div>
       </header>
       {noSession && <p role="alert" className="text-danger">{t('errors.NO_SESSION')}</p>}
       {setup && (

@@ -1,9 +1,21 @@
 {
   "landing": {
     "title": "Automatic shift scheduling for a café",
+    "blurb": "Try it on a ready-made café with employees, shifts and Israeli labor rules. No sign-up.",
+    "build": "Build a schedule",
+    "private": "Your demo is private to you and is deleted after 24 hours.",
     "toBoard": "Go to the week board",
     "toSetup": "Set up the café",
     "toLinks": "Employee availability links"
+  },
+  "lang": { "other": "עברית" },
+  "demo": {
+    "reset": "Reset demo",
+    "resetWarn": "This replaces the demo with a fresh one and deletes your changes.",
+    "resetYes": "Reset",
+    "resetNo": "Cancel",
+    "resetDone": "The demo was reset.",
+    "resetFailed": "Could not reset the demo."
   },
   "board": {
     "title": "Week board",
