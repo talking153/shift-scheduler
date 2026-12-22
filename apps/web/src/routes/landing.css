@@ -1,0 +1,24 @@
+/* The public entry: a big order ticket beside four real days of the sample café. */
+.land .bar { padding-inline: 40px; }
+.hang { display: flex; align-items: flex-start; gap: 14px; padding-inline-start: 40px; overflow: hidden; }
+.hero { --z: 10px; flex: 0 0 min(540px, 44vw); margin-block-start: -5px; padding: 52px 40px 46px; }
+.hero h1 { font-size: clamp(38px, 4.1vw, 60px); line-height: 1.04; font-weight: 900; text-wrap: balance; } .lede { font-size: 19px; line-height: 1.5; margin-block: 20px 28px; max-inline-size: 38ch; }
+.cta { min-block-size: 62px; padding-inline: 38px; border-radius: var(--radius); background: var(--ink); color: var(--on-primary); font-size: 22px; font-weight: 800; box-shadow: inset 0 -6px 0 var(--marker); } .cta:hover:not(:disabled) { background: var(--primary-hover); } .cta:disabled { opacity: .7; }
+.sum { margin-block-start: 30px; border-block-start: 2px dashed var(--border); padding-block-start: 12px; } .sum > div { display: flex; justify-content: space-between; gap: 16px; padding-block: 3px; } .sum dd { font-weight: 800; }
+.second { display: none; }
+.strip { display: flex; align-items: flex-start; gap: 10px; min-inline-size: 0; overflow-x: auto; scrollbar-width: none; padding-inline-end: 24px; margin-block-start: -5px; padding-block-end: 8px; } .strip:focus-visible { outline-offset: -4px; }
+.strip .bon { flex: 0 0 206px; margin-block-start: 0; } .strip .bon[data-day="today"] { flex-basis: 316px; }
+.strip .grip { cursor: default; } .strip .seat:hover { background: none; } .strip .seat:hover .nm { text-decoration: none; }
+
+/* Heading, text and example of each proof share their rows, so the three examples start and end together. */
+.proofs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto auto; gap: 0 48px; padding: 56px 40px 36px; } .proofs > section { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 10px; }
+.proofs h2 { font-size: 24px; font-weight: 900; line-height: 1.2; text-wrap: balance; } .proofs > section > p { max-inline-size: 46ch; } .proofs .slip { margin-block-start: 6px; } .proofs .slip h3 { font-size: 17px; font-weight: 800; } .cited > :first-child { font-weight: 700; line-height: 1.35; } .rules li + li { margin-block-start: 9px; }
+.fair { margin-block-start: 4px; } .fair li { display: grid; grid-template-columns: 7.5em 58px 1fr; gap: 4px 10px; align-items: center; min-block-size: 30px; }
+.end { padding: 0 40px 72px; }
+
+@media (max-width: 900px) {
+  .land .bar { padding-inline: 16px; } .hang { flex-direction: column; gap: 0; padding: 0; } .hero { flex: none; inline-size: 100%; padding: 32px 22px 34px; } .hero h1 { font-size: 40px; } .lede { font-size: 17.5px; margin-block: 14px 22px; } .cta { inline-size: 100%; } .sum { margin-block-start: 22px; }
+  .second { display: block; inline-size: 100%; margin-block-start: 26px; }
+  .strip { inline-size: 100%; padding: 0 16px 8px; gap: 12px; scroll-snap-type: x mandatory; scroll-padding: 16px; } .strip .bon, .strip .bon[data-day="today"] { flex: 0 0 min(290px, 82vw); padding-block-start: 19px; scroll-snap-align: start; } .strip .seat, .strip .grip { min-block-size: 32px; } .strip .rl { max-inline-size: none !important; padding-inline-end: 8px; }
+  .proofs { display: block; padding: 34px 20px 20px; } .proofs > section { display: block; margin-block-end: 36px; } .proofs > section > p { margin-block: 8px 12px; } .end { padding-inline: 20px; }
+}

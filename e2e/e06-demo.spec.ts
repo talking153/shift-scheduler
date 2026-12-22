@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { noHorizontalOverflow, SIZES, WEEK } from './helpers';
+import { noHorizontalOverflow, openMenu, SIZES, WEEK } from './helpers';
 
 // E06: a cold visitor, no login, builds a schedule in one click, in both languages; reset; language toggle everywhere.
 const built = async (page: import('@playwright/test').Page) => {
@@ -28,6 +28,7 @@ test.describe('E06 public demo', () => {
     await page.getByTestId('build').click();
     await built(page);
     const before = (await (await page.request.get('/api/v1/setup')).json()).business.id as string;
+    await openMenu(page);
     await page.getByTestId('reset-demo').click();
     await expect(page.getByTestId('reset-demo-confirm')).toBeVisible();
     await page.getByTestId('reset-demo-yes').click();

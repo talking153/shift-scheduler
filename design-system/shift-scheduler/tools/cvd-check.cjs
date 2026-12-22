@@ -17,8 +17,8 @@ function de2000([L1,a1,b1],[L2,a2,b2]){const r=Math.PI/180,C1=Math.hypot(a1,b1),
  return Math.sqrt((dL/SL)**2+(dC/SC)**2+(dH/SH)**2+RT*(dC/SC)*(dH/SH));}
 const hue=h=>{const [r,g,b]=hex2(h),mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(!d)return 0;let x=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;x*=60;return Math.round(x<0?x+360:x)};
 const L=h=>{const c=hex2(h).map(lin);return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]};const CR=(a,b)=>((Math.max(L(a),L(b))+0.05)/(Math.min(L(a),L(b))+0.05)).toFixed(2);
-const sets={light:{bg:'#FBF7F0',c:{primary:'#B4431B',danger:'#A11249',warning:'#8A5A00',success:'#0F6E63',lead:'#6D3B7A'}},
- dark:{bg:'#1F1A15',c:{primary:'#F08A5D',danger:'#F58AB0',warning:'#E0B256',success:'#3FB3A8',lead:'#D3A6DE'}}};
+const sets={light:{bg:'#DAD9D3',c:{ink:'#161917',danger:'#A11249',warning:'#7A4E00',success:'#0B6156',barista:'#87470F',waiter:'#1B5C9E',cook:'#56620B',dish:'#1F6266'}},
+ dark:{bg:'#1A1B19',c:{ink:'#F3F1EA',danger:'#F58AB0',warning:'#E4B758',success:'#56C4BC',barista:'#E7A96F',waiter:'#93BFF2',cook:'#C2CD66',dish:'#72CBCE'}}};
 const MIN_DANGER=9.5; let fail=false;
 for(const [mode,{bg,c}] of Object.entries(sets)){console.log(`== ${mode}`);for(const [n,h] of Object.entries(c))console.log(`${n} ${h} hue ${hue(h)} contrast on bg ${CR(h,bg)}`);
  const k=Object.keys(c);for(let i=0;i<k.length;i++)for(let j=i+1;j<k.length;j++){const v=['none','protan','deutan'].map(t=>de2000(lab(sim(c[k[i]],t)),lab(sim(c[k[j]],t))));

@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { memoryRepo } from '../src/repo.ts';
 
-const W = '2026-12-06'; // a Sunday
-let clock = new Date('2026-12-03T10:00:00Z');
-const make = (start = '2026-12-03T10:00:00Z') => { clock = new Date(start); const repo = memoryRepo(); return { repo, app: createApp({ repo, secret: 's', now: () => clock }) }; };
+const W = '2026-12-06'; // a Sunday, outside the weeks the demo seeds with answers (the clock is in November)
+let clock = new Date('2026-11-19T10:00:00Z');
+const make = (start = '2026-11-19T10:00:00Z') => { clock = new Date(start); const repo = memoryRepo(); return { repo, app: createApp({ repo, secret: 's', now: () => clock }) }; };
 
 async function cafe(start?: string) {
   const { app, repo } = make(start);

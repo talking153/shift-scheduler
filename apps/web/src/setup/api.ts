@@ -42,20 +42,25 @@ export class ApiFailure extends Error {
   }
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** The screens show a short message for a failed load; in development the console says what really happened. */
+export const logFailure = (what: string, e: unknown) => { if (import.meta.env.DEV) console.error(`${what} failed:`, e); };
+
+async function call<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const res = await fetch(`/api/v1${path}`, {
-    method, credentials: 'same-origin',
+    method, credentials: 'same-origin', signal,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (res.status === 204) return undefined as T;
-  const json = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiFailure(res.status, json?.error?.code ?? 'INTERNAL', json?.error?.params ?? {});
-  return json as T;
+  if (!res.ok) {
+    const json = await res.json().catch(() => null); // an error page from a proxy has no envelope
+    throw new ApiFailure(res.status, json?.error?.code ?? 'INTERNAL', json?.error?.params ?? {});
+  }
+  return await res.json() as T; // a body that cannot be read is a failure with its own reason, never empty data
 }
 
 export const api = {
-  setup: () => call<SetupData>('GET', '/setup'),
+  setup: (signal?: AbortSignal) => call<SetupData>('GET', '/setup', undefined, signal),
   createBusiness: (name?: string) => call<Business>('POST', '/business', name ? { name } : {}),
   resetDemo: () => call<Business>('POST', '/demo/reset', {}),
   loadDemo: () => call<Business>('POST', '/business/demo'),
@@ -75,12 +80,12 @@ export const api = {
   submitAvailability: (token: string, body: AvailabilityBody) => call<Availability>('PUT', `/link/${encodeURIComponent(token)}/availability`, body),
   issueLinks: (week: string, employeeId?: string) => call<{ links: { employeeId: string; token: string | null }[] }>('POST', `/weeks/${week}/links`, employeeId ? { employeeId } : {}),
   resetLink: (week: string, employeeId: string) => call<{ links: { employeeId: string; token: string | null }[] }>('POST', `/weeks/${week}/links/${employeeId}/reset`, {}),
-  linkStatus: (week: string) => call<{ links: LinkStatus[] }>('GET', `/weeks/${week}/links`),
+  linkStatus: (week: string, signal?: AbortSignal) => call<{ links: LinkStatus[] }>('GET', `/weeks/${week}/links`, undefined, signal),
   revokeLink: (week: string, employeeId: string) => call('DELETE', `/weeks/${week}/links/${employeeId}`),
-  board: (week: string) => call<BoardData>('GET', `/weeks/${week}/board`),
+  board: (week: string, signal?: AbortSignal) => call<BoardData>('GET', `/weeks/${week}/board`, undefined, signal),
   saveBoard: (week: string, assignments: BoardAssignment[], acknowledge: string[]) => call<{ overrides: BoardOverride[]; savedAt: string }>('PUT', `/weeks/${week}/board`, { assignments, acknowledge }),
   myShifts: (token: string) => call<MyShifts>('GET', `/link/${encodeURIComponent(token)}/shifts`),
-  published: (week: string) => call<PublishSummary>('GET', `/weeks/${week}/published`),
+  published: (week: string, signal?: AbortSignal) => call<PublishSummary>('GET', `/weeks/${week}/published`, undefined, signal),
   publish: (week: string, acknowledge: string[]) => call<PublishSummary & { version: { n: number } }>('POST', `/weeks/${week}/publish`, { acknowledge }),
   markResent: (week: string, n: number, employeeId: string) => call<PublishSummary>('POST', `/weeks/${week}/published/${n}/resent`, { employeeId }),
   closeWeek: (week: string) => call<{ closed: number }>('POST', `/weeks/${week}/links/close`, {}),

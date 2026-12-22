@@ -27,6 +27,9 @@ export function createApp(opts: AppOptions = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', parseTrustProxy(opts.trustProxy ?? process.env.TRUST_PROXY));
+  // Live, per-session data: never stored by a browser or a proxy, so there is nothing to revalidate either (no ETag, no 304).
+  app.set('etag', false);
+  app.use('/api/v1', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   app.use(express.json({ limit: '256kb' }));
   app.get('/api/v1/health', (_req, res) => {
     res.json({ ok: true, ruleSet: ruleSetIlV1.id });

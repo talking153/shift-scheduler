@@ -25,7 +25,7 @@ test.describe('E04 week board', () => {
     await page.setViewportSize(SIZES.desktop);
     await boardReady(page, 'en');
     await solveBoard(page);
-    await page.getByTestId('why-btn').first().click();
+    await page.locator('[data-testid="why-btn"]:visible').first().click(); // shown where the day is wide enough; elsewhere the name itself opens the note
     await expect(page.getByRole('note').or(page.locator('[data-testid="why-note"]')).first()).toBeVisible();
   });
 

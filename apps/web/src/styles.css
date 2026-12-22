@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../../../design-system/shift-scheduler/tokens.css";
+@import "./pass.css";
 
 @theme inline {
   --color-paper: var(--paper);
@@ -12,9 +13,6 @@
   --color-success: var(--success);
   --color-on-success: var(--on-success);
   --color-warning: var(--warning);
-  --color-lead: var(--lead);
-  --color-on-lead: var(--on-lead);
-  --color-on-danger: var(--on-danger);
   --color-line: var(--border);
   --color-line-strong: var(--border-strong);
   --font-display: var(--font-display);
@@ -22,9 +20,10 @@
 }
 
 /* Native controls (date picker icon, checkboxes, scrollbars) follow the theme too. */
-:root { color-scheme: light; }
+:root { color-scheme: light; accent-color: var(--ink); --o: left; }
 :root[data-theme="dark"] { color-scheme: dark; }
+:root[dir="rtl"] { --o: right; }
 
 body { background: var(--paper); color: var(--ink); font-family: var(--font-body); }
 
-:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

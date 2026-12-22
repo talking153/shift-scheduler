@@ -5,9 +5,9 @@ import type { RuleSet } from '@shift-scheduler/shared';
 import lawRules from '../i18n/lawRules.json';
 import { ApiFailure } from './api';
 
-export const inputCls = 'min-h-11 w-full rounded-md border border-ink/40 bg-surface px-3 py-2 text-ink';
-export const btnCls = 'min-h-11 rounded-md border border-ink/40 bg-surface px-4 py-2 font-semibold text-ink disabled:opacity-60';
-export const primaryBtnCls = 'min-h-11 rounded-md bg-primary px-4 py-2 font-semibold text-on-primary disabled:opacity-60';
+export const inputCls = 'field';
+export const btnCls = 'btn';
+export const primaryBtnCls = 'btn pri';
 
 /** A labelled control with its error next to it (WCAG: the label wraps the input, the error is announced). */
 export function Field({ label, error, hint, children }: { label: string; error?: boolean; hint?: string; children: ReactNode }) {
@@ -40,7 +40,7 @@ export function useAction() {
 export function ErrorSummary({ error }: { error: ApiFailure | null }) {
   const { t } = useTranslation();
   if (!error) return null;
-  return <p role="alert" className="rounded-md border border-danger px-3 py-2 text-danger">{error.code === 'INVALID_BODY' ? t('setup.fixFields') : t(`errors.${error.code}`, error.params as Record<string, string>)}</p>;
+  return <p role="alert" className="slip alert font-semibold text-danger">{error.code === 'INVALID_BODY' ? t('setup.fixFields') : t(`errors.${error.code}`, error.params as Record<string, string>)}</p>;
 }
 
 export function SavedNote({ show, deleted }: { show: boolean; deleted?: boolean }) {

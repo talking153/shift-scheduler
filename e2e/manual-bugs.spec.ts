@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boardReady, fillSlot, loadDemo, noHorizontalOverflow, openSendList, publishNow, saved, SIZES, solveBoard, WEEK } from './helpers';
+import { boardReady, fillSlot, loadDemo, noHorizontalOverflow, openMenu, openSendList, publishNow, saved, SIZES, solveBoard, WEEK } from './helpers';
 
 // Regressions found by the owner's manual test (2026-12-22).
 
@@ -28,7 +28,10 @@ test.describe('names on the assignment cards', () => {
             const who = nm?.textContent ?? '(none)';
             if (!nm || !names.includes(who)) { out.push(`${who}: not a full name`); continue; }
             if (!role || !roles.includes(role.textContent ?? '')) { out.push(`${who}: no role shown`); continue; }
-            const box = c.getBoundingClientRect(), n = ink(nm), r = ink(role);
+            // In a narrow day the role is its sign (icon, with the name as tooltip, for screen readers and in the legend); elsewhere it is text.
+            const signOnly = getComputedStyle(role).position === 'absolute', sign = c.querySelector<HTMLElement>('.mk')!;
+            if (signOnly && (sign.title !== role.textContent || ink(sign).width < 10 || !document.querySelector('.legend')?.textContent?.includes(sign.title))) out.push(`${who}: no role sign`);
+            const box = c.getBoundingClientRect(), n = ink(nm), r = signOnly ? sign.getBoundingClientRect() : ink(role);
             const cs = getComputedStyle(nm);
             if (n.width < 10 || n.height < 10 || cs.visibility !== 'visible') out.push(`${who}: invisible`);
             if (nm.scrollWidth > nm.clientWidth + 1 || nm.scrollHeight > nm.clientHeight + 1) out.push(`${who}: truncated`);
@@ -41,7 +44,7 @@ test.describe('names on the assignment cards', () => {
             for (const [what, b] of others) if (hit(n, b)) out.push(`${who}: name overlaps ${what}`);
             for (const [what, b] of others.slice(1)) if (hit(r, b)) out.push(`${who}: role overlaps ${what}`);
             // Nothing else is painted over the middle of the name.
-            nm.scrollIntoView({ block: 'center' });
+            nm.scrollIntoView({ block: 'center', inline: 'center' });
             const v = ink(nm); const top = document.elementFromPoint(v.left + v.width / 2, v.top + v.height / 4);
             if (!top || !c.contains(top)) out.push(`${who}: covered`);
           }
@@ -178,7 +181,7 @@ test.describe('setup changes under a full week', () => {
     await loadDemo(page);
     const { templates } = await setup(page) as unknown as { templates: { id: string }[] };
     const at = (shift: string, employeeId: string) => ({ shift, role: 'waiter', employeeId, locked: true });
-    const minors = [at('1:wd-afternoon', 'dana'), at('2:wd-afternoon', 'noa')];
+    const minors = [at('1:wd-afternoon', 'dana'), at('3:wd-afternoon', 'noa')];
     expect((await page.request.put(`/api/v1/weeks/${WEEK}/board`, { data: { assignments: minors } })).ok()).toBe(true);
     const { id: _id, ...tpl } = templates.find((x) => x.id === 'wd-afternoon')!;
     expect((await page.request.put('/api/v1/templates/wd-afternoon', { data: { ...tpl, end: 25 * 60 } })).ok()).toBe(true);
@@ -186,7 +189,7 @@ test.describe('setup changes under a full week', () => {
     await expect(page.getByTestId('chip')).toHaveCount(2);
     await expect(page.getByTestId('publish-btn')).toBeDisabled();
     await removeFrom(page, '1:wd-afternoon');
-    await removeFrom(page, '2:wd-afternoon');
+    await removeFrom(page, '3:wd-afternoon');
     await page.reload();
     await expect(page.getByTestId('empty')).toBeVisible();
   });
@@ -364,6 +367,7 @@ test('demo reset from the board: asks, clears the week and keeps the board usabl
   await boardReady(page, 'he');
   await fillSlot(page);
   await saved(page);
+  await openMenu(page);
   await page.getByTestId('reset-demo').click();
   await page.getByTestId('reset-demo-yes').click();
   await expect(page.getByTestId('chip')).toHaveCount(0);
@@ -378,6 +382,7 @@ test('dark mode: the toggle switches colours and native controls, survives a rel
   await boardReady(page, 'he', 'light');
   const look = () => page.evaluate(() => ({ theme: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, scheme: getComputedStyle(document.documentElement).colorScheme }));
   const light = await look();
+  await openMenu(page);
   await page.getByTestId('theme-toggle').click();
   const dark = await look();
   expect(dark.theme).toBe('dark');

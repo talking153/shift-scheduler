@@ -15,6 +15,8 @@ import { publishRouter } from './publishRoutes.ts';
 import { readSession, setSession } from './session.ts';
 
 const newId = (prefix: string) => `${prefix}-${randomBytes(4).toString('hex')}`;
+/** The Sunday that starts the week of `d`, moved by `n` weeks. */
+const sundayOf = (d: Date, n: number) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - d.getUTCDay() + 7 * n)).toISOString().slice(0, 10);
 const bidOf = (req: Request) => (req as Request & { businessId: string }).businessId;
 
 export function ruleSetFor(toggles: Record<string, boolean>): RuleSet {
@@ -52,10 +54,13 @@ export function setupRouter(repo: Repo, secret: string, secureCookie: boolean, n
     setSession(res, secret, business.id, secureCookie);
   };
   const seedDemo = async (req: Request, res: Parameters<typeof setSession>[0]) => {
-    const demo = demoCafe('2026-12-06');
+    // The people's demo answers for this week and the ones around it: the visitor's local date can be a day off the server's.
+    const weeks = [-1, 0, 1].map((n) => demoCafe(sundayOf(now(), n)));
+    const demo = weeks[1]!;
     const business: Business = { ...demo.business, id: randomUUID() };
     await startSession(req, res, business);
-    await Promise.all([...demo.employees.map((e) => repo.employees.put(business.id, e)), ...demo.templates.map((t) => repo.templates.put(business.id, t))]);
+    await Promise.all([...demo.employees.map((e) => repo.employees.put(business.id, e)), ...demo.templates.map((t) => repo.templates.put(business.id, t)),
+      ...weeks.flatMap((d) => d.availability.map((a) => repo.availability.put(business.id, a)))]);
     return business;
   };
   /** The visitor's own active sandbox, if the cookie names one. */

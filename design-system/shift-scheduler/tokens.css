@@ -1,24 +1,34 @@
 /* shift-scheduler design tokens (source of truth: MASTER.md). Contrast values are in MASTER.md section 2. */
 :root {
-  --paper: #FBF7F0; --surface: #FFFFFF; --ink: #2B2118; --muted: #6B5B4B;
-  --border: #E5D9C6; --border-strong: #8C7A66;
-  --primary: #B4431B; --primary-hover: #963615; --on-primary: #FFFFFF;
-  --success: #0F6E63; --warning: #8A5A00; --danger: #A11249; --on-danger: #FFFFFF; --lead: #6D3B7A; --on-success: #FFFFFF; --on-lead: #FFFFFF;
-  --shift-morning: #FCE7BE; --shift-afternoon: #DDEBDC; --shift-closing: #DFE4F3;
-  --font-display: "Rubik Variable", "Rubik", system-ui, sans-serif;
+  /* The pass: a warm steel counter, one dark rail, white order tickets, black print, one yellow marker. */
+  --paper: #DAD9D3; --paper-lo: #C9C7BF; --surface: #FFFFFF; --hover: #ECEAE4; --past: #F1F0EB; --ink: #161917; --muted: #4C504D; --faint: #696C67;
+  --border: #CAC8C0; --border-strong: #74766F;
+  --primary: #161917; --primary-hover: #3B403C; --on-primary: #FFFFFF;
+  --success: #0B6156; --warning: #7A4E00; --danger: #A11249; --on-danger: #FFFFFF; --on-success: #FFFFFF;
+  --rail: #20282B; --rail-hi: #59666B; --rail-lo: #101517; --on-rail: #FFFFFF; --rail-soft: #B3BDC0;
+  --marker: #FFE338; --on-marker: #161917; --mark: #FFE338;
+  /* Role signs: always with the role's own icon and its name in text, never colour alone. */
+  --role-lead: #161917; --role-barista: #87470F; --role-waiter: #1B5C9E; --role-cook: #56620B; --role-dish: #1F6266; --role-other: #4C504D;
+  --font-display: "Heebo Variable", "Heebo", system-ui, sans-serif;
   --font-body: "Heebo Variable", "Heebo", system-ui, sans-serif;
   --text-xs: .75rem; --text-sm: .875rem; --text-base: 1rem; --text-lg: 1.125rem;
   --text-xl: 1.375rem; --text-2xl: 1.75rem; --text-3xl: 2.5rem;
-  --radius-sm: 6px; --radius: 10px; --radius-lg: 16px;
-  --shadow-lift: 0 6px 16px rgb(43 33 24 / .18);
+  --radius-sm: 4px; --radius: 6px; --radius-lg: 8px;
+  --shadow-lift: 6px 6px 0 rgb(20 25 27 / .22);
   --dur-fast: 120ms; --dur-drop: 220ms; --dur-sheet-in: 240ms; --dur-sheet-out: 160ms;
+  /* Used only by the first-version mockups in ./mockups. */
+  --lead: #6D3B7A; --on-lead: #FFFFFF; --shift-morning: #FCE7BE; --shift-afternoon: #DDEBDC; --shift-closing: #DFE4F3;
 }
 :root[data-theme="dark"] {
-  --paper: #1F1A15; --surface: #2A231C; --ink: #F3EBDF; --muted: #BFAF9C;
-  --border: #3D342A; --border-strong: #8C7A66;
-  --primary: #F08A5D; --primary-hover: #F4A27E; --on-primary: #1F1A15;
-  --success: #3FB3A8; --warning: #E0B256; --danger: #F58AB0; --on-danger: #1F1A15; --lead: #D3A6DE; --on-success: #1F1A15; --on-lead: #1F1A15;
-  --shift-morning: #46381C; --shift-afternoon: #22382A; --shift-closing: #262E44;
+  --paper: #1A1B19; --paper-lo: #33352F; --surface: #292B27; --hover: #383A35; --past: #222421; --ink: #F3F1EA; --muted: #BDBBB1; --faint: #9C9B91;
+  --border: #45473F; --border-strong: #8B8D83;
+  --primary: #F3F1EA; --primary-hover: #D3D1C8; --on-primary: #161917;
+  --success: #56C4BC; --warning: #E4B758; --danger: #F58AB0; --on-danger: #161917; --on-success: #161917;
+  --rail: #0B0D0D; --rail-hi: #4B5357; --rail-lo: #000000; --rail-soft: #B3BDC0;
+  --mark: #675900;
+  --role-lead: #F3F1EA; --role-barista: #E7A96F; --role-waiter: #93BFF2; --role-cook: #C2CD66; --role-dish: #72CBCE; --role-other: #BDBBB1;
+  --shadow-lift: 6px 6px 0 rgb(0 0 0 / .5);
+  --lead: #D3A6DE; --on-lead: #1F1A15; --shift-morning: #46381C; --shift-afternoon: #22382A; --shift-closing: #262E44;
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-fast: 0ms; --dur-drop: 0ms; --dur-sheet-in: 0ms; --dur-sheet-out: 0ms; }

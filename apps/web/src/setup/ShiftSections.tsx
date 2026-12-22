@@ -17,21 +17,21 @@ export function TemplatesSection({ data, reload }: SectionProps) {
   return (
     <section className="space-y-4" aria-labelledby="templates-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="templates-title" className="font-display text-xl font-semibold">{t('setup.templates.title')}</h2>
+        <h2 id="templates-title" className="text-xl font-extrabold">{t('setup.templates.title')}</h2>
         <span className="ms-auto"><SavedNote show={done !== null} deleted={done === 'deleted'} /></span>
         <button type="button" className={primaryBtnCls} onClick={() => edit('new')} disabled={editing === 'new'}>{t('setup.templates.add')}</button>
       </div>
       {editing === 'new' && <TemplateForm data={data} onDone={(d) => finish(d ? 'deleted' : 'new')} onCancel={() => edit(null)} />}
       {data.templates.length === 0 && editing !== 'new' && <p className="text-muted">{t('setup.templates.empty')}</p>}
-      <ul className="space-y-3">
+      <ul className="rows">
         {data.templates.map((tpl) => (
-          <li key={tpl.id} className="rounded-md border border-ink/30 bg-surface p-3">
+          <li key={tpl.id}>
             {editing === tpl.id ? (
               <TemplateForm data={data} initial={tpl} onDone={(d) => finish(d ? 'deleted' : tpl.id)} onCancel={() => edit(null)} />
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-semibold">{tpl.label[lang]} · <bdi>{toHHMM(tpl.start)}–{toHHMM(tpl.end)}</bdi></p>
+                  <p className="text-lg font-bold">{tpl.label[lang]} · <bdi>{toHHMM(tpl.start)}–{toHHMM(tpl.end)}</bdi></p>
                   <p className="text-sm text-muted">
                     {[...tpl.days].sort().map((d) => dayName(d, lang, 'short')).join(' ')}
                     {Object.entries(tpl.staffing).length > 0 && ` · ${Object.entries(tpl.staffing).map(([r, n]) => `${roleLabel(r)} ${n}`).join(', ')}`}
@@ -133,16 +133,16 @@ export function RulesSection({ data, reload }: SectionProps) {
   const act = useAction();
   return (
     <section className="space-y-4" aria-labelledby="rules-title">
-      <h2 id="rules-title" className="font-display text-xl font-semibold">{t('setup.rules.title')}</h2>
+      <h2 id="rules-title" className="text-xl font-extrabold">{t('setup.rules.title')}</h2>
       <p className="text-muted">{t('setup.rules.intro')}</p>
       <p className="text-muted"><LawText ruleSet={data.ruleSet} k="minorLocked" /></p>
       <Disclaimer />
       <ErrorSummary error={act.error} />
-      <ul className="space-y-3">
+      <ul className="rows">
         {data.ruleSet.rules.map((r) => {
           const locked = r.applies === 'minor';
           return (
-            <li key={r.id} className="rounded-md border border-ink/30 bg-surface p-3" data-rule={r.id}>
+            <li key={r.id} data-rule={r.id}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   {/* The margin sits on a span in the page's direction: a bdi takes its own (LTR) direction from "A1". */}

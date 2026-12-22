@@ -1,0 +1,911 @@
+{
+ "people": 30,
+ "seats": {
+  "filled": 118,
+  "total": 118
+ },
+ "roles": [
+  {
+   "id": "lead",
+   "label": {
+    "he": "אחראי/ת משמרת",
+    "en": "Shift lead"
+   }
+  },
+  {
+   "id": "barista",
+   "label": {
+    "he": "בריסטה",
+    "en": "Barista"
+   }
+  },
+  {
+   "id": "waiter",
+   "label": {
+    "he": "מלצר/ית",
+    "en": "Server"
+   }
+  },
+  {
+   "id": "cook",
+   "label": {
+    "he": "טבח/ית",
+    "en": "Cook"
+   }
+  },
+  {
+   "id": "dish",
+   "label": {
+    "he": "שוטף/ת כלים",
+    "en": "Dishwasher"
+   }
+  }
+ ],
+ "leadRole": "lead",
+ "labels": {
+  "wd-morning": {
+   "he": "בוקר",
+   "en": "Morning"
+  },
+  "wd-afternoon": {
+   "he": "אחרי בית הספר",
+   "en": "After school"
+  },
+  "wd-evening": {
+   "he": "ערב",
+   "en": "Evening"
+  },
+  "wd-closing": {
+   "he": "סגירה",
+   "en": "Closing"
+  },
+  "fri-short": {
+   "he": "שישי קצרה",
+   "en": "Friday short"
+  },
+  "fri-morning": {
+   "he": "שישי בוקר",
+   "en": "Friday morning"
+  },
+  "fri-evening": {
+   "he": "שישי ערב",
+   "en": "Friday evening"
+  },
+  "fri-closing": {
+   "he": "שישי סגירה",
+   "en": "Friday closing"
+  },
+  "sat-morning": {
+   "he": "שבת בוקר",
+   "en": "Saturday morning"
+  },
+  "sat-evening": {
+   "he": "שבת ערב",
+   "en": "Saturday evening"
+  },
+  "sat-closing": {
+   "he": "שבת סגירה",
+   "en": "Saturday closing"
+  }
+ },
+ "days": [
+  [
+   {
+    "template": "wd-morning",
+    "kind": "morning",
+    "start": 420,
+    "end": 900,
+    "people": [
+     [
+      "lead",
+      "שירן אזולאי"
+     ],
+     [
+      "barista",
+      "גל פרידמן"
+     ],
+     [
+      "barista",
+      "נועם חדד"
+     ],
+     [
+      "waiter",
+      "אבי לוי"
+     ],
+     [
+      "waiter",
+      "לירון אשכנזי"
+     ],
+     [
+      "cook",
+      "ניר ויס"
+     ],
+     [
+      "dish",
+      "כפיר טל"
+     ]
+    ]
+   },
+   {
+    "template": "wd-afternoon",
+    "kind": "afternoon",
+    "start": 900,
+    "end": 1200,
+    "people": [
+     [
+      "waiter",
+      "דנה כרמי"
+     ]
+    ]
+   },
+   {
+    "template": "wd-evening",
+    "kind": "afternoon",
+    "start": 900,
+    "end": 1350,
+    "people": [
+     [
+      "lead",
+      "מיכל פרץ"
+     ],
+     [
+      "barista",
+      "יעל כהן"
+     ],
+     [
+      "waiter",
+      "איתי בן דוד"
+     ],
+     [
+      "waiter",
+      "שי אלון"
+     ],
+     [
+      "cook",
+      "חן ששון"
+     ],
+     [
+      "dish",
+      "אמיר חזן"
+     ]
+    ]
+   },
+   {
+    "template": "wd-closing",
+    "kind": "closing",
+    "start": 1080,
+    "end": 1500,
+    "people": [
+     [
+      "lead",
+      "עומר ביטון"
+     ],
+     [
+      "barista",
+      "יונתן שרעבי"
+     ],
+     [
+      "waiter",
+      "אופיר נחום"
+     ]
+    ]
+   }
+  ],
+  [
+   {
+    "template": "wd-morning",
+    "kind": "morning",
+    "start": 420,
+    "end": 900,
+    "people": [
+     [
+      "lead",
+      "הדס אברהם"
+     ],
+     [
+      "barista",
+      "יעל כהן"
+     ],
+     [
+      "barista",
+      "רותם אוחיון"
+     ],
+     [
+      "waiter",
+      "איתי בן דוד"
+     ],
+     [
+      "waiter",
+      "עדן יוסף"
+     ],
+     [
+      "cook",
+      "אלה מלכה"
+     ],
+     [
+      "dish",
+      "סהר רז"
+     ]
+    ]
+   },
+   {
+    "template": "wd-afternoon",
+    "kind": "afternoon",
+    "start": 900,
+    "end": 1200,
+    "people": [
+     [
+      "waiter",
+      "הילה ברק"
+     ]
+    ]
+   },
+   {
+    "template": "wd-evening",
+    "kind": "afternoon",
+    "start": 900,
+    "end": 1350,
+    "people": [
+     [
+      "lead",
+      "רון מזרחי"
+     ],
+     [
+      "barista",
+      "סיון גבאי"
+     ],
+     [
+      "waiter",
+      "אבי לוי"
+     ],
+     [
+      "waiter",
+      "עומר ביטון"
+     ],
+     [
+      "cook",
+      "משה עמר"
+     ],
+     [
+      "dish",
+      "כפיר טל"
+     ]
+    ]
+   },
+   {
+    "template": "wd-closing",
+    "kind": "closing",
+    "start": 1080,
+    "end": 1500,
+    "people": [
+     [
+      "lead",
+      "מיכל פרץ"
+     ],
+     [
+      "barista",
+      "נועם חדד"
+     ],
+     [
+      "waiter",
+      "תמר קרמר"
+     ]
+    ]
+   }
+  ],
+  [
+   {
+    "template": "wd-morning",
+    "kind": "morning",
+    "start": 420,
+    "end": 900,
+    "people": [
+     [
+      "lead",
+      "שירן אזולאי"
+     ],
+     [
+      "barista",
+      "רון מזרחי"
+     ],
+     [
+      "barista",
+      "סיון גבאי"
+     ],
+     [
+      "waiter",
+      "אופיר נחום"
+     ],
+     [
+      "waiter",
+      "לירון אשכנזי"
+     ],
+     [
+      "cook",
+      "ניר ויס"
+     ],
+     [
+      "dish",
+      "משה עמר"
+     ]
+    ]
+   },
+   {
+    "template": "wd-afternoon",
+    "kind": "afternoon",
+    "start": 900,
+    "end": 1200,
+    "people": [
+     [
+      "waiter",
+      "דנה כרמי"
+     ]
+    ]
+   },
+   {
+    "template": "wd-evening",
+    "kind": "afternoon",
+    "start": 900,
+    "end": 1350,
+    "people": [
+     [
+      "lead",
+      "אבי לוי"
+     ],
+     [
+      "barista",
+      "ליאור דהן"
+     ],
+     [
+      "waiter",
+      "גל פרידמן"
+     ],
+     [
+      "waiter",
+      "מאיה שלום"
+     ],
+     [
+      "cook",
+      "אמיר חזן"
+     ],
+     [
+      "dish",
+      "סהר רז"
+     ]
+    ]
+   },
+   {
+    "template": "wd-closing",
+    "kind": "closing",
+    "start": 1080,
+    "end": 1500,
+    "people": [
+     [
+      "lead",
+      "עומר ביטון"
+     ],
+     [
+      "barista",
+      "רותם אוחיון"
+     ],
+     [
+      "waiter",
+      "שי אלון"
+     ]
+    ]
+   }
+  ],
+  [
+   {
+    "template": "wd-morning",
+    "kind": "morning",
+    "start": 420,
+    "end": 900,
+    "people": [
+     [
+      "lead",
+      "רון מזרחי"
+     ],
+     [
+      "barista",
+      "ליאור דהן"
+     ],
+     [
+      "barista",
+      "סיון גבאי"
+     ],
+     [
+      "waiter",
+      "אבי לוי"
+     ],
+     [
+      "waiter",
+      "אופיר נחום"
+     ],
+     [
+      "cook",
+      "ניר ויס"
+     ],
+     [
+      "dish",
+      "משה עמר"
+     ]
+    ]
+   },
+   {
+    "template": "wd-afternoon",
+    "kind": "afternoon",
+    "start": 900,
+    "end": 1200,
+    "people": [
+     [
+      "waiter",
+      "מאיה שלום"
+     ]
+    ]
+   },
+   {
+    "template": "wd-evening",
+    "kind": "afternoon",
+    "start": 900,
+    "end": 1350,
+    "people": [
+     [
+      "lead",
+      "עומר ביטון"
+     ],
+     [
+      "barista",
+      "איתי בן דוד"
+     ],
+     [
+      "waiter",
+      "הדס אברהם"
+     ],
+     [
+      "waiter",
+      "שי אלון"
+     ],
+     [
+      "cook",
+      "חן ששון"
+     ],
+     [
+      "dish",
+      "כפיר טל"
+     ]
+    ]
+   },
+   {
+    "template": "wd-closing",
+    "kind": "closing",
+    "start": 1080,
+    "end": 1500,
+    "people": [
+     [
+      "lead",
+      "יעל כהן"
+     ],
+     [
+      "barista",
+      "רותם אוחיון"
+     ],
+     [
+      "waiter",
+      "גל פרידמן"
+     ]
+    ]
+   }
+  ],
+  [
+   {
+    "template": "wd-morning",
+    "kind": "morning",
+    "start": 420,
+    "end": 900,
+    "people": [
+     [
+      "lead",
+      "אבי לוי"
+     ],
+     [
+      "barista",
+      "מיכל פרץ"
+     ],
+     [
+      "barista",
+      "יונתן שרעבי"
+     ],
+     [
+      "waiter",
+      "עדן יוסף"
+     ],
+     [
+      "waiter",
+      "אופיר נחום"
+     ],
+     [
+      "cook",
+      "משה עמר"
+     ],
+     [
+      "dish",
+      "כפיר טל"
+     ]
+    ]
+   },
+   {
+    "template": "wd-afternoon",
+    "kind": "afternoon",
+    "start": 900,
+    "end": 1200,
+    "people": [
+     [
+      "waiter",
+      "איתי בן דוד"
+     ]
+    ]
+   },
+   {
+    "template": "wd-evening",
+    "kind": "afternoon",
+    "start": 900,
+    "end": 1350,
+    "people": [
+     [
+      "lead",
+      "רון מזרחי"
+     ],
+     [
+      "barista",
+      "יעל כהן"
+     ],
+     [
+      "waiter",
+      "גל פרידמן"
+     ],
+     [
+      "waiter",
+      "הילה ברק"
+     ],
+     [
+      "cook",
+      "אלה מלכה"
+     ],
+     [
+      "dish",
+      "אמיר חזן"
+     ]
+    ]
+   },
+   {
+    "template": "wd-closing",
+    "kind": "closing",
+    "start": 1080,
+    "end": 1500,
+    "people": [
+     [
+      "lead",
+      "הדס אברהם"
+     ],
+     [
+      "barista",
+      "נועם חדד"
+     ],
+     [
+      "waiter",
+      "לירון אשכנזי"
+     ]
+    ]
+   }
+  ],
+  [
+   {
+    "template": "fri-morning",
+    "kind": "morning",
+    "start": 420,
+    "end": 840,
+    "people": [
+     [
+      "lead",
+      "רון מזרחי"
+     ],
+     [
+      "barista",
+      "סיון גבאי"
+     ],
+     [
+      "barista",
+      "תמר קרמר"
+     ],
+     [
+      "waiter",
+      "גל פרידמן"
+     ],
+     [
+      "waiter",
+      "יונתן שרעבי"
+     ],
+     [
+      "cook",
+      "חן ששון"
+     ],
+     [
+      "dish",
+      "משה עמר"
+     ]
+    ]
+   },
+   {
+    "template": "fri-short",
+    "kind": "morning",
+    "start": 480,
+    "end": 780,
+    "people": [
+     [
+      "waiter",
+      "נועה גולן"
+     ]
+    ]
+   },
+   {
+    "template": "fri-evening",
+    "kind": "afternoon",
+    "start": 840,
+    "end": 1200,
+    "people": [
+     [
+      "lead",
+      "שירן אזולאי"
+     ],
+     [
+      "barista",
+      "ליאור דהן"
+     ],
+     [
+      "waiter",
+      "איתי בן דוד"
+     ],
+     [
+      "waiter",
+      "עדן יוסף"
+     ],
+     [
+      "cook",
+      "ניר ויס"
+     ],
+     [
+      "dish",
+      "כפיר טל"
+     ]
+    ]
+   },
+   {
+    "template": "fri-closing",
+    "kind": "closing",
+    "start": 1080,
+    "end": 1380,
+    "people": [
+     [
+      "lead",
+      "יעל כהן"
+     ],
+     [
+      "barista",
+      "נועם חדד"
+     ],
+     [
+      "waiter",
+      "מאיה שלום"
+     ]
+    ]
+   }
+  ],
+  [
+   {
+    "template": "sat-morning",
+    "kind": "morning",
+    "start": 540,
+    "end": 1020,
+    "people": [
+     [
+      "lead",
+      "שירן אזולאי"
+     ],
+     [
+      "barista",
+      "יעל כהן"
+     ],
+     [
+      "barista",
+      "מיכל פרץ"
+     ],
+     [
+      "waiter",
+      "גל פרידמן"
+     ],
+     [
+      "waiter",
+      "איתי בן דוד"
+     ],
+     [
+      "cook",
+      "אמיר חזן"
+     ],
+     [
+      "dish",
+      "כפיר טל"
+     ]
+    ]
+   },
+   {
+    "template": "sat-evening",
+    "kind": "afternoon",
+    "start": 1020,
+    "end": 1380,
+    "people": [
+     [
+      "lead",
+      "עומר ביטון"
+     ],
+     [
+      "barista",
+      "נועם חדד"
+     ],
+     [
+      "waiter",
+      "עדן יוסף"
+     ],
+     [
+      "waiter",
+      "הילה ברק"
+     ],
+     [
+      "cook",
+      "אלה מלכה"
+     ],
+     [
+      "dish",
+      "סהר רז"
+     ]
+    ]
+   },
+   {
+    "template": "sat-closing",
+    "kind": "closing",
+    "start": 1140,
+    "end": 1500,
+    "people": [
+     [
+      "lead",
+      "רון מזרחי"
+     ],
+     [
+      "barista",
+      "ליאור דהן"
+     ],
+     [
+      "waiter",
+      "תמר קרמר"
+     ]
+    ]
+   }
+  ]
+ ],
+ "rulesCount": 16,
+ "ruleSet": {
+  "rules": [
+   {
+    "id": "A1",
+    "kind": "hard",
+    "applies": "adult",
+    "params": {
+     "minRestBetweenDaysH": 8
+    },
+    "enabled": true,
+    "confidence": "verified",
+    "sources": [
+     "L1",
+     "K6"
+    ]
+   },
+   {
+    "id": "A2",
+    "kind": "hard",
+    "applies": "adult",
+    "params": {
+     "weeklyRestH": 36
+    },
+    "enabled": true,
+    "confidence": "verified",
+    "sources": [
+     "L1",
+     "K4"
+    ]
+   },
+   {
+    "id": "A6",
+    "kind": "hard",
+    "applies": "adult",
+    "params": {
+     "maxDayH": 12
+    },
+    "enabled": true,
+    "confidence": "single-source",
+    "sources": [
+     "K1"
+    ]
+   }
+  ],
+  "sources": {
+   "L1": {
+    "url": "https://he.wikisource.org/wiki/חוק_שעות_עבודה_ומנוחה",
+    "type": "community",
+    "label": {
+     "he": "נוסח החוק (ויקיטקסט)",
+     "en": "Law text (Wikisource)"
+    }
+   },
+   "K6": {
+    "url": "https://www.kolzchut.org.il/he/הפסקה_בין_יום_עבודה_למשנהו",
+    "type": "community",
+    "label": {
+     "he": "כל זכות",
+     "en": "Kol Zchut"
+    }
+   },
+   "K4": {
+    "url": "https://www.kolzchut.org.il/he/מנוחה_שבועית",
+    "type": "community",
+    "label": {
+     "he": "כל זכות",
+     "en": "Kol Zchut"
+    }
+   },
+   "K1": {
+    "url": "https://www.kolzchut.org.il/he/שעות_נוספות",
+    "type": "community",
+    "label": {
+     "he": "כל זכות",
+     "en": "Kol Zchut"
+    }
+   }
+  }
+ },
+ "weeks": 4,
+ "closings": [
+  {
+   "name": "הילה ברק",
+   "worked": 5,
+   "deviation": 1.24
+  },
+  {
+   "name": "שירן אזולאי",
+   "worked": 4,
+   "deviation": 1.18
+  },
+  {
+   "name": "ליאור דהן",
+   "worked": 3,
+   "deviation": 0.18
+  },
+  {
+   "name": "עדן יוסף",
+   "worked": 2,
+   "deviation": -0.82
+  }
+ ],
+ "why": {
+  "name": "עומר ביטון",
+  "day": 1,
+  "template": "wd-evening",
+  "role": "waiter",
+  "reasons": [
+   "HAS_ROLE",
+   "AVAILABLE",
+   "RULES_OK",
+   "PREFERRED"
+  ],
+  "swap": "אופיר נחום"
+ }
+}

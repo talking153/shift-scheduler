@@ -4,7 +4,7 @@
 // structural errors are never overridable.
 import { Router, type Request } from 'express';
 import { z } from 'zod';
-import { Assignment, WeekInput, type ScheduleWeek } from '@shift-scheduler/shared';
+import { Assignment, WeekInput, demoCafe, type ScheduleWeek } from '@shift-scheduler/shared';
 import { addedViolations, findViolations, neverKept, toInstance, type Found } from '@shift-scheduler/engine';
 import { ApiError, issuesOf, parseBody } from './errors.ts';
 import type { Override, Repo } from './repo.ts';
@@ -22,8 +22,16 @@ export async function assembleInput(repo: Repo, bid: string, weekStart: string, 
     businessId: bid, weekStart, status: assignments.length ? 'draft' : 'collecting',
     locks: assignments.filter((a) => a.locked).map((a) => ({ shift: a.shift, role: a.role, employeeId: a.employeeId })), assignments,
   };
+  // Answers outlive the setup they were given for: a deleted employee's are left out, and so is a request for a deleted shift.
+  const staff = new Set(employees.map((e) => e.id));
+  const shifts = new Set(templates.flatMap((t) => t.days.map((d) => `${d}:${t.id}`)));
+  const known = (keys: string[]) => keys.filter((k) => shifts.has(k));
+  const answers = availability.filter((a) => staff.has(a.employeeId)).map((a) => ({ ...a, prefer: known(a.prefer), avoid: known(a.avoid) }));
+  // Fairness history is not stored. The demo café has the project's own demo ledger (the three weeks before this one), matched by
+  // employee id: a blank café's ids are random, so it gets none, and a deleted demo employee is left out.
+  const history = demoCafe(weekStart).history.filter((h) => staff.has(h.employeeId));
   // Parsed without assignments: a reference to something that is not in the setup is a violation (BAD_REF), not an incomplete setup.
-  const parsed = WeekInput.safeParse({ business, ruleSet: ruleSetFor(toggles), employees, templates, week: { ...w, locks: [], assignments: [] }, availability, history: [] });
+  const parsed = WeekInput.safeParse({ business, ruleSet: ruleSetFor(toggles), employees, templates, week: { ...w, locks: [], assignments: [] }, availability: answers, history });
   if (!parsed.success) throw new ApiError(409, 'SETUP_INCOMPLETE', { issues: issuesOf(parsed.error).slice(0, 5) });
   return { ...parsed.data, week: w };
 }

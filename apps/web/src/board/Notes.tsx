@@ -1,20 +1,20 @@
 // Explanation surfaces (MASTER WhyNote / validation panel / unfilled reasons). Everything is rendered from codes.
-import { useEffect, useRef } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Explanations } from '@shift-scheduler/engine';
+import { fairnessReport, type Explanations, type FairnessLine } from '@shift-scheduler/engine';
+import { fairnessRelation } from '../fairnessCopy';
 import type { RuleSet } from '@shift-scheduler/shared';
 import { LawText } from '../setup/ui';
-import { Alert, CircleAlert, Info } from './icons';
+import { Tally } from '../ui/Tally';
+import { Alert, Check, CircleAlert, Swap } from './icons';
 import { CodeLine, type Names } from './texts';
-import { adviceFor, isFlagged, unfilledByDay, type BoardView, type Placed } from './view';
+import { adviceFor, isFlagged, toEngine, unfilledByDay, type BoardView, type Placed } from './view';
 
 type Params = Record<string, string | number>;
 
-/** Anchored note under a ticket: why this person is here. Esc or the close button returns focus to the opener. */
+/** The body of the note beside a name: why this person is here (the frame, Esc and focus are Pop's). */
 export function WhyNote({ view, ruleSet, names, ex, chip, onClose }: { view: BoardView; ruleSet: RuleSet; names: Names; ex: Explanations | null; chip: Placed; onClose: () => void }) {
   const { t } = useTranslation();
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { ref.current?.querySelector<HTMLElement>('button')?.focus(); }, []);
   const e = view.inst.employees.find((x) => x.key === chip.employeeId);
   const s = view.inst.shifts.find((x) => `${x.day}:${x.templateId}` === chip.shift);
   const a = ex && e && s ? ex.assignments.find((x) => x.e === e.id && x.s === s.id && x.role === chip.role) : undefined;
@@ -23,27 +23,29 @@ export function WhyNote({ view, ruleSet, names, ex, chip, onClose }: { view: Boa
   const swaps = a?.alternatives.filter((x): x is Extract<Alt, { swapDelta: number }> => 'swapDelta' in x).sort((p, q) => p.swapDelta - q.swapDelta).slice(0, 2) ?? [];
   const blocked = a?.alternatives.filter((x): x is Extract<Alt, { blockedBy: unknown }> => 'blockedBy' in x).slice(0, 3) ?? [];
   return (
-    <div ref={ref} className="why-note" role="dialog" aria-label={t('board.why.title', { name })} onKeyDown={(k) => { if (k.key === 'Escape') { k.stopPropagation(); onClose(); } }}>
+    <>
       <h3>{t('board.why.title', { name })}</h3>
-      {!a && <p className="text-muted" role="status">{t('board.why.loading')}</p>}
+      <p className="text-muted">{names.shift(chip.shift)}, {names.role(chip.role)}</p>
+      {!a && <p className="mt-2 text-muted" role="status">{t('board.why.loading')}</p>}
       {a && (
-        <ul>
+        <ul className="mt-2 space-y-1">
           {a.reasons.map((r) => (
-            <li key={r.code} className={r.code === 'ASSIGNED_DESPITE_AVOID' ? '' : 'text-success'}>
-              {r.code === 'RULES_OK' ? <LawText ruleSet={ruleSet} k="rulesOk" /> : <span className="text-ink">{t(`board.why.${r.code}`, { role: names.role(chip.role) })}</span>}
+            <li key={r.code} className="flex gap-2">
+              {r.code === 'ASSIGNED_DESPITE_AVOID' ? <Alert size={17} className="mt-1 text-warning" /> : <Check size={17} className="mt-1 text-success" />}
+              {r.code === 'RULES_OK' ? <LawText ruleSet={ruleSet} k="rulesOk" /> : <span>{t(`board.why.${r.code}`, { role: names.role(chip.role) })}</span>}
             </li>
           ))}
         </ul>
       )}
-      {swaps.length > 0 && <p className="mt-2">{t('board.why.canSwap', { names: swaps.map((x) => names.nameOf(x.e)).join(t('board.listJoin')) })}</p>}
+      {swaps.length > 0 && <p className="mt-2 flex gap-2"><Swap size={17} className="mt-1" /><span>{t('board.why.canSwap', { names: swaps.map((x) => names.nameOf(x.e)).join(t('board.listJoin')) })}</span></p>}
       {blocked.length > 0 && (
-        <div className="mt-2">
-          <p className="font-semibold">{t('board.why.blockedHeading')}</p>
-          <ul>{blocked.map((b) => <li key={b.e}><bdi>{names.nameOf(b.e)}</bdi>: <CodeLine t={t} ruleSet={ruleSet} kind="block" code={b.blockedBy.code} rule={b.blockedBy.rule} /></li>)}</ul>
+        <div className="dash mt-3 pt-2">
+          <p className="font-bold">{t('board.why.blockedHeading')}</p>
+          <ul className="mt-1 space-y-1">{blocked.map((b) => <li key={b.e}><bdi className="font-medium">{names.nameOf(b.e)}</bdi>: <CodeLine t={t} ruleSet={ruleSet} kind="block" code={b.blockedBy.code} rule={b.blockedBy.rule} /></li>)}</ul>
         </div>
       )}
-      <button type="button" className="mt-3 min-h-11 rounded-md border-2 border-line-strong px-4 font-semibold" onClick={onClose}>{t('board.close')}</button>
-    </div>
+      <button type="button" className="btn mt-3" onClick={onClose}>{t('board.close')}</button>
+    </>
   );
 }
 
@@ -58,10 +60,10 @@ export function UnfilledPanel(p: UnfilledProps & { dayName: (day: number) => str
   if (view.unfilled.length === 0) return null;
   const list = (items: BoardView['unfilled']) => <ul className="mt-2 space-y-3">{items.map((u) => <UnfilledItem key={`${u.shift}|${u.role}`} {...p} u={u} />)}</ul>;
   return (
-    <section aria-labelledby="unfilled-title" className={`rounded-lg bg-surface p-4 ${planned ? 'border-2 border-danger' : 'border border-line-strong'}`} data-testid="unfilled">
-      <h2 id="unfilled-title" className={`flex items-center gap-2 font-display text-lg font-semibold ${planned ? 'text-danger' : ''}`}>{planned && <CircleAlert />}{t('board.unfilled.title', { count: view.unfilled.reduce((n, u) => n + u.missing, 0) })}</h2>
+    <section aria-labelledby="unfilled-title" className={`slip ${planned ? 'alert' : ''}`} data-testid="unfilled">
+      <h2 id="unfilled-title" className={`flex items-center gap-2 ${planned ? 'text-danger' : ''}`}>{planned && <CircleAlert />}{t('board.unfilled.title', { count: view.unfilled.reduce((n, u) => n + u.missing, 0) })}</h2>
       {view.unfilled.length <= LIST_MAX ? list(view.unfilled) : unfilledByDay(view.unfilled).map((d) => (
-        <details key={d.day} className="border-t border-line first-of-type:mt-2" data-testid="unfilled-day">
+        <details key={d.day} className="dash first-of-type:mt-2" data-testid="unfilled-day">
           <summary className="min-h-11 cursor-pointer content-center font-semibold">{t('board.unfilled.day', { day: p.dayName(d.day), count: d.count })}</summary>
           <div className="pb-3">{list(d.items)}</div>
         </details>
@@ -108,15 +110,15 @@ export function ValidationPanel({ view, ruleSet, names, overrideKeys, onJump }: 
   const { t } = useTranslation();
   const flagged = (f: BoardView['found'][number]) => isFlagged(f, overrideKeys);
   return (
-    <section aria-labelledby="valid-title" className="rounded-lg border border-line-strong bg-surface p-4" data-testid="validation">
-      <h2 id="valid-title" className="font-display text-lg font-semibold">{t('board.validation.title')}</h2>
-      {view.found.length === 0 ? <p className="mt-1 flex items-center gap-2 text-success"><Info /><LawText ruleSet={ruleSet} k="noViolations" /></p> : (
+    <section aria-labelledby="valid-title" className="slip" data-testid="validation">
+      <h2 id="valid-title" >{t('board.validation.title')}</h2>
+      {view.found.length === 0 ? <p className="mt-1 flex items-center gap-2 text-success"><Check /><LawText ruleSet={ruleSet} k="noViolations" /></p> : (
         <ul className="mt-2 space-y-2">
           {view.found.map((f, i) => {
             const warn = flagged(f);
             return (
               <li key={i} className="flex flex-wrap items-start gap-2 text-sm" data-testid="violation">
-                <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-semibold ${warn ? 'border-warning text-warning' : 'border-danger text-danger'}`}>{warn ? <Alert size={16} /> : <CircleAlert size={16} />}{t(warn ? 'board.badge.override' : f.overridable ? 'board.badge.hard' : 'board.badge.locked')}</span>
+                <span className={`stamp shrink-0 ${warn ? 'text-warning' : 'text-danger'}`}>{warn ? <Alert size={16} /> : <CircleAlert size={16} />}{t(warn ? 'board.badge.override' : f.overridable ? 'board.badge.hard' : 'board.badge.locked')}</span>
                 <span className="min-w-0 flex-1">{f.employeeId && <><bdi className="font-semibold">{names.name(f.employeeId)}</bdi>{': '}</>}<CodeLine t={t} ruleSet={ruleSet} kind="violation" code={f.code} rule={f.rule} /></span>
                 {f.shifts[0] && <button type="button" className="min-h-11 underline" onClick={() => onJump(f.shifts[0]!)}>{t('board.validation.jump')}</button>}
               </li>
@@ -125,5 +127,45 @@ export function ValidationPanel({ view, ruleSet, names, overrideKeys, onJump }: 
         </ul>
       )}
     </section>
+  );
+}
+
+/**
+ * OKR-3: closings and weekends over the window, for the board as it stands (also after edits by hand). People away from their
+ * fair share are listed, the rest counted. Whole shifts; the exact share and a share reduced by availability in small print.
+ */
+export function FairnessPanel({ view, placed, names }: { view: BoardView; placed: Placed[]; names: Names }) {
+  const { t } = useTranslation();
+  const lines = useMemo(() => fairnessReport(view.inst, view.model, toEngine(view.inst, placed)), [view, placed]);
+  if (lines.length === 0) return null;
+  const group = (metric: FairnessLine['metric']) => {
+    const all = lines.filter((l) => l.metric === metric).sort((a, b) => b.deviation - a.deviation);
+    const off = all.filter((l) => fairnessRelation(l.deviation).kind !== 'about'), near = all.filter((l) => !off.includes(l));
+    if (all.length === 0) return null;
+    return (
+      <section aria-labelledby={`fair-${metric}`}>
+        <h3 id={`fair-${metric}`} className="dash mt-3 pt-2 font-bold">{t(`board.fairness.${metric}Title`)}</h3>
+        {off.length === 0 ? <p className="text-sm text-muted">{t('board.fairness.allNear')}</p> : <ul>{off.map((l) => <FairRow key={l.e} l={l} name={names.nameOf(l.e)} />)}</ul>}
+        {off.length > 0 && near.length > 0 && <details><summary className="under text-sm">{t('board.fairness.rest', { count: near.length })}</summary><ul>{near.map((l) => <FairRow key={l.e} l={l} name={names.nameOf(l.e)} />)}</ul></details>}
+      </section>
+    );
+  };
+  return (
+    <section data-testid="fairness" aria-labelledby="fairness-title" className="slip fairness">
+      <h2 id="fairness-title">{t('board.fairness.title', { weeks: lines[0]!.weeks })}</h2>
+      <div>{group('closing')}{group('weekend')}</div>
+    </section>
+  );
+}
+
+function FairRow({ l, name }: { l: FairnessLine; name: string }) {
+  const { t } = useTranslation();
+  const metric = t(`board.fairness.metric.${l.metric}`), rel = fairnessRelation(l.deviation);
+  const reduced = l.code === 'FAIR_SHARE_REDUCED_BY_AVAILABILITY';
+  return (
+    <li className="py-1" data-testid={reduced ? 'fairness-reduced' : 'fairness-line'} title={t('board.fairness.exact', { share: l.share.toFixed(1), metric, weeks: l.weeks })}>
+      <span className="flex flex-wrap items-center gap-x-3"><span className="font-medium">{name}</span><Tally n={l.worked} label={t('board.fairness.line', { name, count: l.worked, metric })} /><span className="text-sm text-muted">{rel.kind === 'about' ? t('board.fairness.about') : t(`board.fairness.${rel.kind}`, { count: rel.count })}</span></span>
+      {reduced && <small className="block text-sm text-muted">{t(`board.fairness.${l.code}`, { metric, availableWeeks: l.availableWeeks, weeks: l.weeks })}</small>}
+    </li>
   );
 }
