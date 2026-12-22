@@ -3,9 +3,9 @@
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { blankBusiness, demoCafe } from '@shift-scheduler/shared';
-import { createApp } from '../src/app.ts';
+import { createApp, parseTrustProxy } from '../src/app.ts';
 import { hashToken } from '../src/linkRoutes.ts';
 import { memoryRepo, SANDBOX_TTL_MS, type Repo } from '../src/repo.ts';
 
@@ -204,5 +204,41 @@ describe('E06 reset demo', () => {
     expect((await request(app).get(`/api/v1/link/${old}`)).body.error.code).toBe('LINK_INVALID');
     expect(await dump(repo, b.id)).toBe(bBefore);
     expect((await request(app).post('/api/v1/demo/reset').send({})).status).toBe(401); // needs a session
+  });
+});
+
+describe('TRUST_PROXY and the per-visitor creation limit', () => {
+  const create = (app: ReturnType<typeof createApp>, from: string) => request(app).post('/api/v1/business/demo').set('X-Forwarded-For', from);
+  const limited = (trustProxy?: string) => createApp({ repo: memoryRepo(), secret: 's', creationLimit: { max: 1, windowMs: 3600_000 }, ...(trustProxy === undefined ? {} : { trustProxy }) });
+
+  it('off by default: X-Forwarded-For is ignored, so nobody escapes the limit by inventing addresses', async () => {
+    const app = limited();
+    expect((await create(app, '203.0.113.1')).status).toBe(201);
+    expect((await create(app, '203.0.113.2')).status).toBe(429);
+  });
+  it('behind one proxy: each visitor has their own limit', async () => {
+    const app = limited('1');
+    expect((await create(app, '203.0.113.1')).status).toBe(201);
+    expect((await create(app, '203.0.113.2')).status).toBe(201);
+    expect((await create(app, '203.0.113.1')).status).toBe(429);
+  });
+  it('behind one proxy: an address the visitor adds in front is not believed', async () => {
+    const app = limited('1');
+    expect((await create(app, '198.51.100.1, 203.0.113.1')).status).toBe(201);
+    expect((await create(app, '198.51.100.2, 203.0.113.1')).status).toBe(429);
+  });
+  it('reads the setting: off, a hop count, or addresses; "true" (believe anyone) is refused', () => {
+    for (const off of [undefined, '', ' ', '0', 'false', 'off']) expect(parseTrustProxy(off)).toBe(false);
+    expect(parseTrustProxy('2')).toBe(2);
+    expect(parseTrustProxy('loopback, 10.0.0.0/8')).toEqual(['loopback', '10.0.0.0/8']);
+    expect(() => parseTrustProxy('true')).toThrow(/TRUST_PROXY/);
+  });
+  it('takes the value from the environment', async () => {
+    vi.stubEnv('TRUST_PROXY', '1');
+    try {
+      const app = limited();
+      expect((await create(app, '203.0.113.1')).status).toBe(201);
+      expect((await create(app, '203.0.113.2')).status).toBe(201);
+    } finally { vi.unstubAllEnvs(); }
   });
 });

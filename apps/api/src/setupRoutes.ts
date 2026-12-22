@@ -26,7 +26,7 @@ export interface RateLimit { max: number; windowMs: number }
 
 /**
  * Sandbox creation is rate limited per client address, in memory (arch spine, operational envelope). Behind a proxy set
- * `trust proxy` on the app so `req.ip` is the visitor, not the proxy.
+ * TRUST_PROXY (app.ts) so `req.ip` is the visitor, not the proxy.
  */
 function creationLimiter(limit: RateLimit, now: Clock) {
   const hits = new Map<string, number[]>();

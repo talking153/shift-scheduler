@@ -7,13 +7,26 @@ import { memoryRepo, type Repo } from './repo.ts';
 import { employeeLinkRouter, type Clock } from './linkRoutes.ts';
 import { setupRouter, type RateLimit } from './setupRoutes.ts';
 
-export interface AppOptions { repo?: Repo; secret?: string; secureCookie?: boolean; now?: Clock; creationLimit?: RateLimit }
+export interface AppOptions { repo?: Repo; secret?: string; secureCookie?: boolean; now?: Clock; creationLimit?: RateLimit; trustProxy?: string }
+
+/**
+ * TRUST_PROXY: whose X-Forwarded-For decides `req.ip` (the creation limit counts by it). Unset or 0 = nobody, `1` = one proxy
+ * in front of the API, or a list of proxy addresses. `true` is refused: it would let a visitor pick their own address.
+ */
+export function parseTrustProxy(value: string | undefined): false | number | string[] {
+  const v = (value ?? '').trim();
+  if (['', '0', 'false', 'off'].includes(v.toLowerCase())) return false;
+  if (/^\d+$/.test(v)) return Number(v);
+  if (v.toLowerCase() === 'true') throw new Error('TRUST_PROXY: use the number of proxies in front of the API (for example 1) or their addresses, not "true"');
+  return v.split(',').map((x) => x.trim()).filter(Boolean);
+}
 
 export function createApp(opts: AppOptions = {}) {
   const repo = opts.repo ?? memoryRepo();
   const secret = opts.secret ?? process.env.SESSION_SECRET ?? randomBytes(32).toString('hex'); // dev: sessions end with the process
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', parseTrustProxy(opts.trustProxy ?? process.env.TRUST_PROXY));
   app.use(express.json({ limit: '256kb' }));
   app.get('/api/v1/health', (_req, res) => {
     res.json({ ok: true, ruleSet: ruleSetIlV1.id });

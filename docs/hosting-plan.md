@@ -41,6 +41,7 @@ Source of truth: [apps/api/.env.example](../apps/api/.env.example).
 | `NODE_ENV` | `production` (turns on the Secure cookie flag; needs HTTPS, which all three hosts give) |
 | `PORT` | Usually set by the host; the API reads it |
 | `SANDBOX_RATE_MAX` | Optional; creations per IP per hour (default 30) |
+| `TRUST_PROXY` | Number of proxies in front of the API (step 4); default off |
 
 The web app has no build-time environment variables.
 
@@ -54,9 +55,9 @@ The web app has no build-time environment variables.
 3. **Web.** Build command `npm ci && npm run build -w @shift-scheduler/web`, output directory `apps/web/dist`.
    Add the rewrite `/api/*` → `https://<api-host>/api/*`, and a SPA fallback of every other path to `/index.html`
    (routes such as `/manager/week` and `/e/<token>` are client-side).
-4. **Trust the proxy.** The per-IP rate limit reads `req.ip`; behind a proxy the API needs Express `trust proxy`
-   set, otherwise every visitor looks like the proxy. Check `setupRoutes.ts` (it documents this) and set it before
-   going live. This is a code change, not yet made.
+4. **Trust the proxy.** Set `TRUST_PROXY` to the number of proxies in front of the API: `1` when only the API host's own
+   proxy is there, `2` when the static host's `/api` rewrite adds another. Unset, all visitors share one creation limit;
+   too high, a visitor can fake an address and escape it. Check with two different networks after deploying.
 5. **Smoke test on the live URL.** Landing → Build a schedule → drag → publish → open the share link in a phone
    browser (OKR-1 real-phone timing is still untested) → Reset demo. Run `npm run test:e2e` against the live URL by
    pointing `baseURL` at it **[VERIFY: the config starts local servers today]**.
