@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DemoBar } from '../demo/DemoBar';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { api, ApiFailure, type SetupData } from '../setup/api';
 import { BusinessSection, EmployeesSection, RolesSection } from '../setup/PeopleSections';
 import { RulesSection, TemplatesSection } from '../setup/ShiftSections';
@@ -19,6 +19,8 @@ export default function ManagerSetup() {
   const [data, setData] = useState<SetupData | null>(null);
   const [tab, setTab] = useState<Tab>('business');
   const act = useAction();
+  const [sp] = useSearchParams();
+  const week = sp.get('week') ? `?week=${encodeURIComponent(sp.get('week')!)}` : ''; // carried between the manager screens
 
   const reload = useCallback(async () => {
     try { setData(await api.setup()); setState('ready'); }
@@ -37,8 +39,8 @@ export default function ManagerSetup() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <DemoBar />
-          {state === 'ready' && <Link className={`${btnCls} content-center`} to="/manager/links">{t('landing.toLinks')}</Link>}
-          {state === 'ready' && <Link className={`${btnCls} content-center`} to="/manager/week">{t('setup.toBoard')}</Link>}
+          {state === 'ready' && <Link className={`${btnCls} content-center`} to={`/manager/links${week}`} data-testid="to-links">{t('landing.toLinks')}</Link>}
+          {state === 'ready' && <Link className={`${btnCls} content-center`} to={`/manager/week${week}`} data-testid="to-board">{t('setup.toBoard')}</Link>}
         </div>
       </header>
 
@@ -86,7 +88,7 @@ export default function ManagerSetup() {
           <footer className="space-y-3 border-t border-ink/30 pt-4">
             <Disclaimer />
             <ErrorSummary error={act.error} />
-            <button type="button" className={btnCls} disabled={act.busy} onClick={() => { if (window.confirm(t('setup.confirmDemo'))) void start(() => api.loadDemo()); }}>{t('setup.demoAgain')}</button>
+            <button type="button" className={btnCls} disabled={act.busy} onClick={() => { if (window.confirm(t('setup.confirmDemo'))) void start(() => api.resetDemo()); }}>{t('setup.demoAgain')}</button>
           </footer>
         </>
       )}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { DemoBar } from '../demo/DemoBar';
 import { api, ApiFailure, type LinkStatus, type SetupData } from '../setup/api';
 import { btnCls, ErrorSummary, Field, inputCls, primaryBtnCls, useAction } from '../setup/ui';
@@ -16,7 +16,8 @@ function nextSunday(): string {
 
 export default function ManagerLinks() {
   const { t, i18n } = useTranslation();
-  const [week, setWeek] = useState(nextSunday());
+  const [sp, setSp] = useSearchParams();
+  const [week, setWeek] = useState(() => { const from = sp.get('week'); return from && isSunday(from) ? from : nextSunday(); }); // the week the manager came from
   const [setup, setSetup] = useState<SetupData | null>(null);
   const [status, setStatus] = useState<LinkStatus[]>([]);
   const [confirmReset, setConfirmReset] = useState<string | null>(null);
@@ -25,6 +26,8 @@ export default function ManagerLinks() {
   const [noSession, setNoSession] = useState(false);
   const act = useAction();
   const ok = isSunday(week);
+  const pickWeek = (w: string) => { setWeek(w); if (isSunday(w)) setSp((p) => { p.set('week', w); return p; }, { replace: true }); };
+  const back = ok ? `?week=${week}` : '';
 
   const load = useCallback(async () => {
     try {
@@ -49,13 +52,13 @@ export default function ManagerLinks() {
     <main className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold">{t('links.title')}</h1>
-        <div className="flex flex-wrap items-center gap-2"><DemoBar /><Link className={`${btnCls} content-center`} to="/manager/setup">{t('links.back')}</Link></div>
+        <div className="flex flex-wrap items-center gap-2"><DemoBar /><Link className={`${primaryBtnCls} content-center`} to={`/manager/week${back}`} data-testid="to-board">{t('links.toBoard')}</Link><Link className={`${btnCls} content-center`} to={`/manager/setup${back}`}>{t('links.back')}</Link></div>
       </header>
       {noSession && <p role="alert" className="text-danger">{t('errors.NO_SESSION')}</p>}
       {setup && (
         <>
           <div className="flex flex-wrap items-end gap-3">
-            <Field label={t('links.week')} error={!ok}><input className={`${inputCls} sm:w-48`} dir="ltr" type="date" value={week} onChange={(e) => setWeek(e.target.value)} /></Field>
+            <Field label={t('links.week')} error={!ok}><input className={`${inputCls} sm:w-48`} dir="ltr" type="date" value={week} onChange={(e) => pickWeek(e.target.value)} /></Field>
             <button type="button" className={btnCls} onClick={() => void load()}>{t('links.refresh')}</button>
           </div>
           {!ok && <p role="alert" className="text-danger">{t('links.notSunday')}</p>}

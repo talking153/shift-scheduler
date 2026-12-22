@@ -34,6 +34,19 @@ describe('board API (4.2)', () => {
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('SETUP_INCOMPLETE');
   });
+  it('drops placements of a deleted or deactivated employee and of a deleted shift type, so the week can still be saved', async () => {
+    const { mgr, good, board } = await cafe();
+    expect((await mgr.put(`/api/v1/weeks/${W}/board`).send({ assignments: good })).status).toBe(200);
+    const [a, b] = [...new Set(good.map((x) => x.employeeId))] as [string, string];
+    const tpl = good.find((x) => x.employeeId !== a && x.employeeId !== b)!.shift.split(':')[1]!;
+    expect((await mgr.delete(`/api/v1/employees/${a}`)).status).toBe(204);
+    const { id: _id, ...off } = { ...board.employees.find((e) => e.id === b)!, active: false };
+    expect((await mgr.put(`/api/v1/employees/${b}`).send(off)).status).toBe(200);
+    expect((await mgr.delete(`/api/v1/templates/${tpl}`)).status).toBe(204);
+    const left = (await mgr.get(`/api/v1/weeks/${W}/board`)).body.input.week.assignments as A[];
+    expect(left).toEqual(good.filter((x) => x.employeeId !== a && x.employeeId !== b && x.shift.split(':')[1] !== tpl));
+    expect((await mgr.put(`/api/v1/weeks/${W}/board`).send({ assignments: left.slice(1) })).status).toBe(200);
+  });
   it('saves a clean schedule and reads it back', async () => {
     const { mgr, good } = await cafe();
     const put = await mgr.put(`/api/v1/weeks/${W}/board`).send({ assignments: good });

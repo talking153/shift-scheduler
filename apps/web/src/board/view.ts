@@ -1,6 +1,6 @@
 // Pure read model of the week board (E04): the engine instance for the week as it stands, who sits where, and the
 // what-if check behind every drag. No React, no worker: only the engine core, which never imports HiGHS (AD-15).
-import { buildModel, evaluate, findViolations, shiftKeyOf, toInstance, type Found, type Instance, type Model } from '@shift-scheduler/engine';
+import { buildModel, evaluate, findViolations, shiftKeyOf, toInstance, type Explanations, type Found, type Instance, type Model } from '@shift-scheduler/engine';
 import type { Assignment, WeekInput } from '@shift-scheduler/shared';
 
 export type Placed = Pick<Assignment, 'shift' | 'role' | 'employeeId' | 'locked'>;
@@ -96,6 +96,24 @@ function judge(view: BoardView, next: Placed[], touched: Placed[]): DropResult {
   const added = findViolations(view.inst, next).filter((f) => !before.has(sig(f)));
   if (added.some((f) => !f.overridable)) return { kind: 'blocked', reason: 'RULES', added };
   return added.length ? { kind: 'warn', placed: next, touched, added } : { kind: 'ok', placed: next, touched, added };
+}
+
+type Unfilled = Explanations['unfilled'][number];
+/**
+ * What to tell the manager about an open slot. When enough people with the role can take it right now, that is the whole
+ * answer: no fixes, and in particular never "give someone else the role".
+ */
+export function adviceFor(x: Pick<Unfilled, 'candidates' | 'fixes'>, missing: number): { free: number; fixes: Unfilled['fixes'] } {
+  const free = x.candidates.filter((c) => c.blockedBy.code === 'NOT_CHOSEN').length;
+  return { free, fixes: free >= missing ? [] : x.fixes.slice(0, 3) };
+}
+
+/** Open slots grouped by day, in week order. */
+export function unfilledByDay(unfilled: BoardView['unfilled']): { day: number; count: number; items: BoardView['unfilled'] }[] {
+  return [0, 1, 2, 3, 4, 5, 6].flatMap((day) => {
+    const items = unfilled.filter((u) => Number(u.shift.split(':')[0]) === day);
+    return items.length ? [{ day, count: items.reduce((n, u) => n + u.missing, 0), items }] : [];
+  });
 }
 
 /** The Sunday on or before a date, as YYYY-MM-DD. */

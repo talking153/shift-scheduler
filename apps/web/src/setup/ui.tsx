@@ -43,9 +43,24 @@ export function ErrorSummary({ error }: { error: ApiFailure | null }) {
   return <p role="alert" className="rounded-md border border-danger px-3 py-2 text-danger">{error.code === 'INVALID_BODY' ? t('setup.fixFields') : t(`errors.${error.code}`, error.params as Record<string, string>)}</p>;
 }
 
-export function SavedNote({ show }: { show: boolean }) {
+export function SavedNote({ show, deleted }: { show: boolean; deleted?: boolean }) {
   const { t } = useTranslation();
-  return <span role="status" className="text-muted">{show ? t('setup.saved') : ''}</span>;
+  return <span role="status" className="font-semibold text-success" data-testid="saved-note">{show ? t(deleted ? 'setup.deleted' : 'setup.saved') : ''}</span>;
+}
+/** The same note beside the saved row, where the manager is looking in a long list (the status above announces it). */
+export function SavedRow() {
+  const { t } = useTranslation();
+  return <span aria-hidden="true" className="font-semibold text-success" data-testid="saved-row">{t('setup.saved')}</span>;
+}
+/** A list whose edit form closes on save: what was last saved, and a wrapper that records it. */
+export function useSavedList(reload: () => Promise<void>) {
+  const [editing, setEditing] = useState<string | 'new' | null>(null);
+  const [done, setDone] = useState<string | 'new' | 'deleted' | null>(null);
+  return {
+    editing, done,
+    edit: (id: string | null) => { setDone(null); setEditing(id); },
+    finish: async (what: string) => { setEditing(null); await reload(); setDone(what); },
+  };
 }
 
 /** The rule ids a `law.*` key states or cites: `law.rule.<ID>` is rule <ID>; the others are listed in lawRules.json. */

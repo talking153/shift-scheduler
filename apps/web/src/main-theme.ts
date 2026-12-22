@@ -8,6 +8,8 @@ export function applyTheme() {
 export function toggleTheme(): 'dark' | 'light' {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   document.documentElement.dataset.theme = next;
+  const u = new URL(location.href); // a ?theme= in the URL would win over the choice on the next load
+  if (u.searchParams.has('theme')) { u.searchParams.set('theme', next); history.replaceState(history.state, '', u); }
   try { localStorage.setItem('theme', next); } catch { /* private mode: the choice just lasts this visit */ }
   return next;
 }

@@ -6,7 +6,7 @@ import type { RuleSet } from '@shift-scheduler/shared';
 import { LawText } from '../setup/ui';
 import { Alert, CircleAlert, Info } from './icons';
 import { CodeLine, type Names } from './texts';
-import { isFlagged, type BoardView, type Placed } from './view';
+import { adviceFor, isFlagged, unfilledByDay, type BoardView, type Placed } from './view';
 
 type Params = Record<string, string | number>;
 
@@ -47,45 +47,59 @@ export function WhyNote({ view, ruleSet, names, ex, chip, onClose }: { view: Boa
   );
 }
 
-/** Slots nobody could fill, with why and what would fix it (OKR-5). Red here is actionable: someone has to act. */
-export function UnfilledPanel({ view, ruleSet, names, ex, onJump }: { view: BoardView; ruleSet: RuleSet; names: Names; ex: Explanations | null; onJump: (shift: string) => void }) {
+/** More open slots than this are shown as a summary by day, collapsed: an unplanned week is not a list of problems. */
+const LIST_MAX = 8;
+type UnfilledProps = { view: BoardView; ruleSet: RuleSet; names: Names; ex: Explanations | null; onJump: (shift: string) => void };
+
+/** Open slots, with why and what would fix it (OKR-5). Red here is actionable: someone has to act. */
+export function UnfilledPanel(p: UnfilledProps & { dayName: (day: number) => string; planned: boolean }) {
   const { t } = useTranslation();
+  const { view, planned } = p;
   if (view.unfilled.length === 0) return null;
-  const hours = (m: unknown) => Math.round((Number(m) / 60) * 10) / 10;
+  const list = (items: BoardView['unfilled']) => <ul className="mt-2 space-y-3">{items.map((u) => <UnfilledItem key={`${u.shift}|${u.role}`} {...p} u={u} />)}</ul>;
   return (
-    <section aria-labelledby="unfilled-title" className="rounded-lg border-2 border-danger bg-surface p-4" data-testid="unfilled">
-      <h2 id="unfilled-title" className="flex items-center gap-2 font-display text-lg font-semibold text-danger"><CircleAlert />{t('board.unfilled.title', { count: view.unfilled.reduce((n, u) => n + u.missing, 0) })}</h2>
-      <ul className="mt-2 space-y-3">
-        {view.unfilled.map((u) => {
-          const x = ex?.unfilled.find((y) => `${view.inst.shifts[y.shift]!.day}:${view.inst.shifts[y.shift]!.templateId}` === u.shift && y.role === u.role);
-          return (
-            <li key={`${u.shift}|${u.role}`} className="text-sm">
-              <button type="button" className="min-h-11 text-start font-semibold underline" onClick={() => onJump(u.shift)}>{t('board.unfilled.item', { shift: names.shift(u.shift), role: names.role(u.role), count: u.missing })}</button>
-              {!x && <p className="text-muted">{t('board.why.loading')}</p>}
-              {x && (
-                <div className="ps-3">
-                  <p>{t('board.unfilled.summary', { k: x.summary.k, n: x.summary.n })}</p>
-                  {x.candidates.filter((c) => c.blockedBy.code !== 'NOT_CHOSEN').slice(0, 4).map((c) => (
-                    <p key={c.e} className="text-muted"><bdi>{names.nameOf(c.e)}</bdi>: <CodeLine t={t} ruleSet={ruleSet} kind="block" code={c.blockedBy.code} rule={c.blockedBy.rule as string | undefined} /></p>
-                  ))}
-                  <p className="mt-1 font-semibold">{t('board.unfilled.fixes')}</p>
-                  <ul className="list-disc ps-5">
-                    {x.fixes.slice(0, 3).map((f, i) => {
-                      const p: Params = {
-                        name: typeof f.e === 'number' ? names.nameOf(f.e) : '', role: names.role(String(f.role ?? u.role)), hours: f.byMin ? hours(f.byMin) : 0,
-                        from: typeof f.fromShift === 'number' ? names.shift(`${view.inst.shifts[f.fromShift]!.day}:${view.inst.shifts[f.fromShift]!.templateId}`) : '',
-                        cover: typeof f.coverBy === 'number' ? names.nameOf(f.coverBy) : '',
-                      };
-                      return <li key={i}>{t(`board.fix.${f.code}`, p)}</li>;
-                    })}
-                  </ul>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+    <section aria-labelledby="unfilled-title" className={`rounded-lg bg-surface p-4 ${planned ? 'border-2 border-danger' : 'border border-line-strong'}`} data-testid="unfilled">
+      <h2 id="unfilled-title" className={`flex items-center gap-2 font-display text-lg font-semibold ${planned ? 'text-danger' : ''}`}>{planned && <CircleAlert />}{t('board.unfilled.title', { count: view.unfilled.reduce((n, u) => n + u.missing, 0) })}</h2>
+      {view.unfilled.length <= LIST_MAX ? list(view.unfilled) : unfilledByDay(view.unfilled).map((d) => (
+        <details key={d.day} className="border-t border-line first-of-type:mt-2" data-testid="unfilled-day">
+          <summary className="min-h-11 cursor-pointer content-center font-semibold">{t('board.unfilled.day', { day: p.dayName(d.day), n: d.count })}</summary>
+          <div className="pb-3">{list(d.items)}</div>
+        </details>
+      ))}
     </section>
+  );
+}
+
+function UnfilledItem({ view, ruleSet, names, ex, onJump, u }: UnfilledProps & { u: BoardView['unfilled'][number] }) {
+  const { t } = useTranslation();
+  const hours = (m: unknown) => Math.round((Number(m) / 60) * 10) / 10;
+  const x = ex?.unfilled.find((y) => `${view.inst.shifts[y.shift]!.day}:${view.inst.shifts[y.shift]!.templateId}` === u.shift && y.role === u.role);
+  const advice = x && adviceFor(x, u.missing);
+  return (
+    <li className="text-sm" data-testid="unfilled-item">
+      <button type="button" className="min-h-11 text-start font-semibold underline" onClick={() => onJump(u.shift)}>{t('board.unfilled.item', { shift: names.shift(u.shift), role: names.role(u.role), count: u.missing })}</button>
+      {!x && <p className="text-muted">{t('board.why.loading')}</p>}
+      {x && advice && advice.free >= u.missing && <p className="ps-3">{t('board.unfilled.free', { n: advice.free })}</p>}
+      {x && advice && advice.free < u.missing && (
+        <div className="ps-3">
+          <p>{t('board.unfilled.summary', { k: x.summary.k, n: x.summary.n })}</p>
+          {x.candidates.filter((c) => c.blockedBy.code !== 'NOT_CHOSEN').slice(0, 4).map((c) => (
+            <p key={c.e} className="text-muted"><bdi>{names.nameOf(c.e)}</bdi>: <CodeLine t={t} ruleSet={ruleSet} kind="block" code={c.blockedBy.code} rule={c.blockedBy.rule as string | undefined} /></p>
+          ))}
+          <p className="mt-1 font-semibold">{t('board.unfilled.fixes')}</p>
+          <ul className="list-disc ps-5">
+            {advice.fixes.map((f, i) => {
+              const p: Params = {
+                name: typeof f.e === 'number' ? names.nameOf(f.e) : '', role: names.role(String(f.role ?? u.role)), hours: f.byMin ? hours(f.byMin) : 0,
+                from: typeof f.fromShift === 'number' ? names.shift(`${view.inst.shifts[f.fromShift]!.day}:${view.inst.shifts[f.fromShift]!.templateId}`) : '',
+                cover: typeof f.coverBy === 'number' ? names.nameOf(f.coverBy) : '',
+              };
+              return <li key={i}>{t(`board.fix.${f.code}`, p)}</li>;
+            })}
+          </ul>
+        </div>
+      )}
+    </li>
   );
 }
 

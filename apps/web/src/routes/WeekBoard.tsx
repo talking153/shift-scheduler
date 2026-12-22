@@ -41,7 +41,9 @@ export default function WeekBoard() {
   const [last, setLast] = useState<RaceEvent | null>(null);
   const [result, setResult] = useState<SolveResult | null>(null);
   const [ex, setEx] = useState<Explanations | null>(null);
-  const [jump, setJump] = useState<string | null>(null);
+  const [jump, setJump] = useState<{ shift: string } | null>(null);
+  const [manual, setManual] = useState(false); // the manager chose to fill an empty week by hand
+  const jumpTo = useCallback((shift: string) => setJump({ shift }), []);
   const [pending, setPending] = useState<{ res: Extract<DropResult, { kind: 'warn' }>; what: { name: string; shift: string } } | null>(null);
   const [ready, setReady] = useState(false);
   const client = useRef<ReturnType<typeof createSolverClient> | null>(null);
@@ -49,7 +51,7 @@ export default function WeekBoard() {
   useEffect(() => { client.current = createSolverClient(() => setReady(true)); return () => client.current?.terminate(); }, []);
 
   const reload = useCallback(async () => {
-    setLoad('loading'); setNotice(null); setResult(null); setLast(null); setPhase('idle');
+    setLoad('loading'); setNotice(null); setResult(null); setLast(null); setPhase('idle'); setManual(false); setJump(null);
     try {
       const r = await api.board(weekStart);
       setInput(r.input); setPlaced(toPlaced(r.input)); setOverrides(r.overrides); setSave('idle'); setLoad('ready');
@@ -156,10 +158,10 @@ export default function WeekBoard() {
         </button>
       </header>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-3 text-sm sm:px-6">
-        <Link className="min-h-11 content-center underline" to="/manager/setup">{t('board.toSetup')}</Link>
-        <Link className="min-h-11 content-center underline" to="/manager/links">{t('landing.toLinks')}</Link>
+        <Link className="min-h-11 content-center underline" to={`/manager/setup?week=${weekStart}`} data-testid="to-setup">{t('board.toSetup')}</Link>
+        <Link className="min-h-11 content-center underline" to={`/manager/links?week=${weekStart}`} data-testid="to-links">{t('landing.toLinks')}</Link>
         <a className="min-h-11 content-center underline" href={q({ lang: other })} lang={other}>{t('setup.langToggle')}</a>
-        <button type="button" className="inline-flex min-h-11 items-center gap-1 underline" onClick={() => toggleTheme()}><MoonSun size={18} />{t('board.theme')}</button>
+        <button type="button" className="inline-flex min-h-11 items-center gap-1 underline" onClick={() => toggleTheme()} data-testid="theme-toggle"><MoonSun size={18} />{t('board.theme')}</button>
         <span className="text-muted" aria-live="polite">{ready ? '' : t('board.solverLoading')}</span>
       </div>
 
@@ -191,26 +193,28 @@ export default function WeekBoard() {
             </div>
           </div>
 
-          <p className="text-sm text-muted" data-testid="edit-hint">{t('board.hint')}</p>
+          {placed.length > 0 && <p className="text-sm text-muted" data-testid="edit-hint">{t('board.hint')}</p>}
 
           <PublishPanel weekStart={weekStart} view={view} ruleSet={ruleSet} names={names} overrides={overrides} assigned={placed.length} busy={busy || save === 'saving'} lang={lang} refresh={`${save}|${placed.length}`} />
 
           {notice && <p role="alert" className={`flex items-start justify-between gap-3 rounded-lg border-2 bg-surface p-3 text-sm ${notice.tone === 'danger' ? 'border-danger' : 'border-warning'}`} data-testid="notice"><span className="flex items-start gap-2"><CircleAlert className="mt-0.5 shrink-0 text-danger" />{notice.text}</span><button type="button" className="min-h-11 underline" onClick={() => setNotice(null)}>{t('board.close')}</button></p>}
 
-          {placed.length === 0 && phase === 'idle' && (
+          {placed.length === 0 && phase === 'idle' && !manual && (
             <section className="grid place-items-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface p-8 text-center" aria-labelledby="empty-title" data-testid="empty">
               <Clipboard /><h2 id="empty-title" className="font-display text-xl font-semibold">{t('board.empty.title')}</h2>
               <p className="max-w-md text-muted">{t('board.empty.body')}</p>
               <div className="flex flex-wrap justify-center gap-3"><button type="button" onClick={() => void solve()} disabled={!ready} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 font-semibold text-on-primary disabled:opacity-60"><Sparkles />{t('board.solve')}</button>
-                <button type="button" className="min-h-11 underline" onClick={() => setJump((view.tickets.find((x) => x.missing > 0) ?? view.tickets[0])?.key ?? null)}>{t('board.empty.manual')}</button></div>
+                <button type="button" className="min-h-11 underline" onClick={() => { const first = view.tickets.filter((x) => x.missing > 0).sort((a, b) => a.day - b.day || a.start - b.start)[0]; setManual(true); if (first) jumpTo(first.key); }} data-testid="fill-manually">{t('board.empty.manual')}</button></div>
             </section>
           )}
+
+          {placed.length === 0 && phase === 'idle' && manual && <p className="text-sm font-semibold" role="status" data-testid="manual-hint">{t('board.manualHint')}</p>}
 
           <BoardGrid view={view} business={input.business} ruleSet={ruleSet} names={names} placed={placed} overrideKeys={overrideKeys} ex={ex} weekStart={weekStart} disabled={save === 'saving' || busy} onAttempt={attempt} onRemove={remove} onLock={lock} jumpTo={jump} today={today.toISOString().slice(0, 10)} />
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <ValidationPanel view={view} ruleSet={ruleSet} names={names} overrideKeys={overrideKeys} onJump={setJump} />
-            <UnfilledPanel view={view} ruleSet={ruleSet} names={names} ex={ex} onJump={setJump} />
+            <ValidationPanel view={view} ruleSet={ruleSet} names={names} overrideKeys={overrideKeys} onJump={jumpTo} />
+            <UnfilledPanel view={view} ruleSet={ruleSet} names={names} ex={ex} onJump={jumpTo} dayName={(d) => dayName(d, lang)} planned={placed.length > 0} />
           </div>
           {pending && (
             <Sheet title={t('board.confirm.title')} onClose={() => setPending(null)}>

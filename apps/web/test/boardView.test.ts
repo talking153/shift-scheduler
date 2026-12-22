@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildModel, solveHeuristic, toInstance } from '@shift-scheduler/engine';
 import { demoCafe } from '@shift-scheduler/shared';
-import { assignKey, buildView, fromEngine, sundayOnOrBefore, tryFill, tryMove, trySwap } from '../src/board/view';
+import { adviceFor, unfilledByDay, assignKey, buildView, fromEngine, sundayOnOrBefore, tryFill, tryMove, trySwap } from '../src/board/view';
 
 const input = demoCafe('2026-12-06');
 const inst0 = toInstance(input);
@@ -63,5 +63,18 @@ describe('board view (4.3)', () => {
   it('finds the Sunday on or before a date', () => {
     expect(sundayOnOrBefore(new Date(2026, 11, 6))).toBe('2026-12-06');
     expect(sundayOnOrBefore(new Date(2026, 11, 12))).toBe('2026-12-06');
+  });
+});
+
+describe('advice for an open slot', () => {
+  const c = (e: number, code: string) => ({ e, blockedBy: { code } }) as never;
+  const addRole = { code: 'ADD_ROLE', e: 9, role: 'cook' } as never;
+  it('never suggests a role when enough qualified people are free, and does when they are not', () => {
+    expect(adviceFor({ candidates: [c(1, 'NOT_CHOSEN'), c(2, 'NOT_CHOSEN')], fixes: [addRole] }, 2)).toEqual({ free: 2, fixes: [] });
+    expect(adviceFor({ candidates: [c(1, 'NOT_CHOSEN'), c(2, 'UNAVAILABLE')], fixes: [addRole] }, 2)).toEqual({ free: 1, fixes: [addRole] });
+  });
+  it('groups open slots by day in week order', () => {
+    const u = (shift: string, missing: number) => ({ shift, role: 'cook', missing });
+    expect(unfilledByDay([u('3:a', 1), u('0:a', 2), u('3:b', 2)]).map((d) => [d.day, d.count])).toEqual([[0, 2], [3, 3]]);
   });
 });

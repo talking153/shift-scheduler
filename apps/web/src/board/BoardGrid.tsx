@@ -39,15 +39,18 @@ const collision: CollisionDetection = (args) => {
 export interface GridProps {
   view: BoardView; business: Business; ruleSet: RuleSet; names: Names; placed: Placed[]; overrideKeys: Set<string>; ex: Explanations | null; weekStart: string;
   disabled: boolean; onAttempt: (res: DropResult, what: { name: string; shift: string }) => void; onRemove: (p: Placed) => void; onLock: (p: Placed) => void;
-  jumpTo: string | null; today: string;
+  /** A new object per request, so asking for the same shift twice scrolls and focuses again. */
+  jumpTo: { shift: string } | null; today: string;
 }
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); return () => { if (d?.open) d.close(); }; }, []);
+  // `close` fires asynchronously: under StrictMode the remount's cleanup closes the dialog, it opens again, and only then
+  // does the event arrive. A dialog that is open now was not closed by the user.
   return (
-    <dialog ref={ref} className="sheet" aria-label={title} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
+    <dialog ref={ref} className="sheet" aria-label={title} onClose={() => { if (!ref.current?.open) onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
       <div className="flex max-h-[86vh] flex-col">
         <div className="flex items-center justify-between gap-3 border-b border-line p-4"><h2 className="font-display text-lg font-semibold">{title}</h2>
           <button type="button" className="min-h-11 min-w-11 rounded-md border-2 border-line-strong px-3 font-semibold" onClick={onClose}>{t('board.close')}</button></div>
@@ -97,7 +100,7 @@ export function BoardGrid(p: GridProps) {
     p.onAttempt(res, { name: nameOf(a), shift });
   };
 
-  useEffect(() => { if (p.jumpTo) { const el = document.getElementById(`ticket-${p.jumpTo.replace(':', '-')}`); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); el?.querySelector<HTMLElement>('.slot-empty')?.focus({ preventScroll: true }); } }, [p.jumpTo]);
+  useEffect(() => { if (p.jumpTo) { const el = document.getElementById(`ticket-${p.jumpTo.shift.replace(':', '-')}`); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); el?.querySelector<HTMLElement>('.slot-empty')?.focus({ preventScroll: true }); } }, [p.jumpTo]);
 
   const days = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ d, tickets: p.view.tickets.filter((x) => x.day === d).sort((a, b) => a.start - b.start) }));
   const date = (d: number) => new Intl.DateTimeFormat(lang === 'en' ? 'en' : 'he-IL', { day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(new Date(Date.parse(`${p.weekStart}T00:00:00Z`) + d * 86400000));
@@ -162,7 +165,7 @@ function TicketCard(p: CardProps) {
       <div className="chips">
         {tk.slots.map((s) => (
           <div key={s.role} className="contents">
-            {s.chips.map((c, i) => <Chip key={assignKey(c)} {...p} chip={c} lead={s.lead && i === 0} />)}
+            {s.chips.map((c) => <Chip key={assignKey(c)} {...p} chip={c} lead={s.lead} />)}
             {Array.from({ length: Math.max(0, s.need - s.chips.length) }, (_, i) => (
               <button key={`m${i}`} type="button" className="slot-empty" disabled={p.disabled} onClick={() => p.setFill({ shift: tk.key, role: s.role })} data-testid="empty-slot">
                 <span>{t('board.slot.add', { role: p.names.role(s.role) })}</span>
@@ -190,15 +193,18 @@ function Chip(p: CardProps & { chip: Placed; lead: boolean }) {
     <div ref={dropRef} className={`chip${p.lead ? ' lead' : ''}`} data-problem={problem} data-override={override} data-dragging={isDragging} data-swap={over} data-testid="chip">
       <span ref={setNodeRef} {...attributes} {...listeners} className="grip" aria-disabled={p.disabled}>
         <span className="av" aria-hidden="true">{[...name][0]}</span>
-        <span className="txt"><span className="nm">{name}</span>{p.lead && <span className="tag">{t('board.chip.lead')}</span>}</span>
-        {chip.locked && <Lock size={14} className="text-muted" />}
+        <span className="nm">{name}</span>
         {override && <span className="sr-only">{t('board.badge.override')}</span>}
         <span className="sr-only">, {t('board.chip.aria', { role: p.names.role(chip.role) })}</span>
-        {override && <Alert size={14} className="text-warning" />}
       </span>
+      <span className="chip-foot">
+      <span className="tag" aria-hidden="true" data-testid="chip-role">{p.names.role(chip.role)}</span>
+      {chip.locked && <Lock size={14} className="text-muted" />}
+      {override && <Alert size={14} className="text-warning" />}
       <span className="chip-btns">
       <button type="button" className="chip-btn" aria-label={t('board.why.open', { name })} aria-expanded={open} onClick={() => p.setWhy(open ? null : id)} data-testid="why-btn"><Info size={18} /></button>
-      <button type="button" className="chip-btn" disabled={p.disabled} onClick={() => p.setMenu(chip)} data-testid="menu-btn"><Dots size={18} /><span className="chip-btn-text">{t('board.chipActions')}</span><span className="sr-only">{t('board.chip.menu', { name })}</span></button>
+      <button type="button" className="chip-btn" aria-label={t('board.chip.menu', { name })} disabled={p.disabled} onClick={() => p.setMenu(chip)} data-testid="menu-btn"><Dots size={18} /></button>
+      </span>
       </span>
       {open && <WhyNote view={p.view} ruleSet={p.ruleSet} names={p.names} ex={p.ex} chip={chip} onClose={() => p.setWhy(null)} />}
     </div>
@@ -225,7 +231,7 @@ function MoveSheet(p: GridProps & { chip: Placed; onClose: () => void }) {
     <Sheet title={t('board.menu.title', { name })} onClose={p.onClose}>
       <div className="flex flex-wrap gap-2 p-2">
         <button type="button" className="min-h-11 rounded-md border-2 border-line-strong px-4 font-semibold" onClick={() => { p.onClose(); p.onLock(p.chip); }}>{t(p.chip.locked ? 'board.menu.unlock' : 'board.menu.lock')}</button>
-        <button type="button" className="min-h-11 rounded-md border-2 border-line-strong px-4 font-semibold" onClick={() => { p.onClose(); p.onRemove(p.chip); }}>{t('board.menu.remove')}</button>
+        <button type="button" className="min-h-11 rounded-md border-2 border-line-strong px-4 font-semibold" onClick={() => { p.onClose(); p.onRemove(p.chip); }} data-testid="remove-btn">{t('board.menu.remove')}</button>
       </div>
       {[0, 1, 2, 3, 4, 5, 6].map((d) => {
         const list = p.view.tickets.filter((x) => x.day === d && x.slots.some((s) => s.role === p.chip.role)).sort((a, b) => a.start - b.start);

@@ -28,6 +28,18 @@ export async function assembleInput(repo: Repo, bid: string, weekStart: string, 
   return { ...parsed.data, week: w };
 }
 
+/**
+ * Stored placements that still refer to something in the setup. Deleting (or deactivating) an employee, or deleting a shift type, leaves the weeks that
+ * used it with references nothing can repair (the person has no name, the shift no card), and the gate would then refuse
+ * every save. They are dropped on read, so the slot shows as open; the stored week is cleaned by the next save.
+ */
+export async function livePlacements<T extends { shift: string; employeeId: string }>(repo: Repo, bid: string, list: T[]): Promise<T[]> {
+  const [employees, templates] = await Promise.all([repo.employees.list(bid), repo.templates.list(bid)]);
+  const people = new Set(employees.filter((e) => e.active).map((e) => e.id));
+  const shifts = new Set(templates.flatMap((t) => t.days.map((d) => `${d}:${t.id}`)));
+  return list.filter((a) => people.has(a.employeeId) && shifts.has(a.shift));
+}
+
 /** The one rule for what may be saved or published (AD-4, INV-9): adults' hard-rule breaks only when acknowledged. */
 export function gate(found: Found[], assignments: { shift: string; role: string; employeeId: string }[], ack: Set<string>) {
   const flagged = new Map<string, Set<string>>();
@@ -55,7 +67,7 @@ export function boardRouter(repo: Repo, bidOf: (req: Request) => string, now: ()
   r.get('/weeks/:weekStart/board', async (req, res) => {
     const weekStart = week(req), bid = bidOf(req);
     const stored = await repo.weeks.get(bid, weekStart);
-    res.json({ input: await input(bid, weekStart, stored?.assignments ?? []), overrides: stored?.overrides ?? [], savedAt: stored?.updatedAt ?? null });
+    res.json({ input: await input(bid, weekStart, await livePlacements(repo, bid, stored?.assignments ?? [])), overrides: await livePlacements(repo, bid, stored?.overrides ?? []), savedAt: stored?.updatedAt ?? null });
   });
 
   r.put('/weeks/:weekStart/board', async (req, res) => {

@@ -65,8 +65,9 @@ export default function PublishPanel({ weekStart, view, ruleSet, names, override
       {cur && (
         <div className="mt-3" data-testid="affected">
           {pending.length === 0 ? <p className="text-sm text-muted">{t('board.pub.none')}</p> : (
-            <>
-              <h3 className="font-display text-lg font-semibold">{t('board.pub.affectedTitle', { count: pending.length })}</h3>
+            // A long list (everyone, after the first publish) starts collapsed, so the board stays on screen.
+            <details key={cur.n} open={pending.length <= 3} data-testid="send-list">
+              <summary className="min-h-11 cursor-pointer content-center font-display text-lg font-semibold">{t('board.pub.affectedTitle', { count: pending.length })}</summary>
               <p className="text-sm text-muted">{t('board.pub.affectedBody')}</p>
               <ul className="mt-2 space-y-2">
                 {pending.map((id) => {
@@ -87,7 +88,7 @@ export default function PublishPanel({ weekStart, view, ruleSet, names, override
                   );
                 })}
               </ul>
-            </>
+            </details>
           )}
         </div>
       )}

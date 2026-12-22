@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boardReady, loadDemo, noHorizontalOverflow, SIZES, solveBoard, WEEK } from './helpers';
+import { boardReady, loadDemo, noHorizontalOverflow, openSendList, SIZES, solveBoard, WEEK } from './helpers';
 
 type A = { shift: string; role: string; employeeId: string; locked: boolean };
 const board = async (page: Page) => (await (await page.request.get(`/api/v1/weeks/${WEEK}/board`)).json()).input.week.assignments as A[];
 const shiftsOf = async (page: Page) => page.getByTestId('my-shift').count();
 /** The employee URL inside the wa.me link of an affected row (prepare, then read, never click through to WhatsApp). */
 async function employeeUrl(page: Page, employeeId: string) {
+  await openSendList(page);
   const row = page.locator(`[data-testid="affected-row"][data-employee="${employeeId}"]`);
   await row.getByTestId('prepare-link').click();
   const href = await row.getByTestId('wa-link').getAttribute('href');

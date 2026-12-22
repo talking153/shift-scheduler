@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ageOn, type Business, type Employee } from '@shift-scheduler/shared';
 import { api, type EmployeeBody, type SetupData } from './api';
-import { btnCls, ErrorSummary, Field, inputCls, LawText, primaryBtnCls, SavedNote, todayIso, useAction } from './ui';
+import { btnCls, ErrorSummary, Field, inputCls, LawText, primaryBtnCls, SavedNote, SavedRow, todayIso, useAction, useSavedList } from './ui';
 
 interface SectionProps { data: SetupData; reload: () => Promise<void> }
 
@@ -62,7 +62,7 @@ export function RolesSection({ data, reload }: SectionProps) {
   const act = useAction();
   return (
     <section className="space-y-4" aria-labelledby="roles-title">
-      <h2 id="roles-title" className="font-display text-xl font-semibold">{t('setup.roles.title')}</h2>
+      <div className="flex flex-wrap items-center gap-3"><h2 id="roles-title" className="font-display text-xl font-semibold">{t('setup.roles.title')}</h2><SavedNote show={act.saved} /></div>
       <ErrorSummary error={act.error} />
       <ul className="space-y-3">
         {data.business.roles.map((r) => <RoleRow key={`${r.id}-${r.label.he}-${r.label.en}`} role={r} isLead={data.business.leadRole === r.id} reload={reload} onError={act} />)}
@@ -96,30 +96,31 @@ function RoleRow({ role, isLead, reload, onError }: { role: Business['roles'][nu
 export function EmployeesSection({ data, reload }: SectionProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'en' ? 'en' : 'he';
-  const [editing, setEditing] = useState<string | 'new' | null>(null);
+  const { editing, done, edit, finish } = useSavedList(reload);
   const roleLabel = (id: string) => data.business.roles.find((r) => r.id === id)?.label[lang] ?? id;
   const noRoles = data.business.roles.length === 0;
   return (
     <section className="space-y-4" aria-labelledby="employees-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="employees-title" className="font-display text-xl font-semibold">{t('setup.employees.title')}</h2>
-        <button type="button" className={primaryBtnCls} onClick={() => setEditing('new')} disabled={noRoles || editing === 'new'}>{t('setup.employees.add')}</button>
+        <span className="ms-auto"><SavedNote show={done !== null} deleted={done === 'deleted'} /></span>
+        <button type="button" className={primaryBtnCls} onClick={() => edit('new')} disabled={noRoles || editing === 'new'}>{t('setup.employees.add')}</button>
       </div>
       {noRoles && <p className="text-muted">{t('setup.employees.noRoles')}</p>}
-      {editing === 'new' && <EmployeeForm data={data} onDone={async () => { setEditing(null); await reload(); }} onCancel={() => setEditing(null)} />}
+      {editing === 'new' && <EmployeeForm data={data} onDone={(d) => finish(d ? 'deleted' : 'new')} onCancel={() => edit(null)} />}
       {data.employees.length === 0 && editing !== 'new' && <p className="text-muted">{t('setup.employees.empty')}</p>}
       <ul className="space-y-3">
         {data.employees.map((e) => (
           <li key={e.id} className="rounded-md border border-ink/30 bg-surface p-3">
             {editing === e.id ? (
-              <EmployeeForm data={data} initial={e} onDone={async () => { setEditing(null); await reload(); }} onCancel={() => setEditing(null)} />
+              <EmployeeForm data={data} initial={e} onDone={(d) => finish(d ? 'deleted' : e.id)} onCancel={() => edit(null)} />
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="font-semibold">{e.name}{!e.active && <span className="ms-2 text-sm font-normal text-muted">{t('setup.employees.inactive')}</span>}</p>
                   <p className="text-sm text-muted">{e.roles.map(roleLabel).join(', ')} · FTE <bdi>{e.fte}</bdi> · {t('setup.employees.age', { age: ageOn(e.birthDate, todayIso()) })}</p>
                 </div>
-                <button type="button" className={btnCls} onClick={() => setEditing(e.id)}>{t('setup.edit')}</button>
+                <span className="flex items-center gap-3">{done === e.id && <SavedRow />}<button type="button" className={btnCls} onClick={() => edit(e.id)}>{t('setup.edit')}</button></span>
               </div>
             )}
           </li>
@@ -129,7 +130,7 @@ export function EmployeesSection({ data, reload }: SectionProps) {
   );
 }
 
-function EmployeeForm({ data, initial, onDone, onCancel }: { data: SetupData; initial?: Employee; onDone: () => Promise<void>; onCancel: () => void }) {
+function EmployeeForm({ data, initial, onDone, onCancel }: { data: SetupData; initial?: Employee; onDone: (deleted?: boolean) => Promise<void>; onCancel: () => void }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'en' ? 'en' : 'he';
   const [name, setName] = useState(initial?.name ?? '');
@@ -182,7 +183,7 @@ function EmployeeForm({ data, initial, onDone, onCancel }: { data: SetupData; in
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" className={primaryBtnCls} disabled={act.busy}>{t('setup.save')}</button>
         <button type="button" className={btnCls} onClick={onCancel}>{t('setup.cancel')}</button>
-        {initial && <button type="button" className={`${btnCls} ms-auto`} disabled={act.busy} onClick={() => { if (window.confirm(t('setup.employees.confirmDelete'))) void act.run(async () => { await api.deleteEmployee(initial.id); await onDone(); }); }}>{t('setup.remove')}</button>}
+        {initial && <button type="button" className={`${btnCls} ms-auto`} disabled={act.busy} onClick={() => { if (window.confirm(t('setup.employees.confirmDelete'))) void act.run(async () => { await api.deleteEmployee(initial.id); await onDone(true); }); }}>{t('setup.remove')}</button>}
       </div>
     </form>
   );

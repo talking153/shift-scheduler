@@ -6,7 +6,7 @@ import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { findViolations, toInstance } from '@shift-scheduler/engine';
 import { ApiError, parseBody } from './errors.ts';
-import { akey, assembleInput, gate, week } from './boardRoutes.ts';
+import { akey, assembleInput, gate, livePlacements, week } from './boardRoutes.ts';
 import type { Override, PublishedVersion, Repo } from './repo.ts';
 
 const Publish = z.object({ acknowledge: z.array(z.string()).optional() }).strict();
@@ -33,7 +33,7 @@ export function publishRouter(repo: Repo, bidOf: (req: Request) => string, now: 
   const summary = async (bid: string, weekStart: string) => {
     const [versions, draft] = await Promise.all([repo.published.list(bid, weekStart), repo.weeks.get(bid, weekStart)]);
     const cur = versions[versions.length - 1] ?? null;
-    const state: WeekState = !cur ? 'unpublished' : same(cur.assignments, draft?.assignments ?? []) ? 'published' : 'editing';
+    const state: WeekState = !cur ? 'unpublished' : same(cur.assignments, await livePlacements(repo, bid, draft?.assignments ?? [])) ? 'published' : 'editing';
     return {
       state,
       current: cur && { n: cur.n, publishedAt: cur.publishedAt, affectedEmployeeIds: cur.affectedEmployeeIds, resentEmployeeIds: await repo.published.resent(bid, weekStart, cur.n), overrideAcks: cur.overrideAcks },
@@ -46,8 +46,9 @@ export function publishRouter(repo: Repo, bidOf: (req: Request) => string, now: 
   r.post('/weeks/:weekStart/publish', async (req, res) => {
     const weekStart = week(req), bid = bidOf(req);
     const body = parseBody(Publish, req.body ?? {});
-    const draft = await repo.weeks.get(bid, weekStart);
-    if (!draft || draft.assignments.length === 0) throw new ApiError(409, 'EMPTY_WEEK');
+    const stored = await repo.weeks.get(bid, weekStart);
+    const draft = { assignments: await livePlacements(repo, bid, stored?.assignments ?? []) };
+    if (draft.assignments.length === 0) throw new ApiError(409, 'EMPTY_WEEK');
     const prev = await repo.published.current(bid, weekStart);
     if (prev && same(prev.assignments, draft.assignments)) throw new ApiError(409, 'NO_CHANGES');
     // Validate what is stored right now (the setup or availability may have changed since the draft was saved).

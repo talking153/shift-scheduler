@@ -8,7 +8,9 @@
     "toSetup": "Set up the café",
     "toLinks": "Employee availability links"
   },
-  "lang": { "other": "עברית" },
+  "lang": {
+    "other": "עברית"
+  },
   "demo": {
     "reset": "Reset demo",
     "resetWarn": "This replaces the demo with a fresh one and deletes your changes.",
@@ -99,14 +101,12 @@
       "aria": "{{label}}, {{day}} {{from}} to {{to}}. Assigned: {{names}}. Missing: {{missing}}",
       "nobody": "nobody"
     },
-    "hint": "How to edit: tap a dashed “+ Add” slot to put someone on a shift · drag a name to another shift to move or swap · “Actions” on a name to move, remove or lock.",
-    "chipActions": "Actions",
+    "hint": "How to edit: “+ Add” puts someone on a shift · drag a name to another shift to move or swap · ⋯ on a card moves, removes or locks.",
     "slot": {
       "add": "+ Add: {{role}}"
     },
     "chip": {
       "aria": "{{role}}. Press Space to lift and move",
-      "lead": "Lead",
       "menu": "Move and actions for {{name}}"
     },
     "why": {
@@ -127,7 +127,9 @@
       "summary": "Free for this role: {{k}} of {{n}}",
       "fixes": "What would fix it:",
       "title_one": "1 role unfilled",
-      "title_other": "{{count}} roles unfilled"
+      "title_other": "{{count}} roles unfilled",
+      "free": "{{n}} people with this role can take it now: use “+ Add” on the shift.",
+      "day": "{{day}}: {{n}} open"
     },
     "fix": {
       "ASK_TO_FREE_SHIFT": "Ask {{name}} to free the shift",
@@ -209,15 +211,16 @@
       "cancel": "Cancel",
       "done": "Published version {{n}}",
       "affectedTitle": "Send the link to {{count}} people",
-      "affectedBody": "Their shifts changed. Sending gives them a fresh link (the old one stops working).",
+      "affectedBody": "Their shifts changed. Everyone keeps the same link; sending it lets them know.",
       "share": "Send on WhatsApp",
       "sent": "Sent",
-      "none": "No one needs a new link.",
+      "none": "Everyone has been sent the update.",
       "waText": "Hi {{name}}, the schedule for the week of {{from}} is ready: {{url}}",
       "failed": "Publishing failed. Try again.",
       "copy": "Copy link",
       "copied": "Copied"
-    }
+    },
+    "manualHint": "Pick a “+ Add” slot, then choose who works."
   },
   "employee": {
     "title": "My availability",
@@ -349,7 +352,8 @@
       "single-source": "single source",
       "unverified": "unverified",
       "disputed": "disputed"
-    }
+    },
+    "deleted": "Deleted"
   },
   "errors": {
     "NO_SESSION": "There is no active café. Start again.",
@@ -428,6 +432,7 @@
     "waText": "Hi {{name}}, please fill in your availability for the week starting {{week}} here: {{url}}",
     "empty": "No active employees. Add employees in setup.",
     "notSunday": "The date must be a Sunday",
-    "closedCount": "{{count}} links closed"
+    "closedCount": "{{count}} links closed",
+    "toBoard": "Back to the board"
   }
 }

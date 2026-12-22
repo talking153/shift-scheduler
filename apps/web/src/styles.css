@@ -21,6 +21,10 @@
   --font-body: var(--font-body);
 }
 
+/* Native controls (date picker icon, checkboxes, scrollbars) follow the theme too. */
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
 body { background: var(--paper); color: var(--ink); font-family: var(--font-body); }
 
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

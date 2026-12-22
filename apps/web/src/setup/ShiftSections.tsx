@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ShiftTemplate } from '@shift-scheduler/shared';
 import { api, type SetupData, type TemplateBody } from './api';
-import { btnCls, Citation, dayName, Disclaimer, ErrorSummary, Field, fromHHMM, inputCls, LawText, primaryBtnCls, toHHMM, useAction } from './ui';
+import { btnCls, Citation, dayName, Disclaimer, ErrorSummary, Field, fromHHMM, inputCls, LawText, primaryBtnCls, SavedNote, SavedRow, toHHMM, useAction, useSavedList } from './ui';
 
 interface SectionProps { data: SetupData; reload: () => Promise<void> }
 const DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -12,21 +12,22 @@ const DAYS = [0, 1, 2, 3, 4, 5, 6];
 export function TemplatesSection({ data, reload }: SectionProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'en' ? 'en' : 'he';
-  const [editing, setEditing] = useState<string | 'new' | null>(null);
+  const { editing, done, edit, finish } = useSavedList(reload);
   const roleLabel = (id: string) => data.business.roles.find((r) => r.id === id)?.label[lang] ?? id;
   return (
     <section className="space-y-4" aria-labelledby="templates-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="templates-title" className="font-display text-xl font-semibold">{t('setup.templates.title')}</h2>
-        <button type="button" className={primaryBtnCls} onClick={() => setEditing('new')} disabled={editing === 'new'}>{t('setup.templates.add')}</button>
+        <span className="ms-auto"><SavedNote show={done !== null} deleted={done === 'deleted'} /></span>
+        <button type="button" className={primaryBtnCls} onClick={() => edit('new')} disabled={editing === 'new'}>{t('setup.templates.add')}</button>
       </div>
-      {editing === 'new' && <TemplateForm data={data} onDone={async () => { setEditing(null); await reload(); }} onCancel={() => setEditing(null)} />}
+      {editing === 'new' && <TemplateForm data={data} onDone={(d) => finish(d ? 'deleted' : 'new')} onCancel={() => edit(null)} />}
       {data.templates.length === 0 && editing !== 'new' && <p className="text-muted">{t('setup.templates.empty')}</p>}
       <ul className="space-y-3">
         {data.templates.map((tpl) => (
           <li key={tpl.id} className="rounded-md border border-ink/30 bg-surface p-3">
             {editing === tpl.id ? (
-              <TemplateForm data={data} initial={tpl} onDone={async () => { setEditing(null); await reload(); }} onCancel={() => setEditing(null)} />
+              <TemplateForm data={data} initial={tpl} onDone={(d) => finish(d ? 'deleted' : tpl.id)} onCancel={() => edit(null)} />
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -37,7 +38,7 @@ export function TemplatesSection({ data, reload }: SectionProps) {
                     {tpl.breakMin ? ` · ${t('setup.templates.breakShort', { min: tpl.breakMin })}` : ''}
                   </p>
                 </div>
-                <button type="button" className={btnCls} onClick={() => setEditing(tpl.id)}>{t('setup.edit')}</button>
+                <span className="flex items-center gap-3">{done === tpl.id && <SavedRow />}<button type="button" className={btnCls} onClick={() => edit(tpl.id)}>{t('setup.edit')}</button></span>
               </div>
             )}
           </li>
@@ -47,7 +48,7 @@ export function TemplatesSection({ data, reload }: SectionProps) {
   );
 }
 
-function TemplateForm({ data, initial, onDone, onCancel }: { data: SetupData; initial?: ShiftTemplate; onDone: () => Promise<void>; onCancel: () => void }) {
+function TemplateForm({ data, initial, onDone, onCancel }: { data: SetupData; initial?: ShiftTemplate; onDone: (deleted?: boolean) => Promise<void>; onCancel: () => void }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'en' ? 'en' : 'he';
   const [he, setHe] = useState(initial?.label.he ?? '');
@@ -120,7 +121,7 @@ function TemplateForm({ data, initial, onDone, onCancel }: { data: SetupData; in
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" className={primaryBtnCls} disabled={act.busy}>{t('setup.save')}</button>
         <button type="button" className={btnCls} onClick={onCancel}>{t('setup.cancel')}</button>
-        {initial && <button type="button" className={`${btnCls} ms-auto`} disabled={act.busy} onClick={() => { if (window.confirm(t('setup.templates.confirmDelete'))) void act.run(async () => { await api.deleteTemplate(initial.id); await onDone(); }); }}>{t('setup.remove')}</button>}
+        {initial && <button type="button" className={`${btnCls} ms-auto`} disabled={act.busy} onClick={() => { if (window.confirm(t('setup.templates.confirmDelete'))) void act.run(async () => { await api.deleteTemplate(initial.id); await onDone(true); }); }}>{t('setup.remove')}</button>}
       </div>
     </form>
   );
