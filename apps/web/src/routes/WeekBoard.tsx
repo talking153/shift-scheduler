@@ -56,9 +56,12 @@ export default function WeekBoard() {
 
   useEffect(() => { client.current = createSolverClient(() => setReady(true)); return () => client.current?.terminate(); }, []);
 
+  // The signal of the board on screen. It aborts when another board loads (a change of week, Retry), the demo is reset or the
+  // manager leaves: that cancels a running build, and whatever answers late for this board no longer touches the screen.
+  const board = useRef<AbortSignal>(AbortSignal.abort());
   const supersede = useLatest();
   const reload = useCallback(async () => {
-    const signal = supersede();
+    const signal = board.current = supersede();
     setLoad('loading'); setNotice(null); setOutcome(null); setChanged(null); setOnly(null); setLast(null); setPhase('idle'); setManual(false); setJump(null);
     try {
       const r = await api.board(weekStart, signal);
@@ -87,13 +90,16 @@ export default function WeekBoard() {
 
   /** Saves through the gate; on any failure the board goes back to what is stored and says what happened. */
   async function commit(next: Placed[], acknowledge: string[], solved = false) {
+    const { current: on } = board;
     if (!solved) setOutcome(null);
     const before = { placed, overrides };
     setPlaced(next); setSave('saving'); setNotice(null);
     try {
       const r = await api.saveBoard(weekStart, next, acknowledge);
+      if (on.aborted) return;
       setOverrides(r.overrides); setSave('saved');
     } catch (e) {
+      if (on.aborted) return;
       setPlaced(before.placed); setOverrides(before.overrides); setSave('failed');
       // Name what the server refused: the person and shift at fault may be far from the one just edited.
       const f = e instanceof ApiFailure ? (e.params.violations as Found[] | undefined)?.[0] : undefined;
@@ -135,7 +141,8 @@ export default function WeekBoard() {
   });
 
   async function solve() {
-    if (!input || !client.current) return;
+    const { current: signal } = board;
+    if (!input || !client.current || signal.aborted) return;
     setPhase('drafting'); setLast(null); setOutcome(null); clearMarks(); setNotice(null);
     const keep = placed.filter((a) => a.locked); // manual placements stay (locks); everything else is re-planned
     const inp = withPlaced(input, keep);
@@ -149,13 +156,20 @@ export default function WeekBoard() {
         if (e.type === 'draft') { draft = e.assignments; setPhase('improving'); } else setLast(e);
         if (e.type === 'improved') { const o = outcomeOf(inst, model, draft, e); setOutcome(o); setChanged(o.replaced); }
         latest = fromEngine(inst, e.assignments, locked); setPlaced(latest);
-      });
+      }, { signal });
+      if (signal.aborted) return;
       setPhase('done');
       await commit(latest, overrides.map(assignKey).filter((k) => latest.some((a) => assignKey(a) === k)), true);
-    } catch { setPhase('error'); }
+    } catch { if (!signal.aborted) setPhase('error'); }
   }
 
-  const q = (o: Record<string, string>) => { const n = new URLSearchParams(sp); for (const [k, v] of Object.entries(o)) n.set(k, v); return `?${n}`; };
+  /** The new demo must not receive the old one's build. If the reset fails, the stored week comes back. */
+  const resetDemo = async () => {
+    supersede();
+    try { await api.resetDemo(); } catch (e) { void reload(); throw e; }
+  };
+
+  const toWeek = (days: number) => { const n = new URLSearchParams(sp); n.set('week', addDays(weekStart, days)); n.delete('build'); setSp(n); }; // a build is asked for one week
   const range = (n: number) => new Intl.DateTimeFormat(lang === 'en' ? 'en' : 'he-IL', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.parse(`${weekStart}T00:00:00Z`) + n * 86400000));
   const busy = phase === 'drafting' || phase === 'improving';
   const shown = load === 'ready' && input && view && names ? { input, view, names, ruleSet: input.ruleSet } : null;
@@ -167,7 +181,7 @@ export default function WeekBoard() {
       <Publish weekStart={weekStart} view={shown?.view ?? null} ruleSet={shown?.ruleSet ?? null} names={shown?.names ?? null} overrides={overrides} assigned={placed.length} busy={busy || save === 'saving'} lang={lang} refresh={`${save}|${placed.length}`}>
         {({ button, state, panel }) => (
           <>
-            <TopBar board brand={input?.business.name ?? t('board.title')}
+            <TopBar board onReset={resetDemo} brand={input?.business.name ?? t('board.title')}
               links={[{ to: `/manager/setup?week=${weekStart}`, label: t('board.toSetup'), testId: 'to-setup' }, { to: `/manager/links?week=${weekStart}`, label: t('landing.toLinks'), testId: 'to-links' }]}
               help={<ul className="list-disc space-y-1 ps-4">{(['helpWhy', 'helpDrag', 'helpOpen', 'helpMenu'] as const).map((k) => <li key={k}>{t(`board.${k}`)}</li>)}</ul>}
               actions={(load === 'ready' || load === 'loading') && <>
@@ -175,9 +189,9 @@ export default function WeekBoard() {
                 {button}
               </>}>
               <nav aria-label={t('board.nav.label')} className="week-nav">
-                <button type="button" className="sq" aria-label={t('board.nav.prev')} onClick={() => setSp(q({ week: addDays(weekStart, -7) }))}><ChevronStart /></button>
+                <button type="button" className="sq" aria-label={t('board.nav.prev')} onClick={() => toWeek(-7)}><ChevronStart /></button>
                 <h1 data-testid="week-title"><bdi>{range(0)}</bdi> – <bdi>{range(6)}</bdi></h1>
-                <button type="button" className="sq" aria-label={t('board.nav.next')} onClick={() => setSp(q({ week: addDays(weekStart, 7) }))}><ChevronEnd /></button>
+                <button type="button" className="sq" aria-label={t('board.nav.next')} onClick={() => toWeek(7)}><ChevronEnd /></button>
               </nav>
               {shown && <p className="cov" data-testid="coverage"><b className="num">{shown.view.coverage.filled}/{shown.view.coverage.total}</b> {t('board.coverage.text')}{!empty && !busy && shown.view.coverage.filled < shown.view.coverage.total && <strong className="text-danger">{t('board.coverage.missing', { count: shown.view.coverage.total - shown.view.coverage.filled })}</strong>}</p>}
             </TopBar>

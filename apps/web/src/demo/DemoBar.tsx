@@ -23,14 +23,14 @@ export function LangToggle({ quiet = false }: { quiet?: boolean }) {
 }
 
 /** Replaces the visitor's sandbox with a fresh seeded one (asks first: it throws this visit's changes away). A row of the menu. */
-export function ResetDemo() {
+export function ResetDemo({ reset: replace = api.resetDemo }: { reset?: () => Promise<unknown> }) {
   const { t } = useTranslation();
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const reset = async () => {
     setBusy(true); setMsg(null);
-    try { await api.resetDemo(); location.reload(); }
+    try { await replace(); location.reload(); }
     catch (e) { setMsg(t(`errors.${e instanceof ApiFailure ? e.code : 'INTERNAL'}`, { defaultValue: t('demo.resetFailed') })); setAsk(false); setBusy(false); }
   };
   if (!ask) return <><button type="button" className="item" onClick={() => setAsk(true)} data-testid="reset-demo">{t('demo.reset')}</button>{msg && <p role="alert" className="px-3 text-sm text-danger" data-testid="reset-demo-msg">{msg}</p>}</>;

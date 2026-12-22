@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { boardReady, fillSlot, loadDemo, saved, SIZES } from './helpers';
+import { boardReady, fillSlot, loadDemo, saved, SIZES, WEEK } from './helpers';
 
 // Runs on the Vite DEV server (project `dev`). StrictMode mounts, unmounts and mounts again there, which the production
 // build never does: every sheet once closed the moment it opened, in dev only.
@@ -96,3 +96,18 @@ test('dev: when the load that counts fails, the console says why, and Retry work
   await page.getByRole('button', { name: 'ניסיון חוזר' }).click();
   await expect(page.getByTestId('empty')).toBeVisible();
 });
+
+// StrictMode runs the "scroll to today" effect twice; the second, a fraction of a pixel, used to snap to the next day.
+for (const lang of ['he', 'en'] as const) for (const width of [360, 375]) {
+  test(`dev: the phone's day strip opens on today (${lang}, ${width})`, async ({ page }) => {
+    const tuesday = new Date(`${WEEK}T12:00:00`); tuesday.setDate(tuesday.getDate() + 2);
+    await page.clock.setFixedTime(tuesday);
+    await page.setViewportSize({ width, height: 812 });
+    await loadDemo(page);
+    await boardReady(page, lang);
+    await page.waitForTimeout(300);
+    const centre = await page.evaluate(() => { const off = [...document.querySelector('[data-testid="board"]')!.children].map((e) => { const r = e.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - innerWidth / 2); }); return off.indexOf(Math.min(...off)); });
+    expect(centre).toBe(2);
+    await expect(page.locator('.days button').nth(2)).toHaveAttribute('aria-current', 'true');
+  });
+}

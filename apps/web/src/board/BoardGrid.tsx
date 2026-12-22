@@ -126,10 +126,20 @@ export function BoardGrid(p: GridProps) {
   const [shown, setShown] = useState(Math.max(0, today));
   const goTo = (d: number, behavior: ScrollBehavior = calm() ? 'instant' : 'smooth') => {
     const box = strip.current, el = box?.children[d] as HTMLElement | undefined;
-    if (box && el && box.scrollWidth > box.clientWidth) box.scrollBy({ left: el.getBoundingClientRect().left + el.offsetWidth / 2 - box.getBoundingClientRect().left - box.clientWidth / 2, behavior });
+    if (box && el && box.scrollWidth > box.clientWidth) box.scrollTo({ left: box.scrollLeft + el.getBoundingClientRect().left + el.offsetWidth / 2 - box.getBoundingClientRect().left - box.clientWidth / 2, behavior }); // not scrollBy: on a snapping strip even 0.1px of it goes on to the next day
   };
   useLayoutEffect(() => { goTo(Math.max(0, today), 'instant'); }, [p.weekStart]);
+  // A window that becomes narrow turns the seven columns into the strip: put it on the marked day.
+  const marked = useRef(shown);
+  useEffect(() => { marked.current = shown; }, [shown]);
+  useEffect(() => {
+    const narrow = matchMedia('(max-width: 900px)');
+    const onChange = () => { if (narrow.matches) goTo(marked.current, 'instant'); };
+    narrow.addEventListener('change', onChange);
+    return () => narrow.removeEventListener('change', onChange);
+  }, []);
   const onScroll = () => {
+    if (strip.current!.scrollWidth <= strip.current!.clientWidth) return; // seven columns: nothing to follow
     const box = strip.current!, mid = box.getBoundingClientRect().left + box.clientWidth / 2;
     const off = [...box.children].map((c) => { const r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - mid); });
     setShown(off.indexOf(Math.min(...off)));

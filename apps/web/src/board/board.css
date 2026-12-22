@@ -33,7 +33,7 @@
 .board-grid { --today: minmax(0, 1.75fr); display: grid; grid-template-columns: var(--cols, repeat(7, minmax(0, 1fr))); gap: 10px; padding: 0 24px 36px; align-items: start; }
 .bon { min-inline-size: 0; margin-block-start: -5px; padding-block-start: 19px; container-type: inline-size; }
 .under-rail:has(> :not(dialog)) ~ .board-grid { padding-block-start: 14px; }
-.bon > header { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 0 12px 6px; } .bon h2 { font-size: 17px; font-weight: 800; line-height: 1.3; } .bon header .num { font-size: 14px; color: var(--muted); }
+.bon > header { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 0 12px 6px; } /* a narrow column has no room for an English day and its date on one line */ @container (max-width: 157px) { .bon > header:lang(en) { flex-direction: column; gap: 0; } } .bon h2 { font-size: 17px; font-weight: 800; line-height: 1.3; } .bon header .num { font-size: 14px; color: var(--muted); }
 .bon[data-day="past"] { background: var(--past); } .bon[data-day="past"] .nm { color: var(--muted); }
 .bon[data-day="today"] { padding-block-end: 26px; } .bon[data-day="today"] h2 { font-size: clamp(20px, 8.2cqi, 28px); font-weight: 900; line-height: 1.15; } .bon[data-day="today"] h2 span { background: linear-gradient(var(--mark), var(--mark)) 0 72% / 100% 58% no-repeat; padding-inline: 6px; margin-inline-start: -6px; } .bon[data-day="today"] header .num { font-size: 21px; font-weight: 800; color: var(--ink); }
 

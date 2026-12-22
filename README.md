@@ -146,10 +146,10 @@ Counts are from a full run on 2026-12-22. The CI workflow runs the same suites o
 | Suite | Result |
 |---|---|
 | `npm run typecheck` | clean |
-| Unit and property tests (vitest, 27 files) | 208 passed |
+| Unit and property tests (vitest, 27 files) | 210 passed |
 | Copy and legal-string tests (`node --test`) | 11 passed |
 | Bundle check (HiGHS never in an employee chunk) | ok |
-| Playwright e2e, including accessibility | 83 passed |
+| Playwright e2e, including accessibility | 103 passed |
 | axe, WCAG 2.2 AA tags, he/en x 375/1280 x light/dark, 8 screens | 0 serious or critical findings |
 | Keyboard-only journey, landing to published (he, en) | passed |
 <!-- /gen:test-summary -->
