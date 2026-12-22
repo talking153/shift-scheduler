@@ -4,7 +4,9 @@ import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
-import { blankBusiness, demoCafe } from '@shift-scheduler/shared';
+import { blankBusiness, demoCafe, type WeekInput } from '@shift-scheduler/shared';
+import { buildModel, runRace, toInstance, validate, type RaceEvent } from '@shift-scheduler/engine';
+import { loadHighs, solveExact } from '@shift-scheduler/engine/highs';
 import { createApp, parseTrustProxy } from '../src/app.ts';
 import { hashToken } from '../src/linkRoutes.ts';
 import { memoryRepo, SANDBOX_TTL_MS, type Repo } from '../src/repo.ts';
@@ -180,6 +182,60 @@ describe('E06 sandbox lifetime and rate limit', () => {
   });
 });
 
+describe('the demo café comes with its people\'s answers and a fairness history', () => {
+  const sunday = (n: number) => new Date(Date.parse(`${W}T00:00:00Z`) + n * 7 * 86400000).toISOString().slice(0, 10);
+  const input = async (a: Agent, w: string) => (await a.get(`/api/v1/weeks/${w}/board`)).body.input as WeekInput;
+
+  it('seeds the project\'s demo availability for this week and the weeks around it (the visitor\'s local date can differ from the server\'s)', async () => {
+    const { agent } = await visitor(world().app);
+    for (const w of [sunday(-1), W, sunday(1)]) {
+      const got = await input(agent, w);
+      expect(got.availability, w).toEqual(demoCafe(w).availability);
+      expect(got.week.assignments).toEqual([]); // answers only: no schedule is stored for the visitor
+    }
+  });
+  it('hands the solver the project\'s demo fairness history, only for employees who are still in the café', async () => {
+    const { agent } = await visitor(world().app);
+    expect((await input(agent, W)).history).toEqual(demoCafe(W).history);
+    const gone = demoCafe(W).employees[0]!.id;
+    await agent.delete(`/api/v1/employees/${gone}`).expect(204);
+    const left = (await input(agent, W)).history;
+    expect(left).toEqual(demoCafe(W).history.filter((h) => h.employeeId !== gone));
+  });
+  it('the board still opens after an employee who sent answers, or a shift they asked for, is deleted', async () => {
+    const { agent } = await visitor(world().app);
+    const gone = demoCafe(W).employees[0]!.id;
+    await agent.delete(`/api/v1/employees/${gone}`).expect(204);
+    await agent.delete('/api/v1/templates/wd-closing').expect(204);
+    const res = await agent.get(`/api/v1/weeks/${W}/board`);
+    expect(res.status).toBe(200);
+    const { availability } = res.body.input as WeekInput;
+    expect(availability).toHaveLength(demoCafe(W).availability.length - 1);
+    expect(availability.flatMap((x) => [...x.prefer, ...x.avoid]).filter((k) => k.endsWith(':wd-closing'))).toEqual([]);
+  });
+  it('a blank café gets neither', async () => {
+    const { app, repo } = world();
+    const a = request.agent(app);
+    const { id } = (await a.post('/api/v1/business').send({})).body;
+    await a.post('/api/v1/roles').send({ label: { he: 'א', en: 'A' } }).expect(201);
+    const role = (await a.get('/api/v1/setup')).body.business.roles.at(-1).id as string;
+    await a.post('/api/v1/employees').send({ name: 'X', roles: [role], fte: 1, birthDate: '1990-01-01', compulsoryEducation: false, active: true }).expect(201);
+    await a.post('/api/v1/templates').send({ label: { he: 'א', en: 'A' }, days: [0], start: 420, end: 900, requiresLead: false, closing: false, staffing: { [role]: 1 } }).expect(201);
+    expect(await repo.availability.list(id, W)).toEqual([]);
+    expect((await input(a, W)).history).toEqual([]);
+  });
+  it('gives the real solver something to improve: the draft leaves a role open and the final schedule fills it', async () => {
+    const { agent } = await visitor(world().app);
+    const inst = toInstance(await input(agent, W));
+    const events: RaceEvent[] = [];
+    await loadHighs();
+    await runRace(inst, buildModel(inst), (m, o) => solveExact(m, o), (e) => events.push(e));
+    expect(events.map((e) => e.type)).toEqual(['draft', 'improved']);
+    expect(events[1]!.assignments.length).toBeGreaterThan(events[0]!.assignments.length);
+    expect(validate(inst, events[1]!.assignments)).toEqual([]);
+  }, 90_000);
+});
+
 describe('E06 reset demo', () => {
   it('replaces the visitor\'s sandbox with a fresh seeded one and deletes the old one with everything in it', async () => {
     const { repo, app } = world();
@@ -199,7 +255,8 @@ describe('E06 reset demo', () => {
     const fresh = (await a.agent.get('/api/v1/setup')).body;
     expect(fresh.business.id).toBe(res.body.id);
     expect(fresh.employees).toHaveLength(demoCafe(W).employees.length); // the deleted employee is back
-    expect((await a.agent.get(`/api/v1/weeks/${W}/availability`)).body.availability).toEqual([]);
+    // Back to the demo's own answers: what the employee sent before the reset is gone.
+    expect((await a.agent.get(`/api/v1/weeks/${W}/availability`)).body.availability).toEqual(demoCafe(W).availability);
     expect(await dump(repo, a.id)).toBe(JSON.stringify({ business: null, employees: [], templates: [], toggles: {}, links: [], availability: [], week: null, published: [] }));
     expect((await request(app).get(`/api/v1/link/${old}`)).body.error.code).toBe('LINK_INVALID');
     expect(await dump(repo, b.id)).toBe(bBefore);

@@ -5,8 +5,8 @@ import type { WeekInput } from '@shift-scheduler/shared';
 import { createApp } from '../src/app.ts';
 import { memoryRepo } from '../src/repo.ts';
 
-const W = '2026-12-06';
-const make = () => createApp({ repo: memoryRepo(), secret: 's', now: () => new Date('2026-12-03T10:00:00Z') });
+const W = '2026-12-06'; // outside the weeks the demo seeds with answers (the clock is in November)
+const make = () => createApp({ repo: memoryRepo(), secret: 's', now: () => new Date('2026-11-19T10:00:00Z') });
 type A = { shift: string; role: string; employeeId: string; locked: boolean };
 
 async function cafe() {
