@@ -45,9 +45,11 @@ export async function livePlacements<T extends { shift: string; role: string; em
  * The one rule for what may be saved or published (AD-4, INV-9): adults' hard-rule breaks only when acknowledged.
  * A save also passes `stored`, the violations the saved week has today: a change in setup can break a week that was valid,
  * and it must stay possible to edit it (and repair it step by step). So a save may keep or reduce those, never add or
- * enlarge one; minors' rules get no such allowance. Publishing passes nothing, so everything must be resolved first.
+ * enlarge one. Minors' rules get no such allowance, except for a save that only removes people (`removesOnly`): it can't
+ * make anything worse, and refusing it would trap the week when two placements break a rule. Publishing passes nothing, so
+ * everything must be resolved first.
  */
-export function gate(found: Found[], assignments: { shift: string; role: string; employeeId: string }[], ack: Set<string>, stored: Found[] = []) {
+export function gate(found: Found[], assignments: { shift: string; role: string; employeeId: string }[], ack: Set<string>, stored: Found[] = [], onlyRemoves = false) {
   const added = new Set(addedViolations(stored, found));
   const flagged = new Map<string, Set<string>>();
   const refused: Found[] = [];
@@ -55,13 +57,20 @@ export function gate(found: Found[], assignments: { shift: string; role: string;
     const involved = assignments.filter((a) => a.employeeId === f.employeeId && (f.shifts.length === 0 || f.shifts.includes(a.shift)));
     const acked = involved.filter((a) => ack.has(akey(a)));
     if (f.overridable && acked.length > 0) { for (const a of acked) flagged.set(akey(a), (flagged.get(akey(a)) ?? new Set()).add(f.code)); }
-    else if (added.has(f) || neverKept(f)) refused.push(f);
+    else if (added.has(f) || (neverKept(f) && !onlyRemoves)) refused.push(f);
   }
   if (refused.length) {
     if (refused.every((f) => f.overridable)) throw new ApiError(409, 'NEEDS_OVERRIDE', { violations: refused });
     throw new ApiError(422, 'VIOLATES_RULES', { violations: refused.filter((f) => !f.overridable) });
   }
   return { flagged };
+}
+
+/** Every placement in `next` is already in `stored`, each at most as often: nobody was added, moved or swapped. */
+export function removesOnly(stored: Parameters<typeof akey>[0][], next: Parameters<typeof akey>[0][]): boolean {
+  const left = new Map<string, number>();
+  for (const a of stored) left.set(akey(a), (left.get(akey(a)) ?? 0) + 1);
+  return next.every((a) => { const n = left.get(akey(a)) ?? 0; left.set(akey(a), n - 1); return n > 0; });
 }
 
 const Body = z.object({ assignments: z.array(Assignment.omit({ explanation: true })), acknowledge: z.array(z.string()).optional() }).strict();
@@ -86,7 +95,7 @@ export function boardRouter(repo: Repo, bidOf: (req: Request) => string, now: ()
     const found = findViolations(inst, assignments);
     const ack = new Set(body.acknowledge ?? []);
     const current = await livePlacements(repo, bid, (await repo.weeks.get(bid, weekStart))?.assignments ?? []);
-    const { flagged } = gate(found, assignments, ack, findViolations(inst, current));
+    const { flagged } = gate(found, assignments, ack, findViolations(inst, current), removesOnly(current, assignments));
     const overrides: Override[] = [...flagged].map(([k, codes]) => { const [shift = '', role = '', employeeId = ''] = k.split('|'); return { shift, role, employeeId, codes: [...codes] }; });
     const updatedAt = now().toISOString();
     await repo.weeks.put(bid, { weekStart, status: 'draft', assignments, overrides, updatedAt });

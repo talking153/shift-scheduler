@@ -172,6 +172,24 @@ test.describe('setup changes under a full week', () => {
     await expect(items.first()).toContainText(who.name);
     await expect(page.getByTestId('publish-btn')).toBeDisabled();
   });
+
+  test('two minors\' violations after a setup change can be removed one by one on the board', async ({ page }) => {
+    await page.setViewportSize(SIZES.desktop);
+    await loadDemo(page);
+    const { templates } = await setup(page) as unknown as { templates: { id: string }[] };
+    const at = (shift: string, employeeId: string) => ({ shift, role: 'waiter', employeeId, locked: true });
+    const minors = [at('1:wd-afternoon', 'dana'), at('2:wd-afternoon', 'noa')];
+    expect((await page.request.put(`/api/v1/weeks/${WEEK}/board`, { data: { assignments: minors } })).ok()).toBe(true);
+    const { id: _id, ...tpl } = templates.find((x) => x.id === 'wd-afternoon')!;
+    expect((await page.request.put('/api/v1/templates/wd-afternoon', { data: { ...tpl, end: 25 * 60 } })).ok()).toBe(true);
+    await boardReady(page, 'he');
+    await expect(page.getByTestId('chip')).toHaveCount(2);
+    await expect(page.getByTestId('publish-btn')).toBeDisabled();
+    await removeFrom(page, '1:wd-afternoon');
+    await removeFrom(page, '2:wd-afternoon');
+    await page.reload();
+    await expect(page.getByTestId('empty')).toBeVisible();
+  });
 });
 
 test.describe('publish panel', () => {

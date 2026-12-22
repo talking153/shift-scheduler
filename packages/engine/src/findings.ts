@@ -12,7 +12,7 @@ export interface Found { code: string; rule?: string; employeeId?: string; role?
 
 /** Broken structure (not a labour rule): a later change in setup can cause it in a week that was valid when it was saved. */
 const STRUCTURAL = new Set(['ROLE', 'OVERFILL', 'DOUBLE_BOOKED', 'OVERLAP']);
-/** Minors' rules (and references to nothing) are refused whenever they are present, however they came to be. */
+/** Minors' rules (and references to nothing) are refused whenever they are present, however they came to be; the API lets only a pure removal through. */
 export const neverKept = (f: Found) => !f.overridable && !STRUCTURAL.has(f.code);
 
 const same = (a: Found, b: Found) => a.code === b.code && a.rule === b.rule && a.employeeId === b.employeeId && a.role === b.role && [...a.shifts].sort().join() === [...b.shifts].sort().join();

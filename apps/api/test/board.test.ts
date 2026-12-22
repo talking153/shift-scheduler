@@ -192,16 +192,54 @@ describe('a setup change under an existing week', () => {
     expect((await mgr.post(`/api/v1/weeks/${W}/publish`).send({})).status).toBe(409);
   });
 
-  it('is never relaxed for a minors\' rule, even when a setup change caused it', async () => {
-    const { mgr, good, board, inst } = await cafe();
-    await put(mgr, good).expect(200);
-    const minor = inst.employees.find((e) => e.age < 18 && good.some((a) => a.employeeId === e.key))!;
-    const tplId = good.find((a) => a.employeeId === minor.key)!.shift.split(':')[1]!;
-    const { id: _id, ...tpl } = board.templates.find((t) => t.id === tplId)!;
-    await mgr.put(`/api/v1/templates/${tplId}`).send({ ...tpl, end: 25 * 60 }).expect(200); // now ends at 01:00
-    const other = good.find((a) => a.employeeId !== minor.key && a.shift.endsWith(':sat-morning'))!;
-    const r = await put(mgr, good.filter((a) => a !== other));
-    expect(r.status).toBe(422);
-    expect(r.body.error.params.violations.some((v: { code: string; employeeId: string }) => v.code.startsWith('MINOR_') && v.employeeId === minor.key)).toBe(true);
+  describe('two or more minors\' violations caused by a setup change', () => {
+    async function broken() {
+      const c = await cafe();
+      const minors = c.inst.employees.filter((e) => e.age < 18);
+      // One afternoon shift for each minor (another day each), then the shift type is changed to end at 01:00.
+      const slots = c.good.filter((a) => a.shift.endsWith(':wd-afternoon') && a.role === 'waiter').slice(0, minors.length);
+      const rest = c.good.filter((a) => !slots.includes(a) && !minors.some((m) => m.key === a.employeeId));
+      const start = [...rest, ...slots.map((a, i) => ({ ...a, employeeId: minors[i]!.key }))];
+      await put(c.mgr, start).expect(200);
+      const { id: _id, ...tpl } = c.board.templates.find((t) => t.id === 'wd-afternoon')!;
+      await c.mgr.put('/api/v1/templates/wd-afternoon').send({ ...tpl, end: 25 * 60 }).expect(200);
+      const bad = start.filter((a) => minors.some((m) => m.key === a.employeeId));
+      expect(bad.length).toBeGreaterThan(1);
+      return { ...c, start, bad };
+    }
+    const minorsIn = (r: { body: { error: { params: { violations: { code: string }[] } } } }) => r.body.error.params.violations.some((v) => v.code.startsWith('MINOR_'));
+
+    it('can be removed one by one, and so can anything unrelated', async () => {
+      const { mgr, start, bad } = await broken();
+      let now = start.filter((a) => a !== start.find((x) => !bad.includes(x)));
+      await put(mgr, now).expect(200);
+      expect((await mgr.post(`/api/v1/weeks/${W}/publish`).send({})).status).toBe(422);
+      for (const a of bad) { now = now.filter((x) => x !== a); await put(mgr, now).expect(200); }
+      // The later end also breaks an adult's rest; only that, which the manager may accept, is left to decide on.
+      const pub = await mgr.post(`/api/v1/weeks/${W}/publish`).send({});
+      expect(pub.status).toBe(409);
+      expect(pub.body.error.params.violations.every((v: { overridable: boolean }) => v.overridable)).toBe(true);
+    });
+
+    it('adding, moving or swapping anyone stays refused while one remains, also together with a removal', async () => {
+      const { mgr, start, bad } = await broken();
+      const free = start.find((a) => !bad.includes(a) && a.shift.endsWith(':sat-morning') && a.role === 'cook')!;
+      const less = start.filter((a) => a !== free);
+      await put(mgr, less).expect(200);
+      const add = await put(mgr, [...less, free]);
+      expect(add.status).toBe(422);
+      expect(minorsIn(add)).toBe(true);
+      const from = less.find((a) => !bad.includes(a) && a.role === 'cook')!;
+      const move = await put(mgr, less.map((a) => (a === from ? { ...a, shift: free.shift } : a)));
+      expect(move.status).toBe(422);
+      const [x, y] = less.filter((a) => a.role === 'cook' && !bad.includes(a)) as [A, A];
+      const swap = await put(mgr, less.map((a) => (a === x ? { ...a, employeeId: y.employeeId } : a === y ? { ...a, employeeId: x.employeeId } : a)));
+      expect(swap.status).toBe(422);
+      const both = await put(mgr, [...less.filter((a) => a !== bad[0]), free]); // removes one violation, but also adds
+      expect(both.status).toBe(422);
+      expect(minorsIn(both)).toBe(true);
+      const twice = await put(mgr, [...less.slice(2), less[2]!]); // shorter, yet someone is on the list twice
+      expect(twice.status).toBe(422);
+    });
   });
 });
