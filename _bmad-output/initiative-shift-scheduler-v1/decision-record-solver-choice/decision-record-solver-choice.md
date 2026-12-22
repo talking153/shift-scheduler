@@ -181,7 +181,7 @@ Note on the browser data: `hybrid.js` changed to `pickFinal` at 19:51 UTC, durin
   - OKR-7 can be measured on every real build, not just in the benchmark;
   - explanations survive any future solver swap.
 - **Harder or costlier:**
-  - Two engines must stay consistent with one model. That needs a shared model builder and a CI check that both produce validator-clean output (it exists in the spike).
+  - Two engines must stay consistent with one model. That needs a shared model builder and a check that both produce validator-clean output (unit tests in `packages/engine/test`, which CI runs).
   - The first visit downloads about 1.3 MB gzip of WASM, which takes 13.6 s on Slow 4G before HiGHS can start. Mitigation: load HiGHS after the heuristic result is shown. On phones the "improved" step may come late; the first result does not wait for it.
   - The UI must handle a schedule that changes from "first" to "improved". INV-10 is unaffected, because nothing is published until the manager publishes.
   - The spike's warm start was slower. Revisit only if a later HiGHS release changes that.

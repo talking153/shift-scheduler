@@ -1,7 +1,13 @@
 # Shift Scheduler
 
+[![CI](https://github.com/talking153/shift-scheduler/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/talking153/shift-scheduler/actions/workflows/ci.yml)
+
 Automatic weekly shift scheduling for small Israeli cafés. Hebrew-first (RTL), Israeli labor rules built in as cited
 data, and an explanation for every assignment and every unfilled shift.
+
+![Demo in the English interface: pressing "Build a schedule" fills a week for a 30-person café, a shift lead is dragged from Thursday morning to Saturday morning and swaps places with the person there after the live rule check says "Can be placed here", and the week is published as version 1](docs/demo.gif)
+
+<sub>Loading time is cut. Re-record with `node scripts/record-demo.mjs` (needs ffmpeg).</sub>
 
 > **Status:** v1 complete as a public demo. Research and demo only: it is not legal advice, and nothing is deployed
 > from this repository yet (see [docs/hosting-plan.md](docs/hosting-plan.md)).
@@ -127,7 +133,7 @@ are listed in [docs/legal-verification-backlog.md](docs/legal-verification-backl
 
 ## Tests
 
-Counts are from a full run on 2026-12-22. The CI workflow is set to run the same suites on every push and pull request
+Counts are from a full run on 2026-12-22. The CI workflow runs the same suites on every push and pull request
 ([ci.yml](.github/workflows/ci.yml)).
 
 <!-- gen:test-summary -->

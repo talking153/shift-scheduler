@@ -4,7 +4,7 @@ import { repoContract } from './repo.contract.ts';
 
 repoContract('memory', async () => memoryRepo());
 
-// The MongoDB run needs a server: `MONGODB_URI=mongodb://127.0.0.1:27017 npm test` (skipped otherwise; CI sets it).
+// The MongoDB run needs a server: `MONGODB_URI=mongodb://127.0.0.1:27017 npm test` (skipped otherwise, also in CI).
 if (process.env.MONGODB_URI) {
   const { mongoRepo } = await import('../src/mongoRepo.ts');
   const repos: Awaited<ReturnType<typeof mongoRepo>>[] = [];

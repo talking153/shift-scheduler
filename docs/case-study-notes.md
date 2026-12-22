@@ -46,7 +46,7 @@ links to the evidence. Numbers come from generated result files, never typed fro
   require the same constraint model, the same violations on random illegal schedules, the same objective and
   explanations, and the **same heuristic schedule** for the same seed on spike weeks
   (`packages/engine/test/parity.test.ts`, `heuristic.test.ts`). The benchmark weeks are also converted to stored data
-  and must build the spike's model exactly (`bench/spike-weeks.test.ts`), so the CI gate measures what ADR-001 measured.
+  and must build the spike's model exactly (`bench/spike-weeks.test.ts`), so the benchmark gate (`npm run bench:gate`, run manually) measures what ADR-001 measured.
 
 ### The property test found a rule gap the spike could never hit
 
@@ -63,12 +63,12 @@ links to the evidence. Numbers come from generated result files, never typed fro
   and a browser check on the same machine. The objective numbers are deterministic (node and iteration budgets), but
   the wall-clock times of that run were not trustworthy.
 - **Fix.** The run was discarded and restarted with nothing else running; the benchmark rules now say so
-  explicitly, and the CI gate runs alone (one fork, no parallel files).
+  explicitly, and the benchmark gate runs alone (one fork, no parallel files).
 - **Lesson.** Timing results are only as clean as the machine; write the rule where the next session will read it.
 
 ### The gate caught a 1-second target sitting on the edge, and a 2x speedup that changed nothing
 
-- **What happened.** The first CI quality-gate run failed OKR-1's first-result target (≤ 1 s) on 5 of 10 held-out weeks
+- **What happened.** The first quality-gate run (`npm run bench:gate`) failed OKR-1's first-result target (≤ 1 s) on 5 of 10 held-out weeks
   (1,035–1,089 ms). The port was not slower than the spike: timed back to back in the same process, both took 0.8–1.1 s
   per week. The ADR's 0.83 s median had been measured on a quieter run, so the target was sitting on the machine's noise.
 - **Fix.** Three allocation-free rewrites of the heuristic's hot loop, each chosen to keep every decision and every

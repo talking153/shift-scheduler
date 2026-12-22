@@ -33,7 +33,7 @@ Builds the v1 scope of the [PRD](../prd-shift-scheduler-v1/prd-shift-scheduler-v
 | Bound | Passable | Good / Target | Architectural lever |
 |---|---|---|---|
 | OKR-1 solve time incl. explanations | ≤ 10 s | ≤ 5 s (stretch ≤ 1 s) | Engine in a Web Worker on the visitor's device ([ADR-001](../decision-record-solver-choice/decision-record-solver-choice.md)) |
-| OKR-2 correctness evidence | 1,000 random instances per CI run | 10,000 nightly | An independent validator package, plus property-based tests |
+| OKR-2 correctness evidence | 1,000 random instances (runs in `npm test` and CI) | 10,000 (not set up) | An independent validator package, plus property-based tests |
 | OKR-3 fairness spread, 4 weeks | ≤ 2 | ≤ 1 | Fairness history stored per employee and fed to the engine |
 | OKR-4 time to first schedule (cold visitor) | ≤ 2 min | ≤ 60 s | Static frontend; the sandbox is created lazily on the first API call |
 | OKR-6 employee submission time | ≤ 60 s | ≤ 45 s | Mobile-first token page, a single screen |
@@ -72,7 +72,7 @@ Cross-cutting signals swept from the PRD's per-epic "Saved for this epic" notes 
 **A modular monolith with a pure, isomorphic engine.**
 - One Express API serves JSON over MongoDB.
 - A static React SPA runs the engine in a Web Worker.
-- The engine is a dependency-free package (plus HiGHS WASM, if ADR-001 picks it). It is used unchanged by the browser worker, the API's fallback route, CI benchmarks and the tests.
+- The engine is a dependency-free package (plus HiGHS WASM, if ADR-001 picks it). It is used unchanged by the browser worker, the API (rule checks), the benchmarks and the tests.
 - Business rules about *legality* live only in the engine and the validator. The UI and API call them; they never re-implement them.
 
 ```mermaid
@@ -220,13 +220,14 @@ Dependencies point inward: `apps/*` → `packages/engine` → `packages/shared`.
 - **Prevents:** OKR-2 and INV-1 regressions; journeys breaking silently.
 - **Rule:**
   - Vitest for units.
-  - fast-check property tests: the engine output always passes the validator. Per PR: OKR-2 = 1,000 instances; nightly: 10,000.
+  - fast-check property tests: the engine output always passes the validator. OKR-2 = 1,000 random weeks with a fixed seed, in `npm test` and in CI on every push and pull request. There is no nightly or other scheduled run.
   - Playwright end-to-end for UJ-1, UJ-2 and UJ-3, in Hebrew RTL and English LTR, on a desktop and a mobile viewport.
-  - The OKR-1/OKR-7 benchmark runs on the frozen held-out set (from the spike) in CI.
+  - The OKR-1/OKR-7 benchmark runs on the frozen held-out set (from the spike), manually with `npm run bench:gate`. It is not part of CI.
   - **CI never gates on absolute wall-clock time (the project owner, 2026-12-05).** Timings swing up to 45% under load and shared
-    runners are noisier. CI gates on quality and correctness: OKR-7 gap, violations (INV-1), determinism (INV-8),
-    explanation honesty, the bundle check. OKR-1 timings are reported as a metric next to the run; at most a generous
-    safety threshold (5x the target) catches a hang. The OKR-1 verdict is the real-phone test in E06.
+    runners are noisier. CI gates on correctness: typecheck, unit and property tests (violations INV-1, determinism INV-8,
+    explanation honesty), the UI copy rules, the bundle check and the Playwright suite. The OKR-7 gap and the OKR-1 timings are
+    checked only by the manual benchmark gate, which is strict on time by default; with `GATE_TIMING=report` it only
+    reports the times, and a generous safety threshold (5x the target) catches a hang. The OKR-1 verdict is the real-phone test in E06.
   - Every commit must pass the tests.
 
 ### AD-15 — HiGHS is lazy and manager-only
@@ -249,7 +250,7 @@ Dependencies point inward: `apps/*` → `packages/engine` → `packages/shared`.
 | Mutation | Only through services; every write includes `businessId` and (in sandboxes) `expiresAt` |
 | Logging | `console` JSON lines in the API (`level, msg, businessId, route, ms`); no PII values (names, birthdates) in logs |
 | Config | `apps/api/.env` (never committed): `MONGODB_URI`, `SESSION_SECRET`, `PORT`; `.env.example` committed |
-| Engine budgets | Named constants in `packages/engine/budgets.ts`; CI fails if a budget changes without a benchmark update |
+| Engine budgets | Named constants (`RACE_DEFAULTS` in `packages/engine/src/race.ts`); after a change, run `npm run bench:gate` by hand (CI does not check this) |
 | Accessibility | WCAG 2.2 AA; every drag-and-drop action has a keyboard path (dnd-kit keyboard sensor) |
 | Commits | Small, conventional prefix (`feat(e01):`, `fix(api):`), tests green |
 
@@ -290,7 +291,7 @@ Not added (deliberately): ESLint/stylelint. The "no physical CSS directions" rul
 shift-scheduler/
   apps/web/            React SPA (Vite) — src/{routes,components,features/<epic>,i18n,worker}
   apps/api/            Express — src/{routes,services,repositories,middleware}, test/
-  packages/engine/     model (toInstance), solvers/, validate, evaluate, explain, polish, budgets
+  packages/engine/     model (toInstance), solvers/, validate, evaluate, explain, polish, race (budgets)
   packages/shared/     zod schemas, reason & error codes, i18n key types
   e2e/                 Playwright specs (UJ-1..3, he/en, desktop/mobile)
   bench/               OKR-1/OKR-7 benchmark on frozen held-out weeks
