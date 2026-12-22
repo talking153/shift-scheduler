@@ -5,23 +5,27 @@
 Automatic weekly shift scheduling for small Israeli cafés. Hebrew-first (RTL), Israeli labor rules built in as cited
 data, and an explanation for every assignment and every unfilled shift.
 
-![Demo in the English interface: pressing "Build a schedule" fills a week for a 30-person café, a shift lead is dragged from Thursday morning to Saturday morning and swaps places with the person there after the live rule check says "Can be placed here", and the week is published as version 1](docs/demo.gif)
+![Demo in the English interface: pressing "Build a schedule" puts a draft week for a 30-person café on the board; the solver then improves it, the rail says that the missing dishwasher on Tuesday was filled, and the people who moved are marked; "Only changes" shows just them; then two people swap shifts by dragging, and the week is published as version 1](docs/demo.gif)
 
-<sub>Loading time is cut. Re-record with `node scripts/record-demo.mjs` (needs ffmpeg).</sub>
+<sub>Loading and most of the solver's work between the draft and the improved schedule are cut. The result is the real solver's, on the
+demo café's seeded data. Re-record with `node scripts/record-demo.mjs` (needs ffmpeg).</sub>
 
 > **Status:** v1 complete as a public demo. Research and demo only: it is not legal advice, and nothing is deployed
 > from this repository yet (see [docs/hosting-plan.md](docs/hosting-plan.md)).
 
 ## What it does
 
-A café manager opens the demo, presses **Build a schedule**, and gets a legal week in about a second. They can drag
-people between shifts (mouse, touch or keyboard) and see rule violations live, publish a numbered version, and share a
+A café manager opens the demo, presses **Build a schedule**, and gets a legal draft in about a second.
+Within seconds the solver improves it, and the board says what that changed: who was missing and is now filled, how many people
+moved, and where. They can drag people between shifts (mouse, touch or keyboard) and see rule violations live, publish a numbered version, and share a
 personal link with each employee, who marks availability (can / prefer / can't) or reads their own shifts from a phone.
 No login: every visitor gets a private sandbox that is deleted after 24 hours.
 
 - Hard labor rules are never broken by the solver. An independent validator checks every schedule.
 - A manager can override only rules marked overridable, with an explicit acknowledgment; minors' rules never.
 - Every assignment can answer "why this person", and every empty slot says why it is empty.
+- The result line claims only what the numbers show. The details list draft and final side by side, including what got worse.
+- The demo café comes with three past weeks of fairness history and everyone's availability, so the solver has real requests to weigh.
 - Hebrew and English, right-to-left and left-to-right, on every screen.
 
 ## Quick start
@@ -84,6 +88,7 @@ flowchart LR
 | `apps/api` | Express 5; memory repository or MongoDB; signed session cookie; sandbox registry |
 | `bench` | Benchmarks and quality gates; results in [bench/RESULTS.md](bench/RESULTS.md) |
 | `e2e` | Playwright journeys and the accessibility gate |
+| `design-system` | Tokens and the [design system](design-system/shift-scheduler/MASTER.md): "the pass", order tickets on a rail |
 | `spikes/solver` | The spike the engine was ported from (ADR-001) |
 
 Employees reach the API only through an unguessable link token (only its hash is stored); managers through the
@@ -104,7 +109,8 @@ Decision record: [ADR-001](_bmad-output/initiative-shift-scheduler-v1/decision-r
    (checked idle vs 24 busy processes).
 4. **Never hang.** A 300 s guard falls back to the heuristic schedule with a visible label.
 
-The UI says "improving…" and then "improved by X points" with a diff of what moved.
+The UI says "improving…" and then what improved in plain words, for example "The missing dishwasher on Tuesday was filled", with
+the roles filled, the number of changes, and a mark on everyone who moved. The points are in the details.
 
 ## Fairness
 
@@ -140,10 +146,10 @@ Counts are from a full run on 2026-12-22. The CI workflow runs the same suites o
 | Suite | Result |
 |---|---|
 | `npm run typecheck` | clean |
-| Unit and property tests (vitest, 24 files) | 193 passed |
+| Unit and property tests (vitest, 26 files) | 204 passed |
 | Copy and legal-string tests (`node --test`) | 11 passed |
 | Bundle check (HiGHS never in an employee chunk) | ok |
-| Playwright e2e, including accessibility | 63 passed |
+| Playwright e2e, including accessibility | 77 passed |
 | axe, WCAG 2.2 AA tags, he/en x 375/1280 x light/dark, 8 screens | 0 serious or critical findings |
 | Keyboard-only journey, landing to published (he, en) | passed |
 <!-- /gen:test-summary -->

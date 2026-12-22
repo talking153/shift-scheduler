@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RuleSet } from '@shift-scheduler/shared';
 import { api, ApiFailure, type BoardOverride, type PublishSummary } from '../setup/api';
 import { dateOf } from '../setup/ui';
 import { Sheet } from './BoardGrid';
+import { Check, CircleAlert } from './icons';
 import { CodeLine, type Names } from './texts';
 import { assignKey, publishBlockers, type BoardView } from './view';
 
 // Publish and republish (E05, INV-9, INV-10). Employees see the current published version only; edits on the board stay
 // private until the manager publishes again. An employee's link is stable (the same link every time); resetting it is an explicit action on the links page.
-export default function PublishPanel({ weekStart, view, ruleSet, names, overrides, assigned, busy, lang, refresh }: {
-  weekStart: string; view: BoardView; ruleSet: RuleSet; names: Names; overrides: BoardOverride[]; assigned: number; busy: boolean; lang: 'he' | 'en'; refresh: unknown;
+// It has three places on the board, laid out by the caller: the button in the toolbar, the state on the rail, and the panel under it.
+export default function Publish({ weekStart, view, ruleSet, names, overrides, assigned, busy, lang, refresh, children }: {
+  weekStart: string; /** null until the week has loaded. */ view: BoardView | null; ruleSet: RuleSet | null; names: Names | null; overrides: BoardOverride[]; assigned: number; busy: boolean; lang: 'he' | 'en'; refresh: unknown;
+  children: (parts: { button: ReactNode; state: ReactNode; panel: ReactNode }) => ReactNode;
 }) {
   const { t } = useTranslation();
   const urlOf = (token: string) => `${location.origin}/e/${token}${lang === 'en' ? '?lang=en' : ''}`;
@@ -24,7 +27,8 @@ export default function PublishPanel({ weekStart, view, ruleSet, names, override
   const [copied, setCopied] = useState<string | null>(null);
 
   const load = useCallback(async () => { try { setSum(await api.published(weekStart)); } catch { setSum(null); } }, [weekStart]);
-  useEffect(() => { setDone(null); setLinks({}); void load(); }, [load, refresh]);
+  const ready = !!view;
+  useEffect(() => { setDone(null); setLinks({}); if (ready) void load(); }, [load, refresh, ready]);
 
   const publish = async () => {
     setWorking(true); setError(null);
@@ -46,24 +50,26 @@ export default function PublishPanel({ weekStart, view, ruleSet, names, override
 
   const state = sum?.state ?? 'unpublished';
   const cur = sum?.current ?? null;
-  const blockers = publishBlockers(view, new Set(overrides.map(assignKey)));
-  const canPublish = !busy && assigned > 0 && state !== 'published' && blockers.length === 0;
-  const placedIn = (shift: string, role: string) => view.byKey.get(shift)?.slots.find((s) => s.role === role);
+  const blockers = !view ? [] : publishBlockers(view, new Set(overrides.map(assignKey)));
+  const canPublish = ready && !busy && assigned > 0 && state !== 'published' && blockers.length === 0;
+  const placedIn = (shift: string, role: string) => view?.byKey.get(shift)?.slots.find((s) => s.role === role);
   const pending = cur ? cur.affectedEmployeeIds.filter((id) => !cur.resentEmployeeIds.includes(id)) : [];
   const from = dateOf(weekStart, 0, lang, { day: 'numeric', month: 'numeric' });
 
-  return (
-    <section className="rounded-lg border border-line-strong bg-surface p-4" aria-labelledby="pub-title" data-testid="publish">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 id="pub-title" className="sr-only">{t('board.pub.sheetTitle')}</h2>
-        <p className="font-semibold" role="status" data-testid="pub-state" data-state={state}>{t(`board.pub.state.${state}`, { n: cur?.n ?? 0 })}</p>
-        <button type="button" className="ms-auto min-h-11 rounded-md bg-primary px-5 font-semibold text-on-primary disabled:opacity-60" disabled={!canPublish} onClick={() => { setError(null); setOpen(true); }} data-testid="publish-btn">
-          {cur ? t('board.pub.rebutton') : t('board.pub.button')}
-        </button>
-      </div>
+  const button = (
+    <button type="button" className={`btn ${assigned > 0 ? 'pri' : ''}`} disabled={!canPublish} onClick={() => { setError(null); setOpen(true); }} data-testid="publish-btn">
+      {cur ? t('board.pub.rebutton') : t('board.pub.button')}
+    </button>
+  );
+  if (!view || !names || !ruleSet) return <>{children({ button, state: null, panel: null })}</>;
+  const stateLine = <span role="status" data-testid="pub-state" data-state={state}>{state === 'published' && <Check size={15} />}{t(`board.pub.state.${state}`, { n: cur?.n ?? 0 })}</span>;
+  const showPanel = (blockers.length > 0 && !busy) || (error && !open) || done !== null || cur;
+  const panel = (
+    <>
+      {showPanel && <section className="slip" aria-label={t('board.pub.sheetTitle')} data-testid="publish">
       {blockers.length > 0 && !busy && (
-        <div className="mt-3 rounded-md border-2 border-danger p-3" role="status" data-testid="publish-blocked">
-          <h3 className="font-semibold text-danger">{t('board.pub.blocked.title')}</h3>
+        <div role="status" data-testid="publish-blocked">
+          <h2 className="flex items-center gap-2 text-danger"><CircleAlert />{t('board.pub.blocked.title')}</h2>
           <ul className="mt-1 list-disc space-y-1 ps-5 text-sm">
             {blockers.map((f, i) => {
               const shift = f.shifts.map((s) => names.shift(s)).join(t('board.listJoin'));
@@ -81,29 +87,29 @@ export default function PublishPanel({ weekStart, view, ruleSet, names, override
           </ul>
         </div>
       )}
-      {error && !open && <p className="mt-2 text-danger" role="alert" data-testid="pub-error">{error}</p>}
-      {done !== null && <p className="mt-2 font-semibold text-success" role="status" data-testid="pub-done">{t('board.pub.done', { n: done })}</p>}
+      {error && !open && <p className="text-danger" role="alert" data-testid="pub-error">{error}</p>}
+      {done !== null && <p className="flex items-center gap-2 text-lg font-extrabold text-success" role="status" data-testid="pub-done"><Check />{t('board.pub.done', { n: done })}</p>}
 
       {cur && (
-        <div className="mt-3" data-testid="affected">
+        <div data-testid="affected">
           {pending.length === 0 ? <p className="text-sm text-muted">{t('board.pub.none')}</p> : (
             // A long list (everyone, after the first publish) starts collapsed, so the board stays on screen.
             <details key={cur.n} open={pending.length <= 3} data-testid="send-list">
-              <summary className="min-h-11 cursor-pointer content-center font-display text-lg font-semibold">{t('board.pub.affectedTitle', { count: pending.length })}</summary>
+              <summary className="min-h-11 content-center font-bold">{t('board.pub.affectedTitle', { count: pending.length })}</summary>
               <p className="text-sm text-muted">{t('board.pub.affectedBody')}</p>
-              <ul className="mt-2 space-y-2">
+              <ul className="rows mt-1">
                 {pending.map((id) => {
                   const url = links[id];
                   const name = names.name(id);
                   return (
-                    <li key={id} className="flex flex-wrap items-center gap-2 rounded-md border border-line px-3 py-2" data-testid="affected-row" data-employee={id}>
+                    <li key={id} className="flex flex-wrap items-center gap-2" data-testid="affected-row" data-employee={id}>
                       <span className="min-w-28 flex-1 font-semibold">{name}</span>
-                      {!url && <button type="button" className="min-h-11 rounded-md border-2 border-line-strong px-4 font-semibold" onClick={() => void prepare(id)} data-testid="prepare-link">{t('links.get')}</button>}
+                      {!url && <button type="button" className="btn" onClick={() => void prepare(id)} data-testid="prepare-link">{t('links.get')}</button>}
                       {url && (
                         <>
-                          <a className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-semibold text-on-primary" target="_blank" rel="noreferrer" data-testid="wa-link"
+                          <a className="btn pri" target="_blank" rel="noreferrer" data-testid="wa-link"
                             href={`https://wa.me/?text=${encodeURIComponent(t('board.pub.waText', { name, from, url }))}`} onClick={() => void sent(id, cur.n)}>{t('board.pub.share')}</a>
-                          <button type="button" className="min-h-11 rounded-md border-2 border-line-strong px-4 font-semibold" onClick={() => { void navigator.clipboard?.writeText(url); setCopied(id); }}>{copied === id ? t('board.pub.copied') : t('board.pub.copy')}</button>
+                          <button type="button" className="btn" onClick={() => { void navigator.clipboard?.writeText(url); setCopied(id); }}>{copied === id ? t('board.pub.copied') : t('board.pub.copy')}</button>
                         </>
                       )}
                     </li>
@@ -114,13 +120,13 @@ export default function PublishPanel({ weekStart, view, ruleSet, names, override
           )}
         </div>
       )}
-
+      </section>}
       {open && (
         <Sheet title={t('board.pub.sheetTitle')} onClose={() => setOpen(false)}>
           <div className="space-y-3 p-3" data-testid="publish-sheet">
             <p>{t('board.pub.sheetBody')}</p>
             {overrides.length > 0 && (
-              <div className="space-y-2 rounded-md border border-warning p-3">
+              <div className="space-y-2 rounded border-2 border-warning p-3">
                 <h3 className="font-semibold">{t('board.pub.ackTitle')}</h3>
                 <p className="text-sm">{t('board.pub.ackBody')}</p>
                 <ul className="space-y-1 text-sm">
@@ -135,12 +141,13 @@ export default function PublishPanel({ weekStart, view, ruleSet, names, override
             )}
             {error && <p className="text-danger" role="alert">{error}</p>}
             <div className="flex flex-wrap gap-3">
-              <button type="button" className="min-h-11 rounded-md bg-primary px-5 font-semibold text-on-primary disabled:opacity-60" disabled={working || (overrides.length > 0 && !ack)} onClick={() => void publish()} data-testid="publish-confirm">{t('board.pub.confirm')}</button>
-              <button type="button" className="min-h-11 rounded-md border-2 border-line-strong px-5 font-semibold" onClick={() => setOpen(false)}>{t('board.pub.cancel')}</button>
+              <button type="button" className="btn pri" disabled={working || (overrides.length > 0 && !ack)} onClick={() => void publish()} data-testid="publish-confirm">{t('board.pub.confirm')}</button>
+              <button type="button" className="btn" onClick={() => setOpen(false)}>{t('board.pub.cancel')}</button>
             </div>
           </div>
         </Sheet>
       )}
-    </section>
+    </>
   );
+  return <>{children({ button, state: stateLine, panel })}</>;
 }

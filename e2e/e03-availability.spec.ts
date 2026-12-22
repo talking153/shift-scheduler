@@ -20,11 +20,14 @@ test.describe('E03 employee availability link', () => {
       expect(await noHorizontalOverflow(page)).toBe(true);
 
       await page.goto(`/e/${await issue(adult.id)}?lang=${lang}`);
-      await page.locator('button[aria-pressed]').filter({ hasText: /^(לא יכול|לא יכולה|Can't|Can’t|Cannot|No)/ }).first().click();
+      await expect(page.getByTestId('availability')).toBeVisible();
+      const cant = (pressed: boolean) => page.locator(`button[aria-pressed="${pressed}"]`).filter({ hasText: /^(לא יכול|לא יכולה|Can't|Can’t|Cannot|No)/ });
+      const before = await cant(true).count(); // the demo café's people have already answered
+      await cant(false).first().click();
       await page.getByTestId('send').click();
       await expect(page.getByTestId('status')).toContainText(/\S/);
       await page.reload();
-      await expect(page.locator('button[aria-pressed="true"]').filter({ hasText: /^(לא יכול|לא יכולה|Can't|Can’t|Cannot|No)/ })).toHaveCount(1);
+      await expect(cant(true)).toHaveCount(before + 1);
     });
   }
 

@@ -55,6 +55,8 @@ export async function publishNow(page: Page) {
   await page.getByTestId('publish-confirm').click();
   await expect(page.getByTestId('pub-done')).toBeVisible();
 }
+/** Reset, theme and (when the toolbar is tight) the links are in the toolbar's menu. */
+export const openMenu = async (page: Page) => { await page.getByTestId('more-menu').click(); await expect(page.getByTestId('theme-toggle')).toBeVisible(); };
 /** The send list is collapsed when it is long: open it. */
 export async function openSendList(page: Page) {
   const d = page.getByTestId('send-list');

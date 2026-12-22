@@ -1,12 +1,25 @@
 {
   "landing": {
-    "title": "Automatic shift scheduling for a café",
-    "blurb": "Try it on a ready-made café with employees, shifts and Israeli labor rules. No sign-up.",
     "build": "Build a schedule",
-    "private": "Your demo is private to you and is deleted after 24 hours.",
-    "toBoard": "Go to the week board",
-    "toSetup": "Set up the café",
-    "toLinks": "Employee availability links"
+    "private": "No sign-up. Your demo is private to you and is deleted after 24 hours.",
+    "toLinks": "Availability links",
+    "product": "Café shift scheduling",
+    "headline": "The weekly schedule, ready before your coffee goes cold",
+    "lede": "A sample café with {{people}} employees and {{roles}} roles to fill. One click, and the week is scheduled within seconds.",
+    "sumLabel": "The schedule shown here",
+    "sumFilled": "Roles filled",
+    "sumPeople": "People on the schedule",
+    "sumTime": "A draft, then a better version",
+    "sumSeconds": "within seconds",
+    "preview": "The sample café’s schedule: four days of the week",
+    "rulesTitle": "{{n}} working rules, each with its source",
+    "rulesBody": "Every rule shows where it comes from and how well it is verified. If a change of yours breaks one, the board says so before it saves.",
+    "fairTitle": "See who closes more than their share",
+    "fairBody": "Closings and weekends are counted over {{weeks}} weeks, against each person’s hours and availability.",
+    "fairLabel": "Closing shifts over {{weeks}} weeks",
+    "whyTitle": "Every placement answers “why me?”",
+    "whyBody": "Click a name on the board to see the reasons, and who else could take the shift.",
+    "whyAt": "{{name}}, {{shift}}"
   },
   "lang": {
     "other": "עברית"
@@ -16,17 +29,12 @@
     "resetWarn": "This replaces the demo with a fresh one and deletes your changes.",
     "resetYes": "Reset",
     "resetNo": "Cancel",
-    "resetDone": "The demo was reset.",
-    "resetFailed": "Could not reset the demo."
+    "resetFailed": "Could not reset the demo.",
+    "menu": "Menu"
   },
   "board": {
     "title": "Week board",
-    "solverReady": "Scheduling engine ready",
     "solverLoading": "Loading the scheduling engine…",
-    "build": "Build schedule",
-    "draft": "Draft ready: {{n}} assignments ({{points}} points)",
-    "improving": "Improving…",
-    "improved": "Improved by {{points}} points ({{changes}} changes)",
     "kept": {
       "TIE": "The draft was already the best found",
       "HEURISTIC_BETTER": "The draft was already the best found",
@@ -35,10 +43,8 @@
       "HIGHS_ERROR": "The improver failed; the draft stays"
     },
     "error": "Building the schedule failed",
-    "timings": "Draft in {{draft}} s, final in {{final}} s",
     "fairness": {
       "title": "Fairness over the last {{weeks}} weeks",
-      "none": "Everyone was available in every week of the window.",
       "metric": {
         "weekend": "weekend",
         "closing": "closing"
@@ -50,10 +56,14 @@
       "above_other": "{{count}} above their fair share",
       "below_one": "1 below their fair share",
       "below_other": "{{count}} below their fair share",
-      "details": "Details",
       "exact": "Exact fair share: {{share}} {{metric}} shifts over {{weeks}} weeks.",
       "FAIR_SHARE": "Available for {{metric}} shifts in every week.",
-      "FAIR_SHARE_REDUCED_BY_AVAILABILITY": "Share reduced: available for {{metric}} shifts in {{availableWeeks}} of {{weeks}} weeks."
+      "FAIR_SHARE_REDUCED_BY_AVAILABILITY": "Share reduced: available for {{metric}} shifts in {{availableWeeks}} of {{weeks}} weeks.",
+      "closingTitle": "Closings",
+      "weekendTitle": "Weekends",
+      "rest_one": "and 1 more at about their fair share",
+      "rest_other": "and {{count}} more at about their fair share",
+      "allNear": "Everyone is at about their fair share."
     },
     "nav": {
       "label": "Week navigation",
@@ -70,13 +80,12 @@
     "loadFailed": "We could not load the schedule. Nothing was changed.",
     "retry": "Try again",
     "phase": {
-      "drafting": "First draft…",
-      "improving": "Improving…"
+      "drafting": "Filling {{total}} roles…",
+      "improving": "Draft ready: {{filled}} of {{total}}. Looking for a better schedule…"
     },
     "saving": "Saving…",
     "saved": "Saved",
     "coverage": {
-      "label": "Shift coverage",
       "text": "roles filled",
       "missing_one": "1 missing",
       "missing_other": "{{count}} missing"
@@ -93,7 +102,8 @@
     "empty": {
       "title": "No schedule for this week yet",
       "body": "Auto-schedule from the availability collected, or fill each shift by hand.",
-      "manual": "Fill shifts by hand"
+      "manual": "Fill shifts by hand",
+      "answers": "{{sent}} of {{total}} employees have already sent their availability for this week."
     },
     "close": "Close",
     "noShifts": "No shifts",
@@ -101,12 +111,13 @@
       "aria": "{{shift}}, {{from}} to {{to}}. Assigned: {{names}}. Missing: {{missing}}",
       "nobody": "nobody"
     },
-    "hint": "How to edit: “+ Add” puts someone on a shift · drag a name to another shift to move or swap · ⋯ on a card moves, removes or locks.",
+    "hint": "Click a name for the reason. Drag it to move or swap.",
     "slot": {
-      "add": "+ Add: {{role}}"
+      "add": "+ Add: {{role}}",
+      "missing": "Missing: {{role}}"
     },
     "chip": {
-      "aria": "{{role}}. Press Space to lift and move",
+      "aria": "{{role}}. Enter: why here. Space: lift and move",
       "menu": "Move and actions for {{name}}"
     },
     "why": {
@@ -128,7 +139,7 @@
       "fixes": "What would fix it:",
       "title_one": "1 role unfilled",
       "title_other": "{{count}} roles unfilled",
-      "free": "{{n}} people with this role can take it now: use “+ Add” on the shift.",
+      "free": "{{n}} people with this role can take it now: click the open slot on the shift.",
       "day_one": "{{day}}: {{count}} open",
       "day_other": "{{day}}: {{count}} open"
     },
@@ -228,7 +239,49 @@
         "adult": "Move or remove the placement, or place it again and confirm it as an exception."
       }
     },
-    "manualHint": "Pick a “+ Add” slot, then choose who works."
+    "manualHint": "Pick an open slot, then choose who works.",
+    "result": {
+      "seat": "The missing {{role}} on {{day}} was filled",
+      "seats_one": "1 role that was open is now filled",
+      "seats_other": "{{count}} roles that were open are now filled",
+      "requests_one": "1 more shift request was granted",
+      "requests_other": "{{count}} more shift requests were granted",
+      "neutral": "Found a schedule with a better score",
+      "seatsNow": "{{after}} of {{total}} roles filled",
+      "changes_one": "1 change from the draft",
+      "changes_other": "{{count}} changes from the draft",
+      "only": "Only changes",
+      "clear": "Clear marks",
+      "details": "Details",
+      "detailsTitle": "The draft and the final schedule",
+      "colDraft": "Draft",
+      "colFinal": "Final",
+      "rowSeats": "Roles filled, of {{total}}",
+      "rowRequests": "Shift requests granted, of {{total}}",
+      "rowAvoided": "Placements on a shift someone asked to avoid",
+      "rowShare": "Closings and weekends near the fair share, of {{total}}",
+      "score": "The score improved by {{points}} points. An unfilled role costs the most, so the solver fills it even when that means turning down a request.",
+      "was": "instead of {{name}}",
+      "wasOpen": "was open",
+      "changed": "changed, {{what}}"
+    },
+    "step": {
+      "draft": "Draft",
+      "improving": "Improving",
+      "improved": "Improved",
+      "final": "Final"
+    },
+    "today": "Today, {{day}}",
+    "days": "Days",
+    "dayChanges_one": "{{day}}, 1 change",
+    "dayChanges_other": "{{day}}, {{count}} changes",
+    "legend": "Role signs",
+    "help": "How to edit the board",
+    "helpDrag": "Drag a name to another shift to move or swap. While you drag, the places that work are marked.",
+    "helpOpen": "Click an open slot to choose who works it.",
+    "helpWhy": "Click a name to see why that person is there.",
+    "helpMenu": "Open ⋯ next to a name to move, remove or lock it.",
+    "noticeMore": "Details and sources"
   },
   "employee": {
     "title": "My availability",
@@ -259,11 +312,11 @@
       "back": "Back to my shifts",
       "role": "as {{role}}",
       "failed": "Could not load your shifts. Try again."
-    }
+    },
+    "yourWeek": "Your week"
   },
   "setup": {
     "title": "Café setup",
-    "langToggle": "עברית",
     "loading": "Loading…",
     "loadFailed": "Loading the setup failed",
     "welcome": {
@@ -410,7 +463,8 @@
       "Y12": "From age {{ageFrom}} up to under {{ageBelow}}, in compulsory education: no work between {{nightFrom}} and {{nightTo}}"
     },
     "noViolations": "No labour-rule violations in this schedule",
-    "rulesOk": "Does not break the labour rules that are set"
+    "rulesOk": "Does not break the labour rules that are set",
+    "restDayShort": "Open on Saturday: work on the weekly rest day needs a permit."
   },
   "links": {
     "title": "Employee links",

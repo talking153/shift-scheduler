@@ -48,7 +48,7 @@ export function BusinessSection({ data, reload }: SectionProps) {
         <label className="flex min-h-11 items-center gap-3 font-semibold">
           <input type="checkbox" className="size-5" checked={rest} onChange={(e) => setRest(e.target.checked)} /> {t('law.restDayLabel')}
         </label>
-        {rest && <p role="note" className="rounded-md border border-ink/40 px-3 py-2"><LawText ruleSet={data.ruleSet} k="restDayWarning" /></p>}
+        {rest && <p role="note" className="rounded border-2 border-dashed border-line px-3 py-2"><LawText ruleSet={data.ruleSet} k="restDayWarning" /></p>}
       </div>
       <div className="flex items-center gap-3"><button type="submit" className={primaryBtnCls} disabled={act.busy}>{t('setup.save')}</button><SavedNote show={act.saved} /></div>
     </form>
@@ -62,9 +62,9 @@ export function RolesSection({ data, reload }: SectionProps) {
   const act = useAction();
   return (
     <section className="space-y-4" aria-labelledby="roles-title">
-      <div className="flex flex-wrap items-center gap-3"><h2 id="roles-title" className="font-display text-xl font-semibold">{t('setup.roles.title')}</h2><SavedNote show={act.saved} /></div>
+      <div className="flex flex-wrap items-center gap-3"><h2 id="roles-title" className="text-xl font-extrabold">{t('setup.roles.title')}</h2><SavedNote show={act.saved} /></div>
       <ErrorSummary error={act.error} />
-      <ul className="space-y-3">
+      <ul className="rows">
         {data.business.roles.map((r) => <RoleRow key={`${r.id}-${r.label.he}-${r.label.en}`} role={r} isLead={data.business.leadRole === r.id} reload={reload} onError={act} />)}
       </ul>
       <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(e) => { e.preventDefault(); void act.run(async () => { await api.addRole(adding); setAdding({ he: '', en: '' }); await reload(); }); }}>
@@ -102,22 +102,22 @@ export function EmployeesSection({ data, reload }: SectionProps) {
   return (
     <section className="space-y-4" aria-labelledby="employees-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="employees-title" className="font-display text-xl font-semibold">{t('setup.employees.title')}</h2>
+        <h2 id="employees-title" className="text-xl font-extrabold">{t('setup.employees.title')}</h2>
         <span className="ms-auto"><SavedNote show={done !== null} deleted={done === 'deleted'} /></span>
         <button type="button" className={primaryBtnCls} onClick={() => edit('new')} disabled={noRoles || editing === 'new'}>{t('setup.employees.add')}</button>
       </div>
       {noRoles && <p className="text-muted">{t('setup.employees.noRoles')}</p>}
       {editing === 'new' && <EmployeeForm data={data} onDone={(d) => finish(d ? 'deleted' : 'new')} onCancel={() => edit(null)} />}
       {data.employees.length === 0 && editing !== 'new' && <p className="text-muted">{t('setup.employees.empty')}</p>}
-      <ul className="space-y-3">
+      <ul className="rows">
         {data.employees.map((e) => (
-          <li key={e.id} className="rounded-md border border-ink/30 bg-surface p-3">
+          <li key={e.id}>
             {editing === e.id ? (
               <EmployeeForm data={data} initial={e} onDone={(d) => finish(d ? 'deleted' : e.id)} onCancel={() => edit(null)} />
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-semibold">{e.name}{!e.active && <span className="ms-2 text-sm font-normal text-muted">{t('setup.employees.inactive')}</span>}</p>
+                  <p className="text-lg font-bold">{e.name}{!e.active && <span className="ms-2 text-sm font-normal text-muted">{t('setup.employees.inactive')}</span>}</p>
                   <p className="text-sm text-muted">{e.roles.map(roleLabel).join(', ')} · FTE <bdi>{e.fte}</bdi> · {t('setup.employees.age', { age: ageOn(e.birthDate, todayIso()) })}</p>
                 </div>
                 <span className="flex items-center gap-3">{done === e.id && <SavedRow />}<button type="button" className={btnCls} onClick={() => edit(e.id)}>{t('setup.edit')}</button></span>
@@ -172,9 +172,9 @@ function EmployeeForm({ data, initial, onDone, onCancel }: { data: SetupData; in
       <div className="space-y-1">
         <div className="flex items-center gap-2">
           <label className="flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" className="size-5" checked={compulsory} onChange={(e) => setCompulsory(e.target.checked)} aria-describedby="edu-hint" />{t('law.compulsoryEducationLabel')}</label>
-          <button type="button" className="min-h-11 min-w-11 rounded-full border border-ink/40 bg-surface font-semibold" aria-expanded={tip} aria-controls="edu-hint" aria-label={t('setup.employees.whatIsThis')} onClick={() => setTip((v) => !v)}>?</button>
+          <button type="button" className="sq border-2 border-line-strong font-extrabold" aria-expanded={tip} aria-controls="edu-hint" aria-label={t('setup.employees.whatIsThis')} onClick={() => setTip((v) => !v)}>?</button>
         </div>
-        <p id="edu-hint" role="note" hidden={!tip} className="rounded-md border border-ink/40 px-3 py-2"><LawText ruleSet={data.ruleSet} k="compulsoryEducationHint" params={tipParams} /></p>
+        <p id="edu-hint" role="note" hidden={!tip} className="rounded border-2 border-dashed border-line px-3 py-2"><LawText ruleSet={data.ruleSet} k="compulsoryEducationHint" params={tipParams} /></p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
         <Field label={t('setup.employees.maxWeekH')} error={bad('maxWeekH')}><input className={inputCls} dir="ltr" type="number" min="1" max="72" value={maxWeekH} onChange={(e) => setMaxWeekH(e.target.value)} /></Field>

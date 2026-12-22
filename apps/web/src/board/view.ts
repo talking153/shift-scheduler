@@ -124,3 +124,6 @@ export function sundayOnOrBefore(d: Date): string {
   return x.toISOString().slice(0, 10);
 }
 export const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+
+/** The week has taken shape: from here on an open slot stands out as a problem and fairness says something. */
+export const mostlyFilled = (v: BoardView) => v.coverage.filled > 0 && v.coverage.filled * 2 >= v.coverage.total;

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router';
-import { DemoBar } from '../demo/DemoBar';
+import { useSearchParams } from 'react-router';
+import { TopBar } from '../ui/TopBar';
+import { Check } from '../board/icons';
 import { api, ApiFailure, type LinkStatus, type SetupData } from '../setup/api';
 import { btnCls, ErrorSummary, Field, inputCls, primaryBtnCls, useAction } from '../setup/ui';
 
@@ -49,14 +50,16 @@ export default function ManagerLinks() {
 
   const employees = (setup?.employees ?? []).filter((e) => e.active);
   return (
-    <main className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-bold">{t('links.title')}</h1>
-        <div className="flex flex-wrap items-center gap-2"><DemoBar /><Link className={`${primaryBtnCls} content-center`} to={`/manager/week${back}`} data-testid="to-board">{t('links.toBoard')}</Link><Link className={`${btnCls} content-center`} to={`/manager/setup${back}`}>{t('links.back')}</Link></div>
-      </header>
-      {noSession && <p role="alert" className="text-danger">{t('errors.NO_SESSION')}</p>}
+    <main>
+      <TopBar brand={setup?.business.name} links={[{ to: `/manager/week${back}`, label: t('links.toBoard'), testId: 'to-board' }, { to: `/manager/setup${back}`, label: t('links.back'), testId: 'to-setup' }]}>
+        <h1 className="page-title">{t('links.title')}</h1>
+      </TopBar>
+      <div className="rail" aria-hidden="true" />
+      <div className="counter">
+      {noSession && <p role="alert" className="slip alert mt-6">{t('errors.NO_SESSION')}</p>}
       {setup && (
         <>
+          <div className="slip mt-6 space-y-3">
           <div className="flex flex-wrap items-end gap-3">
             <Field label={t('links.week')} error={!ok}><input className={`${inputCls} sm:w-48`} dir="ltr" type="date" value={week} onChange={(e) => pickWeek(e.target.value)} /></Field>
             <button type="button" className={btnCls} onClick={() => void load()}>{t('links.refresh')}</button>
@@ -70,16 +73,17 @@ export default function ManagerLinks() {
           {closedNote !== null && <p role="status" className="text-muted">{t('links.closedCount', { count: closedNote })}</p>}
           <p className="text-sm text-muted">{t('links.stable')}</p>
           {employees.length === 0 && <p className="text-muted">{t('links.empty')}</p>}
-          <ul className="space-y-3">
+          </div>
+          <ul className="slip rows mt-4 py-1!">
             {employees.map((e) => {
               const token = status.find((x) => x.employeeId === e.id)?.token ?? null;
               const has = status.some((x) => x.employeeId === e.id);
               const url = token ? urlOf(token) : '';
               return (
-                <li key={e.id} className="space-y-2 rounded-md border border-ink/30 bg-surface p-3" data-employee={e.id}>
+                <li key={e.id} className="space-y-2" data-employee={e.id}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-semibold">{e.name}</p>
-                    <p className="text-sm text-muted" data-testid="link-status">{t(`links.status.${stateOf(e.id)}`)}</p>
+                    <p className="text-lg font-bold">{e.name}</p>
+                    <p className={`flex items-center gap-1 text-sm ${stateOf(e.id) === 'submitted' ? 'font-bold text-success' : 'text-muted'}`} data-testid="link-status">{stateOf(e.id) === 'submitted' && <Check size={16} />}{t(`links.status.${stateOf(e.id)}`)}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {!has && <button type="button" className={btnCls} disabled={!ok || act.busy} onClick={() => void issue(e.id)} data-testid="get-link">{t('links.get')}</button>}
@@ -89,7 +93,7 @@ export default function ManagerLinks() {
                     {has && <button type="button" className={btnCls} disabled={act.busy} onClick={() => void act.run(async () => { await api.revokeLink(week, e.id); await load(); })}>{t('links.revoke')}</button>}
                   </div>
                   {confirmReset === e.id && (
-                    <div role="group" aria-label={t('links.reset')} className="space-y-2 rounded-md border border-line-strong p-3" data-testid="reset-confirm">
+                    <div role="group" aria-label={t('links.reset')} className="space-y-2 rounded border-2 border-ink p-3" data-testid="reset-confirm">
                       <p>{t('links.resetWarn', { name: e.name })}</p>
                       <div className="flex flex-wrap gap-2">
                         <button type="button" className={primaryBtnCls} disabled={act.busy} data-testid="reset-yes" onClick={() => void act.run(async () => { await api.resetLink(week, e.id); setConfirmReset(null); await load(); })}>{t('links.resetYes')}</button>
@@ -105,6 +109,7 @@ export default function ManagerLinks() {
           </ul>
         </>
       )}
+      </div>
     </main>
   );
 }
