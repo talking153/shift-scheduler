@@ -62,7 +62,7 @@ export function UnfilledPanel(p: UnfilledProps & { dayName: (day: number) => str
       <h2 id="unfilled-title" className={`flex items-center gap-2 font-display text-lg font-semibold ${planned ? 'text-danger' : ''}`}>{planned && <CircleAlert />}{t('board.unfilled.title', { count: view.unfilled.reduce((n, u) => n + u.missing, 0) })}</h2>
       {view.unfilled.length <= LIST_MAX ? list(view.unfilled) : unfilledByDay(view.unfilled).map((d) => (
         <details key={d.day} className="border-t border-line first-of-type:mt-2" data-testid="unfilled-day">
-          <summary className="min-h-11 cursor-pointer content-center font-semibold">{t('board.unfilled.day', { day: p.dayName(d.day), n: d.count })}</summary>
+          <summary className="min-h-11 cursor-pointer content-center font-semibold">{t('board.unfilled.day', { day: p.dayName(d.day), count: d.count })}</summary>
           <div className="pb-3">{list(d.items)}</div>
         </details>
       ))}

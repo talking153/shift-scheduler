@@ -88,12 +88,89 @@ test.describe('empty week', () => {
     await expect(panel.getByTestId('unfilled-item').first()).toBeHidden();
     expect((await panel.boundingBox())!.height).toBeLessThan(600);
     const total = Number((await page.getByTestId('coverage').innerText()).match(/\/(\d+)/)![1]);
+    await expect(days.first()).toContainText(/: \d+ open/);
     const perDay = await days.locator('summary').allInnerTexts();
     expect(perDay.reduce((n, s) => n + Number(s.match(/\d+/)![0]), 0)).toBe(total);
     await days.first().locator('summary').click();
     await expect(days.first().getByTestId('unfilled-item').first()).toBeVisible();
     await expect(panel.getByText('Checking…')).toHaveCount(0);
     expect(await panel.evaluate((p) => p.textContent)).not.toMatch(/Give .* the role/);
+  });
+});
+
+test('missing slots by day read as missing, not as free employees (he)', async ({ page }) => {
+  await page.setViewportSize(SIZES.desktop);
+  await loadDemo(page);
+  await boardReady(page, 'he');
+  const day = page.getByTestId('unfilled-day').first().locator('summary');
+  await expect(day).toHaveText(/חסרים \d+$/);
+  await expect(day).not.toContainText('פנויים');
+});
+
+test.describe('setup changes under a full week', () => {
+  type Tpl = { id: string; staffing: Record<string, number> }; type Emp = { id: string; name: string; roles: string[] };
+  type A = { shift: string; role: string; employeeId: string };
+  const setup = async (page: Page) => (await (await page.request.get('/api/v1/setup')).json()) as { templates: Tpl[]; employees: Emp[] };
+  const stored = async (page: Page) => (await (await page.request.get(`/api/v1/weeks/${WEEK}/board`)).json()).input.week.assignments as A[];
+  const full = async (page: Page) => { await page.setViewportSize(SIZES.desktop); await loadDemo(page); await boardReady(page, 'he'); await solveBoard(page); };
+  const removeFrom = async (page: Page, shift: string, nth = 0) => {
+    const before = await page.getByTestId('chip').count();
+    await page.locator(`[data-key="${shift}"]`).getByTestId('menu-btn').nth(nth).click();
+    await page.getByTestId('remove-btn').click();
+    await saved(page);
+    await expect(page.getByTestId('chip')).toHaveCount(before - 1);
+    await expect(page.getByTestId('notice')).toHaveCount(0);
+  };
+
+  for (const need of [1, 0]) test(`morning baristas 2 -> ${need} in setup: the board stays editable, publishing waits and says what to fix`, async ({ page }) => {
+    await full(page);
+    const total = await page.getByTestId('chip').count();
+    await page.getByTestId('to-setup').click();
+    await page.locator('#tab-templates').click();
+    await page.locator('li').filter({ hasText: '07:00–15:00' }).getByRole('button', { name: 'עריכה' }).click();
+    await page.locator('form').getByLabel('בריסטה').fill(String(need));
+    await page.locator('form button[type="submit"]').click();
+    await expect(page.getByTestId('saved-note')).toHaveText('נשמר');
+    await page.getByTestId('to-board').click();
+    await expect(page.getByTestId('chip')).toHaveCount(total); // the extra people are visible, also when the role is not needed at all
+    await removeFrom(page, '6:sat-morning'); // unrelated shift
+    const blocked = page.getByTestId('publish-blocked');
+    await expect(blocked).toContainText('בוקר');
+    await expect(blocked).toContainText('בריסטה');
+    await expect(page.getByTestId('publish-btn')).toBeDisabled();
+    const extra = (await stored(page)).filter((a) => a.shift.endsWith(':wd-morning') && a.role === 'barista');
+    const items = page.getByTestId('publish-blocked-item');
+    await expect(items).toHaveCount(5);
+    for (const day of [0, 1, 2, 3, 4]) {
+      const here = extra.filter((a) => a.shift === `${day}:wd-morning`);
+      for (let i = need; i < here.length; i++) {
+        const chips = page.locator(`[data-key="${day}:wd-morning"] [data-testid="chip"]`).filter({ has: page.getByTestId('chip-role').getByText('בריסטה', { exact: true }) });
+        await chips.last().getByTestId('menu-btn').click();
+        await page.getByTestId('remove-btn').click();
+        await saved(page);
+      }
+      await expect(items).toHaveCount(4 - day);
+    }
+    await publishNow(page);
+  });
+
+  test('a role taken from a scheduled employee: the board stays editable, publishing names the person and the shift', async ({ page }) => {
+    await full(page);
+    const { employees } = await setup(page);
+    const list = await stored(page);
+    const count = (e: Emp, r: string) => list.filter((a) => a.employeeId === e.id && a.role === r).length;
+    const who = employees.find((e) => e.roles.length > 1 && e.roles.some((r) => count(e, r) > 1))!;
+    const role = who.roles.find((r) => count(who, r) > 1)!;
+    const { id, ...body } = who;
+    expect((await page.request.put(`/api/v1/employees/${id}`, { data: { ...body, roles: who.roles.filter((r) => r !== role) } })).ok()).toBe(true);
+    await page.reload();
+    await expect(page.getByTestId('chip')).toHaveCount(list.length);
+    const other = list.find((a) => a.employeeId !== id && !list.some((b) => b.shift === a.shift && b.employeeId === id))!;
+    await removeFrom(page, other.shift);
+    const items = page.getByTestId('publish-blocked-item');
+    await expect(items).toHaveCount(count(who, role));
+    await expect(items.first()).toContainText(who.name);
+    await expect(page.getByTestId('publish-btn')).toBeDisabled();
   });
 });
 

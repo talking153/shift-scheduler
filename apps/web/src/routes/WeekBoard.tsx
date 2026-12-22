@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { explain, type Explanations, type RaceEvent } from '@shift-scheduler/engine';
+import type { Found } from '@shift-scheduler/engine';
 import type { RuleSet, WeekInput } from '@shift-scheduler/shared';
 import { BoardGrid, Sheet } from '../board/BoardGrid';
 import { Alert, ChevronEnd, ChevronStart, CircleAlert, Clipboard, Cup, MoonSun, Sparkles } from '../board/icons';
@@ -82,7 +83,10 @@ export default function WeekBoard() {
       setOverrides(r.overrides); setSave('saved');
     } catch (e) {
       setPlaced(before.placed); setOverrides(before.overrides); setSave('failed');
-      setNotice({ tone: 'danger', text: t(`errors.${e instanceof ApiFailure ? e.code : 'INTERNAL'}`) });
+      // Name what the server refused: the person and shift at fault may be far from the one just edited.
+      const f = e instanceof ApiFailure ? (e.params.violations as Found[] | undefined)?.[0] : undefined;
+      const where = f && names ? [f.employeeId && names.name(f.employeeId), ...f.shifts.map((s) => names.shift(s))].filter(Boolean).join(' · ') : '';
+      setNotice({ tone: 'danger', text: t(`errors.${e instanceof ApiFailure ? e.code : 'INTERNAL'}`) + (f && input ? ` (${where}: ${codeText(t, input.ruleSet, 'violation', f.code, f.rule)})` : '') });
     }
   }
   const stillFlagged = (next: Placed[]) => overrides.map(assignKey).filter((k) => next.some((a) => assignKey(a) === k));

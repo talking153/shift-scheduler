@@ -5,7 +5,7 @@ import { api, ApiFailure, type BoardOverride, type PublishSummary } from '../set
 import { dateOf } from '../setup/ui';
 import { Sheet } from './BoardGrid';
 import { CodeLine, type Names } from './texts';
-import { assignKey, type BoardView } from './view';
+import { assignKey, publishBlockers, type BoardView } from './view';
 
 // Publish and republish (E05, INV-9, INV-10). Employees see the current published version only; edits on the board stay
 // private until the manager publishes again. An employee's link is stable (the same link every time); resetting it is an explicit action on the links page.
@@ -46,7 +46,9 @@ export default function PublishPanel({ weekStart, view, ruleSet, names, override
 
   const state = sum?.state ?? 'unpublished';
   const cur = sum?.current ?? null;
-  const canPublish = !busy && assigned > 0 && state !== 'published';
+  const blockers = publishBlockers(view, new Set(overrides.map(assignKey)));
+  const canPublish = !busy && assigned > 0 && state !== 'published' && blockers.length === 0;
+  const placedIn = (shift: string, role: string) => view.byKey.get(shift)?.slots.find((s) => s.role === role);
   const pending = cur ? cur.affectedEmployeeIds.filter((id) => !cur.resentEmployeeIds.includes(id)) : [];
   const from = dateOf(weekStart, 0, lang, { day: 'numeric', month: 'numeric' });
 
@@ -59,6 +61,26 @@ export default function PublishPanel({ weekStart, view, ruleSet, names, override
           {cur ? t('board.pub.rebutton') : t('board.pub.button')}
         </button>
       </div>
+      {blockers.length > 0 && !busy && (
+        <div className="mt-3 rounded-md border-2 border-danger p-3" role="status" data-testid="publish-blocked">
+          <h3 className="font-semibold text-danger">{t('board.pub.blocked.title')}</h3>
+          <ul className="mt-1 list-disc space-y-1 ps-5 text-sm">
+            {blockers.map((f, i) => {
+              const shift = f.shifts.map((s) => names.shift(s)).join(t('board.listJoin'));
+              const name = f.employeeId ? names.name(f.employeeId) : '';
+              const role = f.role ? names.role(f.role) : '';
+              const slot = f.shifts[0] && f.role ? placedIn(f.shifts[0], f.role) : undefined;
+              return (
+                <li key={i} data-testid="publish-blocked-item">
+                  {f.code === 'OVERFILL' ? t('board.pub.blocked.overfill', { shift, role, placed: slot?.chips.length ?? 0, need: slot?.need ?? 0 })
+                    : f.code === 'ROLE' ? t('board.pub.blocked.role', { shift, name, role })
+                      : <><strong><bdi>{name}</bdi>{shift && ` · ${shift}`}</strong>: <CodeLine t={t} ruleSet={ruleSet} kind="violation" code={f.code} rule={f.rule} /> {t(f.overridable ? 'board.pub.blocked.adult' : 'board.pub.blocked.other')}</>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
       {error && !open && <p className="mt-2 text-danger" role="alert" data-testid="pub-error">{error}</p>}
       {done !== null && <p className="mt-2 font-semibold text-success" role="status" data-testid="pub-done">{t('board.pub.done', { n: done })}</p>}
 

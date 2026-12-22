@@ -129,7 +129,8 @@
       "title_one": "1 role unfilled",
       "title_other": "{{count}} roles unfilled",
       "free": "{{n}} people with this role can take it now: use “+ Add” on the shift.",
-      "day": "{{day}}: {{n}} open"
+      "day_one": "{{day}}: {{count}} open",
+      "day_other": "{{day}}: {{count}} open"
     },
     "fix": {
       "ASK_TO_FREE_SHIFT": "Ask {{name}} to free the shift",
@@ -218,7 +219,14 @@
       "waText": "Hi {{name}}, the schedule for the week of {{from}} is ready: {{url}}",
       "failed": "Publishing failed. Try again.",
       "copy": "Copy link",
-      "copied": "Copied"
+      "copied": "Copied",
+      "blocked": {
+        "title": "This week can't be published yet. Fix these first:",
+        "overfill": "{{shift}}: {{placed}} people are placed as {{role}}, but setup asks for {{need}}. Remove someone from the shift, or raise the number in setup.",
+        "role": "{{shift}}: {{name}} no longer has the role {{role}}. Put someone else on the shift, or give the role back in setup.",
+        "other": "Move or remove the placement.",
+        "adult": "Move or remove the placement, or place it again and confirm it as an exception."
+      }
     },
     "manualHint": "Pick a “+ Add” slot, then choose who works."
   },

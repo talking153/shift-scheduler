@@ -113,3 +113,95 @@ describe('board API (4.2)', () => {
     expect(back.input.week.assignments).toHaveLength(0);
   });
 });
+
+describe('a setup change under an existing week', () => {
+  const put = (mgr: ReturnType<typeof request.agent>, assignments: A[], acknowledge: string[] = []) => mgr.put(`/api/v1/weeks/${W}/board`).send({ assignments, acknowledge });
+  /** Fewer baristas in every weekday morning than the saved week has. */
+  async function overfilled(count: number) {
+    const c = await cafe();
+    await put(c.mgr, c.good).expect(200);
+    const { id: _id, ...tpl } = c.board.templates.find((t) => t.id === 'wd-morning')!;
+    const { barista: _b, ...rest } = tpl.staffing;
+    await c.mgr.put('/api/v1/templates/wd-morning').send({ ...tpl, staffing: count ? { ...rest, barista: count } : rest }).expect(200);
+    const over = c.good.filter((a) => a.shift.endsWith(':wd-morning') && a.role === 'barista');
+    expect(new Set(over.map((a) => a.shift)).size).toBeGreaterThan(1); // several shifts at once: one removal can't clear them all
+    return { ...c, over };
+  }
+
+  it('fewer people needed than placed: other edits and reductions save, adding to it does not, publishing is refused by name', async () => {
+    const { mgr, good, over } = await overfilled(1);
+    const other = good.find((a) => a.shift.endsWith(':sat-morning'))!;
+    const edited = good.filter((a) => a !== other);
+    await put(mgr, edited).expect(200); // an unrelated shift
+    const reduced = edited.filter((a) => a !== over[0]);
+    await put(mgr, reduced).expect(200); // fixes one of several
+    const back = await put(mgr, edited); // adding the extra person again is a new violation
+    expect(back.status).toBe(422);
+    expect(back.body.error.params.violations).toMatchObject([{ code: 'OVERFILL', shifts: [over[0]!.shift], role: 'barista' }]);
+
+    const pub = await mgr.post(`/api/v1/weeks/${W}/publish`).send({});
+    expect(pub.status).toBe(422);
+    const left = over.map((a) => a.shift).filter((x, i, l) => l.indexOf(x) !== i && x !== over[0]!.shift);
+    expect(new Set(pub.body.error.params.violations.map((v: { shifts: string[] }) => v.shifts[0]))).toEqual(new Set(left));
+
+    const seen = new Set<string>();
+    const clean = reduced.filter((a) => { if (!over.includes(a)) return true; if (seen.has(a.shift)) return false; seen.add(a.shift); return true; });
+    await put(mgr, clean).expect(200);
+    await mgr.post(`/api/v1/weeks/${W}/publish`).send({}).expect(201);
+  });
+
+  it('making an existing excess bigger is refused', async () => {
+    const { mgr, good, over, inst } = await overfilled(0);
+    const shift = over[0]!.shift, day = shift.split(':')[0];
+    const extra = inst.employees.find((e) => e.age >= 18 && e.roles.includes('barista') && !good.some((a) => a.employeeId === e.key && a.shift === shift))!;
+    const next = good.filter((a) => a.employeeId !== extra.key || a.shift.split(':')[0] !== day).concat({ shift, role: 'barista', employeeId: extra.key, locked: true });
+    const r = await put(mgr, next);
+    expect(r.status).toBe(422);
+    expect(r.body.error.params.violations.some((v: { code: string }) => v.code === 'OVERFILL')).toBe(true);
+  });
+
+  it('a role taken from a scheduled employee: other edits save, a new placement in that role does not, publishing is refused', async () => {
+    const { mgr, good, board } = await cafe();
+    await put(mgr, good).expect(200);
+    const who = board.employees.find((e) => e.roles.length > 1 && e.roles.some((r) => good.filter((a) => a.employeeId === e.id && a.role === r).length > 1))!;
+    const role = who.roles.find((r) => good.filter((a) => a.employeeId === who.id && a.role === r).length > 1)!;
+    const { id: _id, ...body } = who;
+    await mgr.put(`/api/v1/employees/${who.id}`).send({ ...body, roles: who.roles.filter((r) => r !== role) }).expect(200);
+    const mine = good.filter((a) => a.employeeId === who.id && a.role === role);
+    const other = good.find((a) => a.employeeId !== who.id)!;
+    const edited = good.filter((a) => a !== other);
+    await put(mgr, edited).expect(200);
+    const reduced = edited.filter((a) => a !== mine[0]);
+    await put(mgr, reduced).expect(200);
+    expect((await put(mgr, edited)).status).toBe(422); // back into a role they no longer have
+    const pub = await mgr.post(`/api/v1/weeks/${W}/publish`).send({});
+    expect(pub.status).toBe(422);
+    expect(pub.body.error.params.violations[0]).toMatchObject({ code: 'ROLE', employeeId: who.id, role });
+    await put(mgr, reduced.filter((a) => !mine.includes(a))).expect(200);
+    await mgr.post(`/api/v1/weeks/${W}/publish`).send({}).expect(201);
+  });
+
+  it('an adult limit that a setup change broke does not block other edits either, but needs a decision before publishing', async () => {
+    const { mgr, good, board, inst } = await cafe();
+    await put(mgr, good).expect(200);
+    const who = board.employees.find((e) => inst.employees.some((x) => x.key === e.id && x.age >= 18) && good.filter((a) => a.employeeId === e.id).length > 2)!;
+    const { id: _id, ...body } = who;
+    await mgr.put(`/api/v1/employees/${who.id}`).send({ ...body, maxWeekH: 8 }).expect(200);
+    const other = good.find((a) => a.employeeId !== who.id)!;
+    await put(mgr, good.filter((a) => a !== other)).expect(200);
+    expect((await mgr.post(`/api/v1/weeks/${W}/publish`).send({})).status).toBe(409);
+  });
+
+  it('is never relaxed for a minors\' rule, even when a setup change caused it', async () => {
+    const { mgr, good, board, inst } = await cafe();
+    await put(mgr, good).expect(200);
+    const minor = inst.employees.find((e) => e.age < 18 && good.some((a) => a.employeeId === e.key))!;
+    const tplId = good.find((a) => a.employeeId === minor.key)!.shift.split(':')[1]!;
+    const { id: _id, ...tpl } = board.templates.find((t) => t.id === tplId)!;
+    await mgr.put(`/api/v1/templates/${tplId}`).send({ ...tpl, end: 25 * 60 }).expect(200); // now ends at 01:00
+    const other = good.find((a) => a.employeeId !== minor.key && a.shift.endsWith(':sat-morning'))!;
+    const r = await put(mgr, good.filter((a) => a !== other));
+    expect(r.status).toBe(422);
+    expect(r.body.error.params.violations.some((v: { code: string; employeeId: string }) => v.code.startsWith('MINOR_') && v.employeeId === minor.key)).toBe(true);
+  });
+});

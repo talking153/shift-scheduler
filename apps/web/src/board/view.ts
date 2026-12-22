@@ -1,6 +1,6 @@
 // Pure read model of the week board (E04): the engine instance for the week as it stands, who sits where, and the
 // what-if check behind every drag. No React, no worker: only the engine core, which never imports HiGHS (AD-15).
-import { buildModel, evaluate, findViolations, shiftKeyOf, toInstance, type Explanations, type Found, type Instance, type Model } from '@shift-scheduler/engine';
+import { addedViolations, buildModel, evaluate, findViolations, shiftKeyOf, toInstance, type Explanations, type Found, type Instance, type Model } from '@shift-scheduler/engine';
 import type { Assignment, WeekInput } from '@shift-scheduler/shared';
 
 export type Placed = Pick<Assignment, 'shift' | 'role' | 'employeeId' | 'locked'>;
@@ -42,7 +42,8 @@ export function buildView(input: WeekInput, placed: readonly Placed[]): BoardVie
       if (ex) { ex.need += d.count; ex.lead ||= d.lead; } else slots.push({ role: d.role, lead: d.lead, need: d.count, chips: [] });
     }
     slots.sort((a, b) => Number(b.lead) - Number(a.lead));
-    for (const a of mine) slots.find((x) => x.role === a.role)?.chips.push(a); // extra chips (over-filled) stay visible and are flagged
+    // Extra people stay visible and are flagged, also in a role the shift no longer needs: hidden, they could not be removed.
+    for (const a of mine) { let slot = slots.find((x) => x.role === a.role); if (!slot) slots.push(slot = { role: a.role, lead: false, need: 0, chips: [] }); slot.chips.push(a); }
     const tpl = input.templates.find((t) => t.id === s.templateId)!;
     return { key, shiftId: s.id, day: s.day, templateId: s.templateId, start: s.start - s.day * 1440, end: s.end - s.day * 1440, kind: kindOf(tpl.closing, s.start - s.day * 1440), slots, missing: slots.reduce((n, x) => n + Math.max(0, x.need - x.chips.length), 0) };
   });
@@ -56,9 +57,10 @@ export function buildView(input: WeekInput, placed: readonly Placed[]): BoardVie
 
 /** A violation the manager already accepted as a manual exception (stored as a flagged override). */
 export const isFlagged = (f: Found, overrideKeys: ReadonlySet<string>) =>
-  f.overridable && f.employeeId !== undefined && [...overrideKeys].some((k) => k.endsWith(`|${f.employeeId}`) && f.shifts.some((s) => k.startsWith(`${s}|`)));
+  f.overridable && f.employeeId !== undefined && [...overrideKeys].some((k) => k.endsWith(`|${f.employeeId}`) && (f.shifts.length === 0 || f.shifts.some((s) => k.startsWith(`${s}|`))));
 
-const sig = (f: Found) => `${f.code}|${f.rule ?? ''}|${f.employeeId ?? ''}|${[...f.shifts].sort().join(',')}`;
+/** What stands between this week and publishing: every violation that is not an accepted exception (the API refuses the same). */
+export const publishBlockers = (view: BoardView, overrideKeys: ReadonlySet<string>): Found[] => view.found.filter((f) => !isFlagged(f, overrideKeys));
 
 export type DropResult =
   | { kind: 'ok'; placed: Placed[]; touched: Placed[]; added: Found[] }
@@ -92,8 +94,7 @@ export function tryFill(view: BoardView, placed: readonly Placed[], employeeId: 
 }
 
 function judge(view: BoardView, next: Placed[], touched: Placed[]): DropResult {
-  const before = new Set(view.found.map(sig));
-  const added = findViolations(view.inst, next).filter((f) => !before.has(sig(f)));
+  const added = addedViolations(view.found, findViolations(view.inst, next));
   if (added.some((f) => !f.overridable)) return { kind: 'blocked', reason: 'RULES', added };
   return added.length ? { kind: 'warn', placed: next, touched, added } : { kind: 'ok', placed: next, touched, added };
 }

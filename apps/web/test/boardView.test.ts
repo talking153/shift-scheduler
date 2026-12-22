@@ -1,3 +1,4 @@
+import { addedViolations, neverKept } from '@shift-scheduler/engine';
 import { describe, expect, it } from 'vitest';
 import { buildModel, solveHeuristic, toInstance } from '@shift-scheduler/engine';
 import { demoCafe } from '@shift-scheduler/shared';
@@ -76,5 +77,21 @@ describe('advice for an open slot', () => {
   it('groups open slots by day in week order', () => {
     const u = (shift: string, missing: number) => ({ shift, role: 'cook', missing });
     expect(unfilledByDay([u('3:a', 1), u('0:a', 2), u('3:b', 2)]).map((d) => [d.day, d.count])).toEqual([[0, 2], [3, 3]]);
+  });
+});
+
+describe('violations that were already there (the client side of the save gate)', () => {
+  const over = (size: number, shift = '0:m') => ({ code: 'OVERFILL', role: 'barista', size, shifts: [shift], overridable: false });
+  it('kept or reduced is not new; bigger, elsewhere or in another role is', () => {
+    expect(addedViolations([over(3)], [over(3)])).toEqual([]);
+    expect(addedViolations([over(3)], [over(2)])).toEqual([]);
+    expect(addedViolations([over(2)], [over(3)])).toEqual([over(3)]);
+    expect(addedViolations([over(2)], [over(2, '1:m')])).toEqual([over(2, '1:m')]);
+    expect(addedViolations([over(2)], [{ ...over(2), role: 'cook' }])).toHaveLength(1);
+  });
+  it('structure may be kept, a minors\' rule never', () => {
+    expect(neverKept(over(2))).toBe(false);
+    expect(neverKept({ code: 'MINOR_NIGHT', rule: 'Y12', employeeId: 'd', shifts: ['0:c'], overridable: false })).toBe(true);
+    expect(neverKept({ code: 'REST', rule: 'Y10', employeeId: 'd', shifts: ['0:c'], overridable: false })).toBe(true);
   });
 });
