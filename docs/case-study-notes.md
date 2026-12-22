@@ -11,7 +11,7 @@ links to the evidence. Numbers come from generated result files, never typed fro
   nothing returned the same nothing five times, so the check reported "identical ×5" for runs that had failed.
 - **How it was caught.** Reading the per-run assignment counts next to the PASS column: zero assignments with a PASS.
 - **Fix.** Identity only counts when every run is non-empty; the report shows the assignment count per run, and the
-  tests assert non-empty schedules (commit 298e9a1).
+  tests assert non-empty schedules (commit d8e2608).
 - **Lesson.** An equality check needs a guard against the trivial case on both sides.
 
 ### highs-js dropped the solution under a node limit
@@ -19,7 +19,7 @@ links to the evidence. Numbers come from generated result files, never typed fro
 - **What happened.** The legacy one-shot `solve()` of the `highs` npm package returned no schedule when a MIP limit
   (the node budget we needed for determinism) stopped the search, even though HiGHS had an incumbent.
 - **Fix.** The persistent Model API (`withModel`, highs ≥ 1.16) keeps the incumbent and exposes the dual bound
-  (commit 298e9a1). `mip_max_nodes: 0` errors, so the smallest budget is 1.
+  (commit d8e2608). `mip_max_nodes: 0` errors, so the smallest budget is 1.
 - **Lesson.** A deterministic budget is only useful if the library returns what it found when the budget runs out.
 
 ### The "standard-s1 regression" was the denominator
@@ -33,7 +33,7 @@ links to the evidence. Numbers come from generated result files, never typed fro
 
 ### Held-out discipline
 
-- **What.** Ten held-out weeks (seeds 500+) were frozen and committed (baa6fb1) **before** the heuristic fix and never run
+- **What.** Ten held-out weeks (seeds 500+) were frozen and committed (c50367c) **before** the heuristic fix and never run
   while that fix was developed. ADR-001 quotes quality on those weeks; the 23 tuning weeks flatter the heuristic
   (tuning 22/23 vs held-out 9/10 for the race).
 - **Lesson.** Freeze the evaluation set before you tune, and say which set a number comes from.
@@ -54,7 +54,7 @@ links to the evidence. Numbers come from generated result files, never typed fro
   4 h morning and a 9 h evening shift on the same day: 13 h, over the 12 h daily cap (A6). Every single shift was legal,
   and the spike always ran with one shift per day, so it only checked per-shift durations.
 - **Fix.** Per-employee day caps (A6/Y2) and eve-of-rest caps (A4/Y3) summed over the day in the model, the heuristic,
-  the HiGHS LP and the explainer (commit 0323a40).
+  the HiGHS LP and the explainer (commit 9920105).
 - **Lesson.** The independent validator plus random instances found what hand-written cases did not.
 
 ### A benchmark run contaminated by my own tests
@@ -62,7 +62,7 @@ links to the evidence. Numbers come from generated result files, never typed fro
 - **What happened.** While re-running the benchmarks after the Friday-lead change, I kept developing and ran test suites
   and a browser check on the same machine. The objective numbers are deterministic (node and iteration budgets), but
   the wall-clock times of that run were not trustworthy.
-- **Fix.** The run was discarded and restarted with nothing else running; PROGRESS.md's environment rules now say so
+- **Fix.** The run was discarded and restarted with nothing else running; the benchmark rules now say so
   explicitly, and the CI gate runs alone (one fork, no parallel files).
 - **Lesson.** Timing results are only as clean as the machine; write the rule where the next session will read it.
 
@@ -92,7 +92,7 @@ links to the evidence. Numbers come from generated result files, never typed fro
 
 ### OKR-3: the ledger halves the spread, and a perfect-foresight oracle shows the target's real ceiling
 
-- **What we measured.** Real 4-week sequences (same staff, weekly availability varies; frozen before tuning, 52bd0f0).
+- **What we measured.** Real 4-week sequences (same staff, weekly availability varies; frozen before tuning, 01acca5).
   Week-by-week race with the fairness ledger vs without it, on the 5 tuning sequences: weekend spread 1.3–4.0 with
   the ledger vs 3–6 without; closing 1.0–2.3 vs 3–5. OKR-3 Passable is ≤ 2 on both.
 - **Is it the solver?** No. Solving every week with 20,000 HiGHS nodes left week 4's objective unchanged and the spread

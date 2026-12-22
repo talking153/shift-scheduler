@@ -130,7 +130,7 @@ Sources used: Kol Zchut (kolzchut.org.il) and the law text (Hebrew Wikisource tr
 | K9 | https://www.kolzchut.org.il/he/הפסקות_בעבודה_לנוער | 2026-06-23 |
 | T1 | https://teen.kolzchut.org.il/he/זכות:שעות_עבודה_לבני_נוער | 2024-10-28 |
 
-| E1 | https://meyda.education.gov.il/files/Pop/0files/student-rights/Youth-rights-at-work-Hebrew.pdf (Ministry of Education, "הזכות לדעת" no. 2, based on the Ministry of Labor guide) — extracted text: [imports/edu-youth-rights-at-work-2026-03-29.txt](imports/edu-youth-rights-at-work-2026-03-29.txt) | 2026-03-29 |
-| E2 | https://meyda.education.gov.il/files/YeledNoarBesikun/noarlaw.pdf (Ministry of Education compendium of youth laws, undated) — s.24–26 excerpt: [imports/edu-noarlaw-s24-s26-excerpt.txt](imports/edu-noarlaw-s24-s26-excerpt.txt) | undated |
+| E1 | https://meyda.education.gov.il/files/Pop/0files/student-rights/Youth-rights-at-work-Hebrew.pdf (Ministry of Education, "הזכות לדעת" no. 2, based on the Ministry of Labor guide) | 2026-03-29 |
+| E2 | https://meyda.education.gov.il/files/YeledNoarBesikun/noarlaw.pdf (Ministry of Education compendium of youth laws, undated) — s.24–26 | undated |
 
 All accessed 2026-12-03. Full claim list: [digests/labor-law-r1-1.md](digests/labor-law-r1-1.md).

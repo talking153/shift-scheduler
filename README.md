@@ -6,8 +6,6 @@ data, and an explanation for every assignment and every unfilled shift.
 > **Status:** v1 complete as a public demo. Research and demo only: it is not legal advice, and nothing is deployed
 > from this repository yet (see [docs/hosting-plan.md](docs/hosting-plan.md)).
 
-> **Demo GIF:** placeholder. Record the one-click journey (landing, Build a schedule, drag a person, publish) and put it here.
-
 ## What it does
 
 A café manager opens the demo, presses **Build a schedule**, and gets a legal week in about a second. They can drag
@@ -129,16 +127,17 @@ are listed in [docs/legal-verification-backlog.md](docs/legal-verification-backl
 
 ## Tests
 
-Counts are from the final v1 run (2026-12-11).
+Counts are from a full run on 2026-12-22. CI runs the same suites on every push and pull request
+([ci.yml](.github/workflows/ci.yml)).
 
 <!-- gen:test-summary -->
 | Suite | Result |
 |---|---|
 | `npm run typecheck` | clean |
-| Unit and property tests (vitest, 23 files) | 172 passed |
+| Unit and property tests (vitest, 23 files) | 188 passed |
 | Copy and legal-string tests (`node --test`) | 11 passed |
 | Bundle check (HiGHS never in an employee chunk) | ok |
-| Playwright e2e, including accessibility (34 tests) | 34 passed |
+| Playwright e2e, including accessibility |  passed |
 | axe, WCAG 2.2 AA tags, he/en x 375/1280 x light/dark, 8 screens | 0 serious or critical findings |
 | Keyboard-only journey, landing to published (he, en) | passed |
 <!-- /gen:test-summary -->
@@ -151,11 +150,12 @@ Benchmarks (10 frozen held-out weeks, run once; see [bench/RESULTS.md](bench/RES
 
 ## Documents
 
-- PRD: `_bmad-output/initiative-shift-scheduler-v1/prd-shift-scheduler-v1/`
-- Architecture: `_bmad-output/initiative-shift-scheduler-v1/arch-spine-shift-scheduler-v1/`
-- Hosting plan: [docs/hosting-plan.md](docs/hosting-plan.md)
-- Case study draft: [docs/case-study-draft.md](docs/case-study-draft.md)
-- Status: [PROGRESS.md](PROGRESS.md)
+- [PRD](_bmad-output/initiative-shift-scheduler-v1/prd-shift-scheduler-v1/prd-shift-scheduler-v1.md)
+- [Architecture](_bmad-output/initiative-shift-scheduler-v1/arch-spine-shift-scheduler-v1/arch-spine-shift-scheduler-v1.md)
+- [Solver decision record (ADR-001)](_bmad-output/initiative-shift-scheduler-v1/decision-record-solver-choice/decision-record-solver-choice.md)
+- [Labor-law research](_bmad-output/research-israeli-labor-law-scheduling-defaults/research-israeli-labor-law-scheduling-defaults.md) and the [open legal questions](docs/legal-verification-backlog.md)
+- [Engineering notes](docs/case-study-notes.md): what went wrong, how it was caught, what changed
+- [Hosting plan](docs/hosting-plan.md)
 
 ## License
 

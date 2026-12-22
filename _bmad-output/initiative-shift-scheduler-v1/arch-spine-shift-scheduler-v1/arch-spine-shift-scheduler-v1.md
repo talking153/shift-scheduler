@@ -6,7 +6,6 @@ created: "2026-12-04"
 updated: "2026-12-04"
 sources:
   - ../prd-shift-scheduler-v1/prd-shift-scheduler-v1.md
-  - ../../brief-shift-scheduler/brief-shift-scheduler.md
   - ../decision-record-solver-choice/decision-record-solver-choice.md
   - ../../../spikes/solver/results/RESULTS.md
 ---

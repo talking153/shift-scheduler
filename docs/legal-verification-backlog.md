@@ -1,7 +1,7 @@
 # Legal-verification backlog
 
 Rule-set values (`packages/shared/rules/il-v1.json`) whose legal basis is not yet confirmed against the official law
-text (Nevo / Knesset / the Ministry of Labor). Each one is enforced with the default the project owner approved and shown in the app as
+text (Nevo / Knesset / the Ministry of Labor). Each one is enforced with the approved default and shown in the app as
 "default, not legal advice". The research behind them:
 [labor-law research](../_bmad-output/research-israeli-labor-law-scheduling-defaults/research-israeli-labor-law-scheduling-defaults.md).
 

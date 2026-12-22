@@ -1,7 +1,8 @@
 # Hosting plan (plan only, nothing is deployed)
 
 Goal: a public demo that costs nothing or close to it, for one portfolio project with light traffic.
-Free-tier limits and prices change often: **[VERIFY] each provider's current free tier before committing.**
+Free-tier limits and prices change often: check each provider's current free tier before
+committing.
 
 ## What has to be hosted
 
@@ -27,8 +28,8 @@ Alternative if one box is simpler: a single small VPS (about 5 USD/month) runnin
 `dist/` and proxies `/api`. No cold starts, one origin, no proxy rules, but you own the patching.
 
 Cold start is the main downside of free API tiers. For a portfolio demo, either accept ~30-60 s on the first
-click (the landing page can show a "waking up the server" state) or use a free uptime pinger on `/api/v1/health`
-**[VERIFY the provider's terms allow it]**.
+click (the landing page can show a "waking up the server" state) or use a free uptime pinger on `/api/v1/health`,
+if the provider's terms allow it.
 
 ## Environment variables (API)
 
@@ -48,7 +49,7 @@ The web app has no build-time environment variables.
 ## Steps
 
 1. **Database.** Create an Atlas M0 cluster, one database user, and an IP allow-list entry for the API host
-   (free-tier hosts have no fixed IP: allow `0.0.0.0/0` and rely on the strong user password **[VERIFY]**).
+   (free-tier hosts have no fixed IP: allow `0.0.0.0/0` and rely on a strong, unique user password).
 2. **API.** Create the web service from the repo: build command `npm ci`, start command
    `npm run start -w @shift-scheduler/api`, Node 24 (`.nvmrc`). Set the variables above. Check
    `GET /api/v1/health` returns `{"ok":true,...}`.
@@ -59,8 +60,8 @@ The web app has no build-time environment variables.
    proxy is there, `2` when the static host's `/api` rewrite adds another. Unset, all visitors share one creation limit;
    too high, a visitor can fake an address and escape it. Check with two different networks after deploying.
 5. **Smoke test on the live URL.** Landing → Build a schedule → drag → publish → open the share link in a phone
-   browser (OKR-1 real-phone timing is still untested) → Reset demo. Run `npm run test:e2e` against the live URL by
-   pointing `baseURL` at it **[VERIFY: the config starts local servers today]**.
+   browser (OKR-1 real-phone timing is still untested) → Reset demo. The Playwright config
+   starts its own local servers today; running it against the live URL needs a config option first.
 6. **Domain (optional).** A custom domain on the static host; the API stays behind the proxy, so no DNS work for it.
 7. **Operations.** Sandboxes purge themselves (lazily and hourly). Watch Atlas storage once; it should stay flat.
 

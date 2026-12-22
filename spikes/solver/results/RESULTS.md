@@ -9,7 +9,7 @@ Reproduce: `npm run bench` → `node src/bench-hybrid.js` → `npm run bench:bro
 - **Instances.** 30 employees, synthetic café data, 27 shifts a week and 124 positions. The day templates are morning, after-school, evening and closing, plus a short Friday shift. A shift lead is a per-template setting: required on every shift except the after-school one, which runs inside the evening shift and its lead.
   - 20 standard weeks and 3 "tight" weeks. The tight weeks have Saturday-evening barista shortages, so they force unfilled positions.
   - 3 simulations of 4 weeks each, with fairness history carried forward from week to week.
-  - **A held-out set of 10 weeks** (seeds 500+: 8 standard, 2 tight; `src/heldout.js`). It was committed (baa6fb1) before the heuristic fix and never run while that fix was developed. Quality claims for the ADR use these weeks; the 23 tuning weeks flatter the heuristic.
+  - **A held-out set of 10 weeks** (seeds 500+: 8 standard, 2 tight; `src/heldout.js`). It was committed (c50367c) before the heuristic fix and never run while that fix was developed. Quality claims for the ADR use these weeks; the 23 tuning weeks flatter the heuristic.
 - **Hard rules enforced.** The approved rule set (A1, A2, A6, A9+A7, Y2–Y5, Y7, Y11, Y12).
   - The Shabbat window runs from Friday sunset to Saturday nightfall, computed per week date and business location. Minors never work in it.
   - Adults work in it only if the business setting "operates on the weekly rest day (requires a permit)" is on. It is on for the demo café, and the instance then carries a warning with its sources. When it is off, the window has no shifts and the validator rejects any assignment inside it.
@@ -40,7 +40,7 @@ Reproduce: `npm run bench` → `node src/bench-hybrid.js` → `npm run bench:bro
    The one week every candidate fails, standard-s502, has an unproven optimum. Even the 8-core reference is 22% from the bound there, so the "gap" is mostly bound slack.
 3. **The "standard-s1 regression" was the denominator.** Removing the after-school lead removed that week's unfilled positions. The objective fell from about 200k to 13k, and the heuristic's unchanged absolute miss (3,400–4,100 points) became a 20% relative gap. That is why OKR-7 now has an absolute floor.
 4. **The heuristic's real weakness: the fairness plateau.** Fairness is max − min, and the employees who should take a weekend or closing shift are often at their weekly-hours cap, so random moves don't find the improving swap.
-   - Directed moves with a short ejection chain (commit 8b68a80) raised the tuning weeks within 5% from 14–15/23 to 16–17/23.
+   - Directed moves with a short ejection chain (commit 1ced22c) raised the tuning weeks within 5% from 14–15/23 to 16–17/23.
    - A tie-breaking surrogate was tried and dropped: no gain, and it hurt at larger weights.
 5. **HiGHS (WASM)** reports its own dual bound, but a 50-node budget is no guarantee: on held-out s503 it left one more position unfilled than the heuristic (+113,500 points).
 6. **Hybrids** (section 10): both show the heuristic schedule first (about 0.83 s median) and keep the better of the two. Held-out, Node, cold start included:

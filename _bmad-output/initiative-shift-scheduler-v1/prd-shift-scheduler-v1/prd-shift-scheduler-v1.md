@@ -6,8 +6,6 @@ status: final
 created: "2026-12-03"
 updated: "2026-12-05"
 sources:
-  - "../../brief-shift-scheduler/brief-shift-scheduler.md"
-  - "../../research-shift-scheduling-competitors/research-shift-scheduling-competitors.md"
   - "../../research-israeli-labor-law-scheduling-defaults/research-israeli-labor-law-scheduling-defaults.md"
   - "the project owner's PRD answers (chat, 2026-12-03)"
 ---
@@ -27,7 +25,7 @@ sources:
 
 ## Problem and users
 
-**Reader and inputs:** for the project owner and the coding agents building v1; it builds on the [Brief](../../brief-shift-scheduler/brief-shift-scheduler.md), the [competitor research](../../research-shift-scheduling-competitors/research-shift-scheduling-competitors.md) and the [labor-law research](../../research-israeli-labor-law-scheduling-defaults/research-israeli-labor-law-scheduling-defaults.md).
+**Reader and inputs:** for the project owner and the coding agents building v1; it builds on the [labor-law research](../../research-israeli-labor-law-scheduling-defaults/research-israeli-labor-law-scheduling-defaults.md).
 
 The manager of a small Israeli café (5–40 employees, single branch) turns WhatsApp-scattered constraints into a weekly schedule by hand. The schedule has to keep a shift lead on every shift, cover roles, respect rest and hour limits (including minors' rules), and split Fridays and closings fairly. *(Problem unvalidated — field validation is a backlog item before the case study.)* v1 is a Hebrew-first web tool. Employees submit constraints by link. An automatic scheduler builds a week that never breaks a hard rule, and it explains every assignment and every unfilled shift.
 
@@ -72,7 +70,7 @@ The manager of a small Israeli café (5–40 employees, single branch) turns Wha
 
 ## Scope and non-goals
 **In now**
-- Everything in the [Brief's v1 scope](../../brief-shift-scheduler/brief-shift-scheduler.md#scope), across E01–E06.
+- Everything described under epics E01–E06 below.
 - Per-visitor isolated demo sandbox, deleted 24 h after creation.
 - Real employee constraint links: unguessable per-employee tokens, with expiry, and revocable.
 - v1 deploys only the demo: every manager session is a DemoSandbox. Real links exist so a visitor can open the employee flow on their phone. No non-sandbox manager surface is exposed.
