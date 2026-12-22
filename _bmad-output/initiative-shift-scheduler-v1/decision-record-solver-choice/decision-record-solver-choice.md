@@ -109,13 +109,13 @@ Browser columns for 3 and 4: 6 weeks per profile, headless Edge, one fresh brows
 The case for each option:
 
 - **1. Heuristic only: the best held-out quality per second, and the leanest delivery.** On the held-out weeks it equals or beats every 1-core exact configuration (9/10 vs 8/10). It is the only option that is comfortably fast on a throttled phone (3.4 s), and it ships 13 KB instead of 1.3 MB. Against it:
-  - it has no bound of its own, so OKR-7 has to be measured by an external oracle in CI;
+  - it has no bound of its own, so OKR-7 has to be measured by an external oracle in the benchmark;
   - on the tuning weeks it is the weakest (17/23);
   - it is weaker on multi-week closing fairness.
 - **2. HiGHS only: one engine, a self-reported bound, the best tuning quality per engine.** Against it:
   - on a 4x-throttled phone the solve takes about 18 s, and the first visit spends 13.6 s just loading the WASM. That breaks OKR-1 on mobile.
   - It also missed an unfilled slot on held-out week s503: a 50-node budget is not a guarantee.
-- **3. Hybrid race: the best user-facing profile.** A legal, explained schedule arrives in under 1 s (meeting the OKR-1 stretch). HiGHS then improves it in the background and reports a bound, so OKR-7 is self-measured in production too, not only in CI. It never does worse than either engine alone. Against it: two engines to maintain, a "schedule improved" UI state to design, and the 1.3 MB WASM download.
+- **3. Hybrid race: the best user-facing profile.** A legal, explained schedule arrives in under 1 s (meeting the OKR-1 stretch). HiGHS then improves it in the background and reports a bound, so OKR-7 is self-measured in production too, not only in the benchmark. It never does worse than either engine alone. Against it: two engines to maintain, a "schedule improved" UI state to design, and the 1.3 MB WASM download.
 - **4. Warm start: the best tuning quality** (22/23), with zero median absolute gap. Against it: with a MIP start, HiGHS ran about 2× longer than from scratch (median 7.4 s vs 3.3 s, max 13.9 s), so its worst final result misses OKR-1 Passable (10 s). On held-out it is no better than option 3.
 - **CP-SAT: the strongest exact solver, but it doesn't fit the hosting.** With 8 cores it proves the optimum on most weeks, which makes it the right *reference*. With 1 core and a deterministic budget, its held-out result is 8/10, with one week 212,880 points off (two more unfilled positions). In an earlier run, on the instances before the template change, it returned no schedule at all in 6 of 23 weeks (status UNKNOWN); in the final run it always returned one. It also needs a Python server, which brings the cold start that driver #2 rules out.
 
@@ -128,7 +128,7 @@ The case for each option:
 - Explanations are always computed from the constraint model after the final schedule, independent of the solver.
 - A post-solve **explanation polish** (single-replacement local search to a fixpoint) makes "no single replacement improves this assignment" true for every assignment, whichever engine produced the schedule.
 - A server-side Node fallback runs the same code when the browser can't (no WASM support, or a low-memory device).
-- CI keeps HiGHS (and the CP-SAT 8-worker reference, offline only) as a quality oracle on the frozen held-out set.
+- The benchmark gate (`npm run bench:gate`, run manually, not in CI) keeps HiGHS (and the CP-SAT 8-worker reference, offline only) as a quality oracle on the frozen held-out set.
 
 Why it wins on the project owner's drivers:
 1. **Fidelity:** explanations come from the model, plus the polish → 100% honest by construction. [ASSUMPTION: the polish is not built yet. It is an E01 story, verified by the honesty metric = 100% on the held-out set.]
@@ -178,7 +178,7 @@ Note on the browser data: `hybrid.js` changed to `pickFinal` at 19:51 UTC, durin
 - **Easier:**
   - no backend compute or cold start for the solve;
   - per-visitor isolation comes for free (each visitor computes on their own device);
-  - OKR-7 can be measured on every real build, not just in CI;
+  - OKR-7 can be measured on every real build, not just in the benchmark;
   - explanations survive any future solver swap.
 - **Harder or costlier:**
   - Two engines must stay consistent with one model. That needs a shared model builder and a CI check that both produce validator-clean output (it exists in the spike).
@@ -189,19 +189,19 @@ Note on the browser data: `hybrid.js` changed to `pickFinal` at 19:51 UTC, durin
   - **OKR-3 over 4 weeks is not met by any candidate.** In 3 simulations, the cumulative spreads are 2–6, against Passable ≤ 2. Fixing it is objective design (history-aware fairness), not solver choice. E01 must fix it before the UI epics.
   - **The heuristic's fairness plateau.** Directed moves improved it; the residual is covered by HiGHS in the race.
 - **Follow-up work:**
-  - E01 stories: the shared model, both engines in a worker, explanation polish, the Node fallback, the OKR-7 CI oracle on held-out weeks, and the OKR-3 multi-week fix.
+  - E01 stories: the shared model, both engines in a worker, explanation polish, the Node fallback, the OKR-7 benchmark oracle on held-out weeks, and the OKR-3 multi-week fix.
   - Real-phone measurement, and a Lighthouse run against a real deploy (the project owner approves any deploy).
 
 ## Confirmation
 
-- **CI on every PR, against the frozen held-out set:** OKR-7 pass @5% (rel ≤ 5% or abs ≤ 1,000) on at least 9/10 weeks; INV-8 identical ×5, idle and under CPU load (`determinism-load.js`); zero validator violations; honesty 100% after the polish.
-- **The OKR-1 benchmark in CI:** first result ≤ 1 s and final result ≤ 10 s on the desktop profile.
+- **Benchmark gate, run manually with `npm run bench:gate` (not in CI), against the frozen held-out set:** OKR-7 pass @5% (rel ≤ 5% or abs ≤ 1,000) on at least 9/10 weeks; INV-8 identical ×5, idle and under CPU load (`determinism-load.js`); zero validator violations; honesty 100% after the polish.
+- **The OKR-1 benchmark, in the same manual gate:** first result ≤ 1 s and final result ≤ 10 s on the desktop profile.
 - **After deploy (the project owner approves):** a timed "Build schedule" on a real mid-range phone.
 - **Revisit** if a real café's week is more than 2× larger, or the held-out pass rate drops below 9/10.
 
 ## E01 amendments (2026-12-04)
 
-Measured by the CI gate (`npm run bench:gate`, `bench/results/gate.json`) on the real engine pipeline, not the spike.
+Measured by the benchmark gate (`npm run bench:gate`, run manually, not in CI; `bench/results/gate.json`) on the real engine pipeline, not the spike.
 
 1. **Friday short shift no longer requires a lead (the project owner).** The spike benchmarks were re-run (commit a3a7de3). Held-out
    OKR-7 for the race at 1M iterations / 50 nodes fell from 9/10 to **8/10**: on standard-s503 every budgeted solver
@@ -220,7 +220,7 @@ Measured by the CI gate (`npm run bench:gate`, `bench/results/gate.json`) on the
    - Approved by the project owner (2026-12-05): an engineering change inside option 3, not a new option.
 
 
-1. ~~The explanation polish is not built yet.~~ Built (story 1.7); honesty = 100% on all 10 held-out weeks in the CI gate.
+1. ~~The explanation polish is not built yet.~~ Built (story 1.7); honesty = 100% on all 10 held-out weeks in the benchmark gate.
 2. With the WASM loaded without blocking, the first draft on a cold mobile visit is about the heuristic-only figure (6.3 s). Not yet measured.
 3. A real slow phone running the worker is no slower than the 6×-throttled main thread. This decides whether the 300 s hang guard can fire; it is measured in the real-phone test.
 
