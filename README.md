@@ -142,11 +142,42 @@ Counts are from a full run on 2026-12-22. The CI workflow is set to run the same
 | Keyboard-only journey, landing to published (he, en) | passed |
 <!-- /gen:test-summary -->
 
-Benchmarks (10 frozen held-out weeks, never used for tuning; recorded 2026-12-05, see [bench/RESULTS.md](bench/RESULTS.md)):
+Benchmarks (recorded 2026-12-05, see [bench/RESULTS.md](bench/RESULTS.md)):
 
-- OKR-7 (optimality gap, relative ≤ 5% or absolute ≤ 1,000 points): **9/10**
+- OKR-7 (optimality gap, relative ≤ 5% or absolute ≤ 1,000 points): **9/10** held-out weeks
 - Draft ≤ 0.70 s, final ≤ 8.9 s on the benchmark laptop; 0 violations; determinism identical ×5
 - Fairness over 4-week sequences, held-out v3: Passable 10/10, Good 9/10, Excellent 9/10
+
+### How the held-out data was used
+
+Held-out results were looked at during development, and some solver changes followed from them. By the project's records
+no parameter was picked by its score on held-out data, but only the last set (fairness v3) is an untouched, one-shot test.
+
+**Solver, 10 weeks** (frozen in `4fc53b3`, before the heuristic was improved):
+
+1. The first results, 9/10 for the race, were part of the comparison that chose the solver design (ADR-001).
+2. A product decision then removed the shift-lead requirement from the short Friday shift. That changed the held-out weeks
+   too, and the race fell to 8/10 (`a3a7de3`).
+3. That miss prompted a solver change: a second, deeper heuristic run. Its budget was chosen on the 23 tuning weeks only
+   (22/23 to 23/23) and then checked on the held-out weeks: 9/10 (`e4ab38f`).
+4. The first gate run also missed the 1 s draft target on 5 of the 10 weeks. The heuristic was then made about 2x faster, with
+   identical schedules (`7ee09c4`).
+5. The fairness objective changed twice after that (below). The same 10 weeks were re-run each time, with recomputed
+   reference bounds: 9/10 both times. The figures above are from the last run; an earlier run the same day, on a busy machine, gave the same
+   schedule quality but missed the time targets.
+
+**Fairness, 4-week sequences:**
+
+1. The first held-out set (901-905) was run once by accident before any tuning. It was retired to reference only. The
+   fairness definition was then changed from a spread to a deviation from each employee's fair share (`965d7d9`), because
+   the old target could not be met on the tuning sequences even with perfect foresight.
+2. The second (701-705) failed on 2 of 5 sequences. After that, the fairness definition, and with it the solver objective,
+   was changed to follow each employee's availability (`0bd276a`). It was the second change of definition made after
+   seeing results; the target of ≤ 2 shifts stayed the same.
+3. The third (721-730) was frozen before that change (`1998866`) and run exactly once, after it. No solver or metric
+   change followed. The fairness figures above are from this set.
+
+The benchmark gates run on demand (`npm run bench:gate`, `npm run bench:fairness`); they are not part of the CI workflow.
 
 ## Documents
 
