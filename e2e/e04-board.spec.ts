@@ -104,6 +104,45 @@ test.describe('E04 week board', () => {
   });
 });
 
+test.describe('E04 shift labels name the day once', () => {
+  for (const [lang, twice, shown] of [
+    ['en', /(Friday|Saturday)\W+(\w+\W+)?\1/i, 'Saturday morning'],
+    ['he', /(שישי|שבת)[^\p{L}]+(\p{L}+[^\p{L}]+)?(יום )?\1/u, 'שבת בוקר'],
+  ] as const) {
+    test(`missing list, fill sheet, ticket names, drag message (${lang})`, async ({ page }) => {
+      await page.setViewportSize(SIZES.desktop);
+      await loadDemo(page);
+      await boardReady(page, lang);
+      const sat = page.locator('[data-testid="ticket"][data-key="6:sat-morning"]');
+      for (const key of ['5:fri-morning', '5:fri-short', '6:sat-morning', '6:sat-closing']) {
+        expect(await page.locator(`[data-testid="ticket"][data-key="${key}"]`).getAttribute('aria-label')).not.toMatch(twice);
+      }
+      await sat.getByTestId('empty-slot').first().click();
+      const title = await page.locator('dialog.sheet').getAttribute('aria-label');
+      expect(title).toContain(shown);
+      expect(title).not.toMatch(twice);
+      await page.keyboard.press('Escape');
+      await solveBoard(page);
+      // take one person off Saturday morning: the missing list names that shift
+      await sat.getByTestId('menu-btn').first().click();
+      await page.getByTestId('remove-btn').click();
+      const item = page.getByRole('button', { name: shown, includeHidden: true }).and(page.locator('.underline')).first();
+      await expect(item).toBeAttached();
+      expect(await item.textContent()).not.toMatch(twice);
+      // drag a Saturday person over another Saturday shift
+      const grip = sat.locator('.grip').first();
+      await grip.scrollIntoViewIfNeeded();
+      await grip.focus();
+      await page.keyboard.press('Space');
+      await page.keyboard.press('ArrowDown');
+      await expect(page.getByTestId('drag-hint')).toContainText(lang === 'en' ? 'Saturday' : 'שבת');
+      expect(await page.getByTestId('drag-hint').innerText()).not.toMatch(twice);
+      expect(await page.getByTestId('drag-live').innerText()).not.toMatch(twice);
+      await page.keyboard.press('Escape');
+    });
+  }
+});
+
 test.describe('E04 week board, touch', () => {
   test.use({ hasTouch: true, viewport: { width: 375, height: 812 } });
   test('touch drag (long press, then move) shows the live hint and drops', async ({ page }) => {

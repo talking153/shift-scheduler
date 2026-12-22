@@ -153,6 +153,7 @@ try {
   await scrollTo(BOARD_SCROLL, 1.2);
 
   const { a, b } = await findSwap();
+  await page.evaluate(() => document.activeElement?.blur()); // no focus ring left over from the search
   await page.mouse.move(mouse.x, mouse.y);
   await moveTo(a, 0.9);
   await hold(0.3);

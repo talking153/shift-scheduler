@@ -98,7 +98,7 @@
     "close": "Close",
     "noShifts": "No shifts",
     "ticket": {
-      "aria": "{{label}}, {{day}} {{from}} to {{to}}. Assigned: {{names}}. Missing: {{missing}}",
+      "aria": "{{shift}}, {{from}} to {{to}}. Assigned: {{names}}. Missing: {{missing}}",
       "nobody": "nobody"
     },
     "hint": "How to edit: “+ Add” puts someone on a shift · drag a name to another shift to move or swap · ⋯ on a card moves, removes or locks.",

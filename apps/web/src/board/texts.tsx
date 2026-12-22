@@ -2,19 +2,28 @@
 // labour rule is rendered from `law.rule.<id>` with the rule set's own parameters and its citation (MASTER 8a).
 import type { TFunction } from 'i18next';
 import type { RuleSet } from '@shift-scheduler/shared';
-import { LawText } from '../setup/ui';
+import { dayName, LawText } from '../setup/ui';
 import type { BoardView } from './view';
 
 export interface Names { name(employeeId: string): string; nameOf(engineIndex: number): string; role(id: string): string; shift(key: string): string; label(key: string): string }
 
-export function namesFor(view: BoardView, roles: { id: string; label: { he: string; en: string } }[], lang: 'he' | 'en', dayName: (d: number) => string, templates: { id: string; label: { he: string; en: string } }[]): Names {
+// Day names as they appear inside a shift's own name, in both languages ("Saturday morning", "שבת בוקר", "בוקר בשבת").
+const IN_NAME = [0, 1, 2, 3, 4, 5, 6].map((d) => new RegExp(`(?<!\\p{L})(?:${dayName(d, 'en')}|[בהול]?${dayName(d, 'he').replace(/^יום /, '')})(?!\\p{L})`, 'iu'));
+
+/** A shift's name with its day, said once: the day is added unless the name already says that day (and no other day). */
+function withDay(label: string, day: number, lang: 'he' | 'en'): string {
+  const said = IN_NAME.flatMap((re, d) => (re.test(label) ? [d] : []));
+  return said.length === 1 && said[0] === day ? label : `${dayName(day, lang)} ${label}`;
+}
+
+export function namesFor(view: BoardView, roles: { id: string; label: { he: string; en: string } }[], lang: 'he' | 'en', templates: { id: string; label: { he: string; en: string } }[]): Names {
   const byKey = new Map(view.inst.employees.map((e) => [e.key, e.name]));
   return {
     name: (id) => byKey.get(id) ?? id,
     nameOf: (i) => view.inst.employees[i]?.name ?? '?',
     role: (id) => roles.find((r) => r.id === id)?.label[lang] ?? id,
     label: (key) => { const t = key.split(':')[1] ?? ''; return templates.find((x) => x.id === t)?.label[lang] ?? t; },
-    shift: (key) => `${dayName(Number(key.split(':')[0]))} ${templates.find((x) => x.id === (key.split(':')[1] ?? ''))?.label[lang] ?? key}`,
+    shift: (key) => withDay(templates.find((x) => x.id === (key.split(':')[1] ?? ''))?.label[lang] ?? key, Number(key.split(':')[0]), lang),
   };
 }
 

@@ -156,7 +156,7 @@ function TicketCard(p: CardProps) {
   const flagged = found.length > problems.length;
   const names = tk.slots.flatMap((s) => s.chips.map((c) => p.names.name(c.employeeId)));
   const data = p.hover && p.dragging ? (p.hover.kind) : undefined;
-  const aria = t('board.ticket.aria', { label, day: dayName(tk.day, lang), from: toHHMM(tk.start), to: toHHMM(tk.end), names: names.length ? names.join(', ') : t('board.ticket.nobody'), missing: tk.missing });
+  const aria = t('board.ticket.aria', { shift: p.names.shift(tk.key), from: toHHMM(tk.start), to: toHHMM(tk.end), names: names.length ? names.join(', ') : t('board.ticket.nobody'), missing: tk.missing });
   return (
     <article ref={setNodeRef} id={`ticket-${tk.key.replace(':', '-')}`} className={`ticket t-${tk.kind}`} aria-label={aria} data-problem={problems.length > 0 ? 'true' : flagged ? 'override' : 'false'} data-drop={data} data-testid="ticket" data-key={tk.key}>
       <div className="t-head"><KindIcon kind={tk.kind} />{label}<time>{toHHMM(tk.start)}–{toHHMM(tk.end)}</time></div>

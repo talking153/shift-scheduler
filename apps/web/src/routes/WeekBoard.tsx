@@ -71,7 +71,7 @@ export default function WeekBoard() {
     return () => clearTimeout(id);
   }, [view, placed]);
 
-  const names = useMemo(() => (view && input ? namesFor(view, input.business.roles, lang, (d) => dayName(d, lang), input.templates) : null), [view, input, lang]);
+  const names = useMemo(() => (view && input ? namesFor(view, input.business.roles, lang, input.templates) : null), [view, input, lang]);
   const overrideKeys = useMemo(() => new Set(overrides.map(assignKey)), [overrides]);
 
   /** Saves through the gate; on any failure the board goes back to what is stored and says what happened. */
