@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { TopBar } from '../ui/TopBar';
 import { Check } from '../board/icons';
-import { api, ApiFailure, type LinkStatus, type SetupData } from '../setup/api';
+import { useLatest } from '../setup/useLatest';
+import { api, ApiFailure, logFailure, type LinkStatus, type SetupData } from '../setup/api';
 import { btnCls, ErrorSummary, Field, inputCls, primaryBtnCls, useAction } from '../setup/ui';
 
 // Manager links (E03): issue each employee's personal availability link for a week, share it, see who has sent.
@@ -30,12 +31,20 @@ export default function ManagerLinks() {
   const pickWeek = (w: string) => { setWeek(w); if (isSunday(w)) setSp((p) => { p.set('week', w); return p; }, { replace: true }); };
   const back = ok ? `?week=${week}` : '';
 
+  const supersede = useLatest();
   const load = useCallback(async () => {
+    const signal = supersede();
     try {
-      const s = await api.setup(); setSetup(s);
-      setStatus(isSunday(week) ? (await api.linkStatus(week)).links : []);
-    } catch (e) { if (e instanceof ApiFailure && e.code === 'NO_SESSION') setNoSession(true); }
-  }, [week]);
+      const s = await api.setup(signal);
+      if (signal.aborted) return;
+      setSetup(s);
+      const links = isSunday(week) ? (await api.linkStatus(week, signal)).links : [];
+      if (!signal.aborted) setStatus(links);
+    } catch (e) {
+      if (signal.aborted) return;
+      if (e instanceof ApiFailure && e.code === 'NO_SESSION') setNoSession(true); else logFailure('Loading the links', e);
+    }
+  }, [week, supersede]);
   useEffect(() => { setConfirmReset(null); void load(); }, [load]);
 
   const urlOf = (token: string) => `${location.origin}/e/${token}${i18n.language === 'en' ? '?lang=en' : ''}`;

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RuleSet } from '@shift-scheduler/shared';
-import { api, ApiFailure, type BoardOverride, type PublishSummary } from '../setup/api';
+import { useLatest } from '../setup/useLatest';
+import { api, ApiFailure, logFailure, type BoardOverride, type PublishSummary } from '../setup/api';
 import { dateOf } from '../setup/ui';
 import { Sheet } from './BoardGrid';
 import { Check, CircleAlert } from './icons';
@@ -26,7 +27,12 @@ export default function Publish({ weekStart, view, ruleSet, names, overrides, as
   const [links, setLinks] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState<string | null>(null);
 
-  const load = useCallback(async () => { try { setSum(await api.published(weekStart)); } catch { setSum(null); } }, [weekStart]);
+  const supersede = useLatest();
+  const load = useCallback(async () => {
+    const signal = supersede();
+    try { const s = await api.published(weekStart, signal); if (!signal.aborted) setSum(s); }
+    catch (e) { if (!signal.aborted) { logFailure('Loading the published version', e); setSum(null); } }
+  }, [weekStart, supersede]);
   const ready = !!view;
   useEffect(() => { setDone(null); setLinks({}); if (ready) void load(); }, [load, refresh, ready]);
 

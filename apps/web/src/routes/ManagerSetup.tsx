@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
-import { api, ApiFailure, type SetupData } from '../setup/api';
+import { api, ApiFailure, logFailure, type SetupData } from '../setup/api';
+import { useLatest } from '../setup/useLatest';
 import { BusinessSection, EmployeesSection, RolesSection } from '../setup/PeopleSections';
 import { RulesSection, TemplatesSection } from '../setup/ShiftSections';
 import { TopBar } from '../ui/TopBar';
@@ -22,10 +23,17 @@ export default function ManagerSetup() {
   const [sp] = useSearchParams();
   const week = sp.get('week') ? `?week=${encodeURIComponent(sp.get('week')!)}` : ''; // carried between the manager screens
 
+  const supersede = useLatest();
   const reload = useCallback(async () => {
-    try { setData(await api.setup()); setState('ready'); }
-    catch (e) { setState(e instanceof ApiFailure && e.code === 'NO_SESSION' ? 'welcome' : 'error'); }
-  }, []);
+    const signal = supersede();
+    try { const d = await api.setup(signal); if (signal.aborted) return; setData(d); setState('ready'); }
+    catch (e) {
+      if (signal.aborted) return;
+      const welcome = e instanceof ApiFailure && e.code === 'NO_SESSION';
+      if (!welcome) logFailure('Loading the setup', e);
+      setState(welcome ? 'welcome' : 'error');
+    }
+  }, [supersede]);
   useEffect(() => { void reload(); }, [reload]);
 
   const start = (fn: () => Promise<unknown>) => act.run(async () => { await fn(); await reload(); });

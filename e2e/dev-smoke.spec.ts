@@ -56,3 +56,43 @@ test('dev: publish', async ({ page }) => {
   await page.getByTestId('publish-confirm').click();
   await expect(page.getByTestId('pub-state')).toHaveAttribute('data-state', 'published');
 });
+
+// StrictMode loads the board twice at once. Only the second load counts, whatever happens to the first, and whenever.
+for (const how of ['no answer', 'an unreadable body'] as const) {
+  test(`dev: the first of the two loads fails late with ${how}: the board stays`, async ({ page }) => {
+    // At fetch itself, not on the network: the app cancels this request within milliseconds, and the point is that a late
+    // answer is ignored even if the cancel did not stop it.
+    await page.addInitScript((how) => {
+      const real = window.fetch, w = window as unknown as { boardLoads: number; firstEnded: boolean };
+      w.boardLoads = 0; w.firstEnded = false;
+      let second = () => {}; const secondDone = new Promise<void>((r) => { second = r; });
+      window.fetch = async (...a) => {
+        if (!String(a[0]).endsWith('/board')) return real(...a);
+        if (++w.boardLoads > 1) { const r = await real(...a); second(); return r; }
+        await secondDone; await new Promise((r) => setTimeout(r, 500)); // the second load is on screen by now
+        w.firstEnded = true;
+        if (how === 'no answer') throw new TypeError('Failed to fetch');
+        return new Response('{"input":', { status: 200 });
+      };
+    }, how);
+    await page.reload();
+    await page.waitForFunction(() => (window as unknown as { firstEnded: boolean }).firstEnded);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as unknown as { boardLoads: number }).boardLoads)).toBe(2);
+    await expect(page.getByTestId('empty')).toBeVisible();
+    await expect(page.getByText('לא הצלחנו לטעון את הסידור')).toHaveCount(0);
+  });
+}
+
+test('dev: when the load that counts fails, the console says why, and Retry works', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  let broken = true;
+  await page.route('**/board', (route) => (broken ? route.fulfill({ status: 200, contentType: 'application/json', body: '{"input":' }) : route.continue()));
+  await page.reload();
+  await expect(page.getByText('לא הצלחנו לטעון את הסידור')).toBeVisible();
+  await expect.poll(() => errors.filter((e) => /board/.test(e) && /SyntaxError/.test(e)).length).toBe(1); // once: the superseded load stays quiet
+  broken = false;
+  await page.getByRole('button', { name: 'ניסיון חוזר' }).click();
+  await expect(page.getByTestId('empty')).toBeVisible();
+});

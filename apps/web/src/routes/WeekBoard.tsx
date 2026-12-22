@@ -11,8 +11,9 @@ import Publish from '../board/PublishPanel';
 import { FairnessPanel, UnfilledPanel, ValidationPanel } from '../board/Notes';
 import { CodeLine, codeText, namesFor, type Names } from '../board/texts';
 import { addDays, assignKey, buildView, fromEngine, mostlyFilled, sundayOnOrBefore, toEngine, withPlaced, type DropResult, type Placed } from '../board/view';
-import { api, ApiFailure, type BoardOverride } from '../setup/api';
+import { api, ApiFailure, logFailure, type BoardOverride } from '../setup/api';
 import { dayName, Disclaimer, LawText } from '../setup/ui';
+import { useLatest } from '../setup/useLatest';
 import { Pop } from '../ui/Pop';
 import { TopBar } from '../ui/TopBar';
 import { createSolverClient } from '../worker/solverClient';
@@ -55,15 +56,21 @@ export default function WeekBoard() {
 
   useEffect(() => { client.current = createSolverClient(() => setReady(true)); return () => client.current?.terminate(); }, []);
 
+  const supersede = useLatest();
   const reload = useCallback(async () => {
+    const signal = supersede();
     setLoad('loading'); setNotice(null); setOutcome(null); setChanged(null); setOnly(null); setLast(null); setPhase('idle'); setManual(false); setJump(null);
     try {
-      const r = await api.board(weekStart);
+      const r = await api.board(weekStart, signal);
+      if (signal.aborted) return;
       setInput(r.input); setPlaced(toPlaced(r.input)); setOverrides(r.overrides); setSave('idle'); setLoad('ready');
     } catch (e) {
-      setLoad(e instanceof ApiFailure && e.code === 'NO_SESSION' ? 'welcome' : e instanceof ApiFailure && e.code === 'SETUP_INCOMPLETE' ? 'incomplete' : 'error');
+      if (signal.aborted) return; // a newer load owns the screen
+      const known = e instanceof ApiFailure ? ({ NO_SESSION: 'welcome', SETUP_INCOMPLETE: 'incomplete' } as const)[e.code] : undefined;
+      if (!known) logFailure('Loading the board', e);
+      setLoad(known ?? 'error');
     }
-  }, [weekStart]);
+  }, [weekStart, supersede]);
   useEffect(() => { void reload(); }, [reload]);
 
   const view = useMemo(() => (input ? buildView(input, placed) : null), [input, placed]);
