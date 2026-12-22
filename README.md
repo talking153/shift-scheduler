@@ -127,7 +127,7 @@ are listed in [docs/legal-verification-backlog.md](docs/legal-verification-backl
 
 ## Tests
 
-Counts are from a full run on 2026-12-22. CI runs the same suites on every push and pull request
+Counts are from a full run on 2026-12-22. The CI workflow is set to run the same suites on every push and pull request
 ([ci.yml](.github/workflows/ci.yml)).
 
 <!-- gen:test-summary -->
@@ -137,12 +137,12 @@ Counts are from a full run on 2026-12-22. CI runs the same suites on every push 
 | Unit and property tests (vitest, 23 files) | 188 passed |
 | Copy and legal-string tests (`node --test`) | 11 passed |
 | Bundle check (HiGHS never in an employee chunk) | ok |
-| Playwright e2e, including accessibility |  passed |
+| Playwright e2e, including accessibility | 61 passed |
 | axe, WCAG 2.2 AA tags, he/en x 375/1280 x light/dark, 8 screens | 0 serious or critical findings |
 | Keyboard-only journey, landing to published (he, en) | passed |
 <!-- /gen:test-summary -->
 
-Benchmarks (10 frozen held-out weeks, run once; see [bench/RESULTS.md](bench/RESULTS.md)):
+Benchmarks (10 frozen held-out weeks, never used for tuning; recorded 2026-12-05, see [bench/RESULTS.md](bench/RESULTS.md)):
 
 - OKR-7 (optimality gap, relative ≤ 5% or absolute ≤ 1,000 points): **9/10**
 - Draft ≤ 0.70 s, final ≤ 8.9 s on the benchmark laptop; 0 violations; determinism identical ×5
